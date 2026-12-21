@@ -199,3 +199,83 @@ canvas {
 .hidden {
   display: none !important;
 }
+/* ==========================================================================
+   Tema v2 — Roxo Escuro (padrão) + Modo Claro (inspirado na v1)
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+  --bg: #0f0a1d;
+  --bg-soft: #140e26;
+  --surface: #18112e;
+  --surface-2: #21183d;
+  --surface-3: #2c2052;
+  --border: rgba(202, 180, 255, 0.14);
+  --border-strong: rgba(202, 180, 255, 0.28);
+  --text: #f7f4ff;
+  --text-soft: #cbc2e6;
+  --text-muted: #9387b8;
+  --primary: #9a74ff;
+  --primary-strong: #7e52ff;
+  --primary-soft: rgba(154, 116, 255, 0.18);
+  --accent: #40dfc1;
+  --accent-soft: rgba(64, 223, 193, 0.14);
+  --danger: #ff7288;
+  --success: #64e6b2;
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f2ff;
+  --bg-soft: #eef1ff;
+  --surface: #ffffff;
+  --surface-2: #f4f6ff;
+  --surface-3: #e9edff;
+  --border: rgba(28, 39, 91, 0.11);
+  --border-strong: rgba(28, 39, 91, 0.2);
+  --text: #151b37;
+  --text-soft: #4d5878;
+  --text-muted: #7a85a2;
+  --primary: #6749f2;
+  --primary-strong: #5233df;
+  --primary-soft: rgba(103, 73, 242, 0.11);
+  --accent: #0c9c8e;
+  --accent-soft: rgba(12, 156, 142, 0.12);
+}
+
+body {
+  background:
+    radial-gradient(1100px 660px at 88% -8%, rgba(139, 92, 246, 0.26), transparent 62%),
+    radial-gradient(900px 620px at -8% 58%, rgba(64, 223, 193, 0.08), transparent 58%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+html[data-theme='light'] body {
+  background:
+    radial-gradient(1100px 660px at 90% -10%, rgba(124, 92, 255, 0.14), transparent 62%),
+    radial-gradient(900px 620px at -8% 58%, rgba(64, 223, 193, 0.1), transparent 58%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.theme-toggle:hover {
+  background: var(--surface-3);
+  border-color: var(--primary);
+}
