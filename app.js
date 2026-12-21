@@ -1,13 +1,11 @@
 /**
- * Ouvidos Surdos do Ruba v2 - app.js completo
- * 10 bandas ISO agrupadas por região em todos os níveis:
+ * Ouvidos Surdos do Ruba v2 - app.js completo (Edição Híbrida v2 + Claude)
+ * - 10 bandas ISO agrupadas por região em TODOS os níveis:
  *   Iniciante (±6 dB) | Intermediário (±3 dB) | Avançado (±1,5 dB)
- * Melhorias integradas:
- *   - Atalhos de teclado A / B (Original / Colorido)
- *   - Gráfico em <canvas> HiDPI (estilo analisador de estúdio)
- *   - Download de parâmetros EQ (.txt)
- *   - Dicas descritivas de sensação sonora no feedback
- *   - Limpeza de listeners ao trocar de rota
+ * - Cartões grandes A (Original) / B (Colorido) estilo estúdio + atalhos de teclado A e B
+ * - Rótulos descritivos de sensação sonora (ex.: "embolado", "nasal", "presença", "ar")
+ * - Gráfico em <canvas> HiDPI (de 20 Hz a 20 kHz, estilo analisador)
+ * - Download de parâmetros EQ (.txt) + limpeza de listeners ao trocar de rota
  */
 
 const PRESET_TRACKS = window.RUBA_PRESETS || [
@@ -120,7 +118,7 @@ function drawEqCanvas(canvas, freq, gainDb, Q) {
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
   const W = Math.max(280, rect.width || 520);
-  const H = Math.max(160, rect.height || 180);
+  const H = Math.max(170, rect.height || 185);
 
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
@@ -163,14 +161,14 @@ function drawEqCanvas(canvas, freq, gainDb, Q) {
   });
 
   // Linha de referência 0 dB tracejada
-  g.strokeStyle = 'rgba(176, 148, 255, 0.55)';
+  g.strokeStyle = '#7fb3d5';
   g.lineWidth = 1.5;
   g.setLineDash([6, 4]);
   g.beginPath(); g.moveTo(m.l, ly(0)); g.lineTo(W - m.r, ly(0)); g.stroke();
   g.setLineDash([]);
 
   // Curva do filtro Peaking EQ
-  const color = gainDb >= 0 ? '#38e2c7' : '#f29bc1';
+  const color = gainDb >= 0 ? '#ffb454' : '#f29bc1';
   g.beginPath();
   const steps = 260;
   for (let i = 0; i <= steps; i++) {
@@ -205,7 +203,7 @@ function renderInicio(root) {
           <h1>Treine o ouvido.<br />Entenda a música.<br />Misture com intenção.</h1>
           <p>
             Percepção auditiva em cinco faixas reais, upload da sua própria música (100% offline),
-            10 bandas ISO agrupadas por região, atalhos A/B e níveis Iniciante, Intermediário e Avançado.
+            10 bandas ISO agrupadas por região, cartões A/B com atalhos e gráfico de estúdio.
           </p>
           <div class="hero-actions">
             <a href="#/percepcao" class="btn btn-primary">🎧 Treinar meu ouvido</a>
@@ -325,12 +323,25 @@ function renderPercepcao(root) {
       </div>
 
       <div class="card" style="margin-top:16px;">
-        <h3>2. Ouça e compare A / B</h3>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;">
+        <h3>2. Compare</h3>
+        <div style="margin:12px 0;">
           <button id="playToggleBtn" type="button" class="btn btn-primary">▶ Tocar</button>
-          <button id="modeOrigBtn" type="button" class="btn btn-secondary" aria-pressed="true">A — Original (Flat)</button>
-          <button id="modeColBtn" type="button" class="btn btn-ghost" aria-pressed="false">B — Colorido (EQ)</button>
         </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0;" role="group" aria-label="Alternar entre Original e Colorido">
+          <button id="modeOrigBtn" type="button" aria-pressed="true" style="text-align:left;padding:16px 18px;border-radius:12px;border:2px solid #7fb3d5;background:rgba(127,179,213,0.12);color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:all 0.15s ease;">
+            <span style="font-size:1.4rem;font-weight:800;color:#7fb3d5;line-height:1;">A</span>
+            <strong style="font-size:1.05rem;">Original</strong>
+            <small style="opacity:0.8;">Sem filtro (Flat)</small>
+          </button>
+
+          <button id="modeColBtn" type="button" aria-pressed="false" style="text-align:left;padding:16px 18px;border-radius:12px;border:2px solid rgba(255,255,255,0.14);background:rgba(15,10,29,0.4);color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:all 0.15s ease;">
+            <span style="font-size:1.4rem;font-weight:800;color:#ffb454;line-height:1;">B</span>
+            <strong style="font-size:1.05rem;">Colorido</strong>
+            <small style="opacity:0.8;">Com a coloração sorteada</small>
+          </button>
+        </div>
+
         <p id="audioStatus" class="muted small" role="status">Atalhos: tecla <strong>A</strong> para Original, tecla <strong>B</strong> para Colorido.</p>
       </div>
 
@@ -413,13 +424,20 @@ function bindPercepcaoEvents(root) {
 
   const updateModeButtons = () => {
     const isCol = window.rubaAudio && window.rubaAudio.mode === 'colorido';
-    modeOrigBtn.className = isCol ? 'btn btn-ghost' : 'btn btn-secondary';
-    modeColBtn.className = isCol ? 'btn btn-secondary' : 'btn btn-ghost';
+
+    // Cartão A — Original (azul claro quando ativo)
+    modeOrigBtn.style.borderColor = isCol ? 'rgba(255,255,255,0.14)' : '#7fb3d5';
+    modeOrigBtn.style.background = isCol ? 'rgba(15,10,29,0.4)' : 'rgba(127,179,213,0.14)';
     modeOrigBtn.setAttribute('aria-pressed', String(!isCol));
+
+    // Cartão B — Colorido (âmbar quando ativo)
+    modeColBtn.style.borderColor = isCol ? '#ffb454' : 'rgba(255,255,255,0.14)';
+    modeColBtn.style.background = isCol ? 'rgba(255,180,84,0.14)' : 'rgba(15,10,29,0.4)';
     modeColBtn.setAttribute('aria-pressed', String(isCol));
+
     audioStatus.innerHTML = isCol
-      ? 'Ouvindo: <strong>B — Colorido</strong> (com filtro EQ) · Atalhos: A / B'
-      : 'Ouvindo: <strong>A — Original</strong> (Flat) · Atalhos: A / B';
+      ? 'Ouvindo: <strong style="color:#ffb454;">B — Colorido</strong> (com filtro EQ) · Atalhos: <strong>A</strong> / <strong>B</strong>'
+      : 'Ouvindo: <strong style="color:#7fb3d5;">A — Original</strong> (Flat) · Atalhos: <strong>A</strong> / <strong>B</strong>';
   };
 
   // Atalhos de teclado A e B
@@ -575,4 +593,114 @@ function bindPercepcaoEvents(root) {
 
     const diff = getDiff();
     const gainDb = quizState.targetDir === 'boost' ? diff.gainDb : -diff.gainDb;
-    const dirLabel = gainDb > 0 ? `Reforço (+${formatDb(diff.gainDb)} dB)` : `Corte (-${formatDb(diff
+    const dirLabel = gainDb > 0 ? `Reforço (+${formatDb(diff.gainDb)} dB)` : `Corte (-${formatDb(diff.gainDb)} dB)`;
+    const compDb = quizState.targetDir === 'boost' ? -diff.compDb : diff.compDb;
+
+    const regionNote = (!okBand && okRegion)
+      ? `<p class="small" style="margin:6px 0 0;color:#38e2c7;">✨ Você errou a frequência exata, mas <strong>acertou a região (${quizState.targetBand.region})</strong>!</p>`
+      : '';
+
+    feedbackEl.innerHTML = `
+      <div class="callout ${acertouTudo ? 'callout-tip' : 'callout-warning'}">
+        <p class="callout-title">${acertouTudo ? '✅ Acertou em cheio!' : '🎯 Quase lá!'}</p>
+        <p style="margin:0;">A alteração era <strong>${quizState.targetBand.label} (${quizState.targetBand.region})</strong> com <strong>${dirLabel}</strong>.</p>
+        ${regionNote}
+        <p class="small muted" style="margin:6px 0 0;">💡 <em>${quizState.targetBand.hint}</em></p>
+        <p class="small muted" style="margin:6px 0 0;">Placar da sessão: ${quizState.score} de ${quizState.total}</p>
+
+        <div style="margin-top:12px;background:rgba(15,10,29,0.75);border:1px solid rgba(176,148,255,0.22);border-radius:14px;padding:12px;">
+          <canvas id="eqCanvas" style="width:100%;height:185px;display:block;" aria-label="Curva de resposta em frequência"></canvas>
+          <p class="small muted" style="margin:8px 0 10px;">
+            Peaking EQ · <strong>${quizState.targetBand.freq} Hz</strong> · <strong>${gainDb > 0 ? '+' : ''}${formatDb(gainDb)} dB</strong> · <strong>Q ${quizState.targetBand.Q}</strong> · Compensação ${compDb > 0 ? '+' : ''}${formatDb(compDb)} dB
+          </p>
+          <button id="dlEqBtn" type="button" class="btn btn-ghost" style="font-size:0.85rem;padding:8px 12px;">⬇ Baixar EQ (.txt)</button>
+        </div>
+      </div>
+    `;
+
+    drawEqCanvas(document.getElementById('eqCanvas'), quizState.targetBand.freq, gainDb, quizState.targetBand.Q);
+
+    const dlBtn = document.getElementById('dlEqBtn');
+    if (dlBtn) {
+      dlBtn.addEventListener('click', () => {
+        const txt = [
+          'Ouvidos Surdos do Ruba v2 — Parâmetros EQ',
+          `Nivel: ${diff.label}`,
+          'Tipo: Peaking (sino)',
+          `Frequencia: ${quizState.targetBand.freq} Hz`,
+          `Regiao: ${quizState.targetBand.region}`,
+          `Ganho: ${gainDb > 0 ? '+' : ''}${formatDb(gainDb)} dB`,
+          `Q: ${quizState.targetBand.Q}`,
+          `Compensacao de volume: ${compDb > 0 ? '+' : ''}${formatDb(compDb)} dB`,
+          `Dica sonora: ${quizState.targetBand.hint}`
+        ].join('\n');
+        downloadText(txt, `eq-${quizState.targetBand.freq}hz-${gainDb > 0 ? 'boost' : 'cut'}.txt`);
+      });
+    }
+  });
+
+  nextRoundBtn.addEventListener('click', () => {
+    pickRandomChallenge();
+    routeCleanups.splice(0).forEach((fn) => fn());
+    renderPercepcao(root);
+  });
+
+  updatePlayButton();
+  updateModeButtons();
+}
+
+function renderPlaceholder(root, title) {
+  root.innerHTML = `
+    <section class="page">
+      <div class="card">
+        <h2 style="margin:0 0 8px;">${title}</h2>
+        <p class="muted" style="margin:0;">Seção em construção na v2. Volte para <strong>Início</strong> ou <strong>Percepção auditiva</strong>.</p>
+      </div>
+    </section>
+  `;
+}
+
+function router() {
+  const root = document.getElementById('app-root');
+  if (!root) return;
+
+  routeCleanups.splice(0).forEach((fn) => fn());
+  if (window.rubaAudio && window.rubaAudio.isPlaying) {
+    window.rubaAudio.stop();
+  }
+
+  const hash = window.location.hash || '#/inicio';
+  setActiveNav(hash);
+
+  switch (hash) {
+    case '#/inicio': renderInicio(root); break;
+    case '#/percepcao': renderPercepcao(root); break;
+    case '#/equalizacao': renderPlaceholder(root, 'Equalização & Alvos'); break;
+    case '#/teoria': renderPlaceholder(root, 'Teoria musical'); break;
+    case '#/escuta-ativa': renderPlaceholder(root, 'DJ & mixagem'); break;
+    case '#/biblioteca': renderPlaceholder(root, 'Biblioteca'); break;
+    default: window.location.hash = '#/inicio';
+  }
+}
+
+window.addEventListener('hashchange', router);
+window.addEventListener('DOMContentLoaded', router);
+
+(function initThemeToggle() {
+  const root = document.documentElement;
+  const btn = document.getElementById('themeToggle');
+  if (!btn) return;
+
+  const saved = localStorage.getItem('ruba-theme') || 'dark';
+  const applyTheme = (theme) => {
+    root.setAttribute('data-theme', theme);
+    localStorage.setItem('ruba-theme', theme);
+    btn.textContent = theme === 'light' ? '🌙 Modo escuro' : '☀️ Tema claro';
+  };
+
+  applyTheme(saved);
+  btn.addEventListener('click', () => {
+    const current = root.getAttribute('data-theme') || 'dark';
+    applyTheme(current === 'light' ? 'dark' : 'light');
+  });
+})();
