@@ -1,5 +1,6 @@
 /**
  * Ouvidos Surdos do Ruba v2 - app.js completo
+ * Visual v1 (Sidebar + Hero com disco girando e ruba-orelhudo.jpg) + Motor de Áudio v2
  */
 
 const PRESET_TRACKS = window.RUBA_PRESETS || [
@@ -11,26 +12,26 @@ const PRESET_TRACKS = window.RUBA_PRESETS || [
 ];
 
 const EQ_BANDS = [
-  { id: 'sub',     label: 'Sub-grave',    range: '30 – 80 Hz',     freq: 60,   Q: 1.1 },
-  { id: 'bass',    label: 'Grave',        range: '80 – 200 Hz',    freq: 140,  Q: 1.2 },
-  { id: 'lowmid',  label: 'Médio-grave',  range: '200 – 500 Hz',   freq: 320,  Q: 1.3 },
-  { id: 'mid',     label: 'Médios',       range: '500 Hz – 2 kHz', freq: 1000, Q: 1.4 },
-  { id: 'highmid', label: 'Médio-agudo',  range: '2 – 6 kHz',      freq: 3500, Q: 1.4 },
+  { id: 'sub',     label: 'Sub-grave',    range: '30 – 80 Hz',     freq: 60,    Q: 1.1 },
+  { id: 'bass',    label: 'Grave',        range: '80 – 200 Hz',    freq: 140,   Q: 1.2 },
+  { id: 'lowmid',  label: 'Médio-grave',  range: '200 – 500 Hz',   freq: 320,   Q: 1.3 },
+  { id: 'mid',     label: 'Médios',       range: '500 Hz – 2 kHz', freq: 1000,  Q: 1.4 },
+  { id: 'highmid', label: 'Médio-agudo',  range: '2 – 6 kHz',      freq: 3500,  Q: 1.4 },
   { id: 'high',    label: 'Agudos / Ar',  range: '6 – 16 kHz',     freq: 10000, Q: 1.1 }
 ];
 
 const quizState = {
   targetBand: null,
-  targetDir: null, // 'boost' | 'cut'
+  targetDir: null,
   selectedBand: null,
   selectedDir: null,
   revealed: false,
-  score: 0,
-  total: 0
+  score: Number(localStorage.getItem('ruba-score') || 0),
+  total: Number(localStorage.getItem('ruba-total') || 0)
 };
 
 function setActiveNav(route) {
-  document.querySelectorAll('.app-nav a').forEach((link) => {
+  document.querySelectorAll('.side-nav a').forEach((link) => {
     link.classList.toggle('is-active', link.getAttribute('data-route') === route);
   });
 }
@@ -59,6 +60,64 @@ function pickRandomChallenge() {
   }
 }
 
+function renderInicio(root) {
+  const pct = quizState.total > 0 ? Math.round((quizState.score / quizState.total) * 100) : 0;
+
+  root.innerHTML = `
+    <section class="page">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Do primeiro semitom à cabine</p>
+          <h1>Treine o ouvido.<br />Entenda a música.<br />Misture com intenção.</h1>
+          <p>
+            Percepção auditiva em cinco faixas reais, upload da sua própria música (100% offline),
+            equalização, teoria e prática de cabine.
+          </p>
+          <div class="hero-actions">
+            <a href="#/percepcao" class="btn btn-primary">🎧 Treinar meu ouvido</a>
+            <a href="#/teoria" class="btn btn-secondary">Ver trilha de teoria</a>
+          </div>
+          <p class="hero-note">🔒 Áudios próprios processados no seu navegador — sem enviar nada para servidores.</p>
+        </div>
+
+        <div class="hero-visual">
+          <div class="vinyl" aria-label="Disco de vinil girando com foto do Ruba">
+            <div class="vinyl-center">
+              <img src="./ruba-orelhudo.jpg" alt="Foto do Ruba" />
+            </div>
+          </div>
+          <span class="vinyl-chip chip-top">8B · Dó maior</span>
+          <span class="vinyl-chip chip-bottom-left">Lá menor</span>
+          <span class="vinyl-chip chip-bottom-right">♪ 112 BPM</span>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Sequência</div>
+          <div class="stat-value">1 dia</div>
+          <div class="stat-sub">Continue assim hoje</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Testes de ouvido</div>
+          <div class="stat-value">${quizState.total}</div>
+          <div class="stat-sub">${pct}% de acerto</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Faixas prontas</div>
+          <div class="stat-value">${PRESET_TRACKS.length}</div>
+          <div class="stat-sub">+ upload local</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Acertos</div>
+          <div class="stat-value">${quizState.score}</div>
+          <div class="stat-sub">No seu ritmo</div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 function renderPercepcao(root) {
   if (!quizState.targetBand) {
     pickRandomChallenge();
@@ -73,27 +132,21 @@ function renderPercepcao(root) {
     const isSel = quizState.selectedBand === band.id ? 'is-selected' : '';
     return `
       <button type="button" class="band-option ${isSel}" data-band="${band.id}">
-        <span class="band-option-body">
-          <strong>${band.label}</strong>
-          <small>${band.range}</small>
-        </span>
+        <strong>${band.label}</strong>
+        <small>${band.range}</small>
       </button>
     `;
   }).join('');
 
   root.innerHTML = `
     <section class="page">
-      <div class="page-head">
-        <div>
-          <p class="eyebrow">Ouvidos Surdos do Ruba v2</p>
-          <h1>Treino de Equalização (A/B)</h1>
-          <p class="lead">Escolha uma faixa de referência — ou suba a sua própria música — e descubra qual região de frequência foi reforçada ou cortada.</p>
-        </div>
-      </div>
+      <p class="eyebrow">Ouvidos Surdos do Ruba v2</p>
+      <h1 style="margin:0;">Treino de Equalização (A/B)</h1>
+      <p class="lead">Escolha uma faixa de referência — ou suba a sua própria música — e descubra qual região de frequência foi reforçada ou cortada.</p>
 
-      <div class="card">
+      <div class="card" style="margin-top:20px;">
         <h3>1. Fonte de áudio</h3>
-        <div class="preset-row" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
           ${presetButtonsHtml}
         </div>
 
@@ -259,4 +312,103 @@ function bindPercepcaoEvents(root) {
     });
   });
 
-  verifyBtn.addEvent
+  verifyBtn.addEventListener('click', () => {
+    if (!quizState.selectedBand || !quizState.selectedDir) {
+      feedbackEl.innerHTML = `<p class="muted small">Selecione uma região de frequência e se é Reforço ou Corte antes de verificar.</p>`;
+      return;
+    }
+
+    quizState.revealed = true;
+    quizState.total += 1;
+
+    const okBand = quizState.selectedBand === quizState.targetBand.id;
+    const okDir = quizState.selectedDir === quizState.targetDir;
+    const acertouTudo = okBand && okDir;
+    if (acertouTudo) quizState.score += 1;
+
+    localStorage.setItem('ruba-score', String(quizState.score));
+    localStorage.setItem('ruba-total', String(quizState.total));
+
+    const dirLabel = quizState.targetDir === 'boost' ? 'Reforço (+6 dB)' : 'Corte (-6 dB)';
+    feedbackEl.innerHTML = `
+      <div class="callout ${acertouTudo ? 'callout-tip' : 'callout-warning'}">
+        <p class="callout-title">${acertouTudo ? '✅ Acertou em cheio!' : '🎯 Quase lá!'}</p>
+        <p style="margin:0;">A alteração era <strong>${quizState.targetBand.label} (${quizState.targetBand.range})</strong> com <strong>${dirLabel}</strong>.</p>
+        <p class="small muted" style="margin:6px 0 0;">Placar da sessão: ${quizState.score} de ${quizState.total}</p>
+      </div>
+    `;
+  });
+
+  nextRoundBtn.addEventListener('click', () => {
+    pickRandomChallenge();
+    renderPercepcao(root);
+  });
+
+  updatePlayButton();
+  updateModeButtons();
+}
+
+function renderPlaceholder(root, title) {
+  root.innerHTML = `
+    <section class="page">
+      <div class="card">
+        <h2 style="margin:0 0 8px;">${title}</h2>
+        <p class="muted" style="margin:0;">Seção em construção na v2. Volte para <strong>Início</strong> ou <strong>Percepção auditiva</strong>.</p>
+      </div>
+    </section>
+  `;
+}
+
+function router() {
+  const root = document.getElementById('app-root');
+  if (!root) return;
+
+  const hash = window.location.hash || '#/inicio';
+  setActiveNav(hash);
+
+  switch (hash) {
+    case '#/inicio':
+      renderInicio(root);
+      break;
+    case '#/percepcao':
+      renderPercepcao(root);
+      break;
+    case '#/equalizacao':
+      renderPlaceholder(root, 'Equalização & Alvos');
+      break;
+    case '#/teoria':
+      renderPlaceholder(root, 'Teoria musical');
+      break;
+    case '#/escuta-ativa':
+      renderPlaceholder(root, 'DJ & mixagem');
+      break;
+    case '#/biblioteca':
+      renderPlaceholder(root, 'Biblioteca');
+      break;
+    default:
+      window.location.hash = '#/inicio';
+  }
+}
+
+window.addEventListener('hashchange', router);
+window.addEventListener('DOMContentLoaded', router);
+
+(function initThemeToggle() {
+  const root = document.documentElement;
+  const btn = document.getElementById('themeToggle');
+  if (!btn) return;
+
+  const saved = localStorage.getItem('ruba-theme') || 'dark';
+  const applyTheme = (theme) => {
+    root.setAttribute('data-theme', theme);
+    localStorage.setItem('ruba-theme', theme);
+    btn.textContent = theme === 'light' ? '🌙 Modo escuro' : '☀️ Tema claro';
+  };
+
+  applyTheme(saved);
+
+  btn.addEventListener('click', () => {
+    const current = root.getAttribute('data-theme') || 'dark';
+    applyTheme(current === 'light' ? 'dark' : 'light');
+  });
+})();
