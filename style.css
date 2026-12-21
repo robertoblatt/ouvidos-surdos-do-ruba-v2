@@ -279,3 +279,52 @@ html[data-theme='light'] body {
   background: var(--surface-3);
   border-color: var(--primary);
 }
+/* ==========================================================================
+   Destaque da área de Upload de Áudio Próprio
+   ========================================================================== */
+
+.upload-box {
+  margin-top: 14px;
+  padding: 18px 20px;
+  border: 2px dashed var(--border-strong);
+  border-radius: 16px;
+  background: var(--primary-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.upload-box:hover {
+  border-color: var(--primary);
+  background: rgba(154, 116, 255, 0.24);
+}
+
+.upload-box-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.upload-box-desc {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+  margin: 0;
+}
+
+.upload-box-note {
+  font-size: 0.74rem;
+  color: var(--accent);
+  font-weight: 600;
+  margin: 0;
+}
+
+.upload-box input[type="file"] {
+  margin-top: 4px;
+  font-size: 0.84rem;
+  color: var(--text);
+  cursor: pointer;
+}
