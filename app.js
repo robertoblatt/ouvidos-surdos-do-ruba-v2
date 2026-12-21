@@ -1,8 +1,13 @@
 /**
  * Ouvidos Surdos do Ruba v2 - app.js completo
- * 10 bandas ISO agrupadas por região (Sub-grave → Agudos / Ar) em TODOS os níveis
- * Níveis: Iniciante (±6 dB) | Intermediário (±3 dB) | Avançado (±1,5 dB)
- * Feedback visual (✕ rosa claro no erro, ✓ verde-água no acerto) + Curva SVG EQ para Audacity
+ * 10 bandas ISO agrupadas por região em todos os níveis:
+ *   Iniciante (±6 dB) | Intermediário (±3 dB) | Avançado (±1,5 dB)
+ * Melhorias integradas:
+ *   - Atalhos de teclado A / B (Original / Colorido)
+ *   - Gráfico em <canvas> HiDPI (estilo analisador de estúdio)
+ *   - Download de parâmetros EQ (.txt)
+ *   - Dicas descritivas de sensação sonora no feedback
+ *   - Limpeza de listeners ao trocar de rota
  */
 
 const PRESET_TRACKS = window.RUBA_PRESETS || [
@@ -14,16 +19,16 @@ const PRESET_TRACKS = window.RUBA_PRESETS || [
 ];
 
 const BANDS_10 = [
-  { id: 'b31',  label: '31 Hz',  region: 'Sub-grave',   freq: 31,    Q: 1.4 },
-  { id: 'b63',  label: '63 Hz',  region: 'Sub-grave',   freq: 63,    Q: 1.4 },
-  { id: 'b125', label: '125 Hz', region: 'Grave',       freq: 125,   Q: 1.4 },
-  { id: 'b250', label: '250 Hz', region: 'Médio-grave', freq: 250,   Q: 1.4 },
-  { id: 'b500', label: '500 Hz', region: 'Médio-grave', freq: 500,   Q: 1.4 },
-  { id: 'b1k',  label: '1 kHz',  region: 'Médios',      freq: 1000,  Q: 1.4 },
-  { id: 'b2k',  label: '2 kHz',  region: 'Médio-agudo', freq: 2000,  Q: 1.4 },
-  { id: 'b4k',  label: '4 kHz',  region: 'Médio-agudo', freq: 4000,  Q: 1.4 },
-  { id: 'b8k',  label: '8 kHz',  region: 'Agudos / Ar', freq: 8000,  Q: 1.4 },
-  { id: 'b16k', label: '16 kHz', region: 'Agudos / Ar', freq: 16000, Q: 1.4 }
+  { id: 'b31',  label: '31 Hz',  region: 'Sub-grave',   freq: 31,    Q: 1.4, hint: 'Peso sub-sônico e vibração de palco (muito sutil em fones pequenos).' },
+  { id: 'b63',  label: '63 Hz',  region: 'Sub-grave',   freq: 63,    Q: 1.4, hint: 'Fundação do bumbo e do baixo elétrico.' },
+  { id: 'b125', label: '125 Hz', region: 'Grave',       freq: 125,   Q: 1.4, hint: 'Corpo e calor; em excesso pode soar "pesado" ou "boomy".' },
+  { id: 'b250', label: '250 Hz', region: 'Médio-grave', freq: 250,   Q: 1.4, hint: 'Região do "embolado" / lama (muddiness) quando reforçada demais.' },
+  { id: 'b500', label: '500 Hz', region: 'Médio-grave', freq: 500,   Q: 1.4, hint: 'Som de "caixa de papelão" no reforço ou "oco" no corte.' },
+  { id: 'b1k',  label: '1 kHz',  region: 'Médios',      freq: 1000,  Q: 1.4, hint: 'Centro dos médios; em excesso lembra "som nasal" ou de telefone.' },
+  { id: 'b2k',  label: '2 kHz',  region: 'Médio-agudo', freq: 2000,  Q: 1.4, hint: 'Ataque de voz, guitarras e sensação de proximidade.' },
+  { id: 'b4k',  label: '4 kHz',  region: 'Médio-agudo', freq: 4000,  Q: 1.4, hint: 'Presença e definição; em excesso fica agressivo ou estridente.' },
+  { id: 'b8k',  label: '8 kHz',  region: 'Agudos / Ar', freq: 8000,  Q: 1.4, hint: 'Brilho, pratos e sibilância ("S" e "T" na voz).' },
+  { id: 'b16k', label: '16 kHz', region: 'Agudos / Ar', freq: 16000, Q: 1.4, hint: 'Sensação de "ar", abertura e espaço no topo do espectro.' }
 ];
 
 const REGION_GROUPS = [
@@ -36,27 +41,9 @@ const REGION_GROUPS = [
 ];
 
 const DIFFICULTIES = {
-  iniciante: {
-    id: 'iniciante',
-    label: 'Iniciante',
-    gainDb: 6,
-    compDb: 2,
-    desc: '±6 dB · 10 bandas ISO'
-  },
-  intermediario: {
-    id: 'intermediario',
-    label: 'Intermediário',
-    gainDb: 3,
-    compDb: 1,
-    desc: '±3 dB · 10 bandas ISO'
-  },
-  avancado: {
-    id: 'avancado',
-    label: 'Avançado',
-    gainDb: 1.5,
-    compDb: 0.5,
-    desc: '±1,5 dB · 10 bandas ISO'
-  }
+  iniciante:     { id: 'iniciante',     label: 'Iniciante',     gainDb: 6,   compDb: 2,   desc: '±6 dB · 10 bandas ISO' },
+  intermediario: { id: 'intermediario', label: 'Intermediário', gainDb: 3,   compDb: 1,   desc: '±3 dB · 10 bandas ISO' },
+  avancado:      { id: 'avancado',      label: 'Avançado',      gainDb: 1.5, compDb: 0.5, desc: '±1,5 dB · 10 bandas ISO' }
 };
 
 const quizState = {
@@ -70,12 +57,30 @@ const quizState = {
   total: Number(localStorage.getItem('ruba-total') || 0)
 };
 
+let routeCleanups = [];
+
 function getDiff() {
   return DIFFICULTIES[quizState.difficulty] || DIFFICULTIES.iniciante;
 }
 
 function getBandById(id) {
   return BANDS_10.find((b) => b.id === id) || null;
+}
+
+function formatDb(val) {
+  return String(val).replace('.', ',');
+}
+
+function downloadText(content, filename) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
 function setActiveNav(route) {
@@ -109,65 +114,84 @@ function pickRandomChallenge() {
   }
 }
 
-function formatDb(val) {
-  return String(val).replace('.', ',');
-}
+/* Gráfico em <canvas> HiDPI (estilo analisador de estúdio) */
+function drawEqCanvas(canvas, freq, gainDb, Q) {
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const W = Math.max(280, rect.width || 520);
+  const H = Math.max(160, rect.height || 180);
 
-function buildEqCurveSvg(freq, gainDb, Q) {
-  const w = 520, h = 150, padL = 38, padR = 14, padT = 16, padB = 26;
-  const plotW = w - padL - padR;
-  const plotH = h - padT - padB;
-  const minF = 20, maxF = 20000, minDb = -8, maxDb = 8;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
 
-  const xOf = (f) => padL + (Math.log10(f / minF) / Math.log10(maxF / minF)) * plotW;
-  const yOf = (db) => padT + ((maxDb - db) / (maxDb - minDb)) * plotH;
+  const g = canvas.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
 
-  const points = [];
-  for (let i = 0; i <= 120; i++) {
-    const f = minF * Math.pow(maxF / minF, i / 120);
+  const m = { l: 42, r: 14, t: 12, b: 26 };
+  const pw = W - m.l - m.r;
+  const ph = H - m.t - m.b;
+  const DB = 10;
+
+  const lx = (f) => m.l + (Math.log10(f / 20) / 3) * pw;
+  const ly = (d) => m.t + ((DB - d) / (2 * DB)) * ph;
+
+  g.font = '11px system-ui, sans-serif';
+  g.lineWidth = 1;
+
+  // Grade horizontal (dB)
+  g.textAlign = 'right';
+  g.textBaseline = 'middle';
+  for (let d = -DB; d <= DB; d += 5) {
+    const y = Math.round(ly(d)) + 0.5;
+    g.strokeStyle = 'rgba(255,255,255,0.09)';
+    g.beginPath(); g.moveTo(m.l, y); g.lineTo(W - m.r, y); g.stroke();
+    g.fillStyle = '#9e91c4';
+    g.fillText((d > 0 ? '+' : '') + d, m.l - 6, y);
+  }
+
+  // Grade vertical (Hz)
+  g.textAlign = 'center';
+  g.textBaseline = 'top';
+  [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].forEach((f) => {
+    const x = Math.round(lx(f)) + 0.5;
+    g.strokeStyle = 'rgba(255,255,255,0.08)';
+    g.beginPath(); g.moveTo(x, m.t); g.lineTo(x, H - m.b); g.stroke();
+    g.fillStyle = '#9e91c4';
+    g.fillText(f >= 1000 ? (f / 1000) + 'k' : String(f), x, H - m.b + 6);
+  });
+
+  // Linha de referência 0 dB tracejada
+  g.strokeStyle = 'rgba(176, 148, 255, 0.55)';
+  g.lineWidth = 1.5;
+  g.setLineDash([6, 4]);
+  g.beginPath(); g.moveTo(m.l, ly(0)); g.lineTo(W - m.r, ly(0)); g.stroke();
+  g.setLineDash([]);
+
+  // Curva do filtro Peaking EQ
+  const color = gainDb >= 0 ? '#38e2c7' : '#f29bc1';
+  g.beginPath();
+  const steps = 260;
+  for (let i = 0; i <= steps; i++) {
+    const f = 20 * Math.pow(1000, i / steps);
     const oct = Math.log2(f / freq);
     const bw = 1 / Q;
     const db = gainDb * Math.exp(-(oct * oct) / (2 * bw * bw * 0.65));
-    points.push(`${xOf(f).toFixed(1)},${yOf(db).toFixed(1)}`);
+    const x = lx(f);
+    const y = ly(Math.max(-DB, Math.min(DB, db)));
+    if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
   }
+  g.strokeStyle = color;
+  g.lineWidth = 2.6;
+  g.lineJoin = 'round';
+  g.stroke();
 
-  const ticks = [
-    { f: 31, l: '31' }, { f: 63, l: '63' }, { f: 125, l: '125' }, { f: 250, l: '250' },
-    { f: 500, l: '500' }, { f: 1000, l: '1k' }, { f: 2000, l: '2k' }, { f: 4000, l: '4k' },
-    { f: 8000, l: '8k' }, { f: 16000, l: '16k' }
-  ];
-
-  const tickLines = ticks.map((t) => {
-    const x = xOf(t.f).toFixed(1);
-    return `
-      <line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="rgba(255,255,255,0.08)" />
-      <text x="${x}" y="${h - 8}" fill="#9e91c4" font-size="9.5" text-anchor="middle">${t.l}</text>
-    `;
-  }).join('');
-
-  const zeroY = yOf(0).toFixed(1);
-  const peakX = xOf(freq).toFixed(1);
-  const peakY = yOf(gainDb).toFixed(1);
-  const strokeColor = gainDb >= 0 ? '#38e2c7' : '#f29bc1';
-
-  return `
-    <div style="margin-top:12px;background:rgba(15,10,29,0.75);border:1px solid rgba(176,148,255,0.22);border-radius:14px;padding:12px;">
-      <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;" aria-label="Curva de equalização aplicada">
-        ${tickLines}
-        <line x1="${padL}" y1="${zeroY}" x2="${padL + plotW}" y2="${zeroY}" stroke="rgba(255,255,255,0.25)" stroke-dasharray="4 4" />
-        <text x="6" y="${yOf(6) + 3}" fill="#9e91c4" font-size="9.5">+6</text>
-        <text x="6" y="${yOf(3) + 3}" fill="#9e91c4" font-size="9.5">+3</text>
-        <text x="14" y="${yOf(0) + 3}" fill="#9e91c4" font-size="9.5">0</text>
-        <text x="6" y="${yOf(-3) + 3}" fill="#9e91c4" font-size="9.5">-3</text>
-        <text x="6" y="${yOf(-6) + 3}" fill="#9e91c4" font-size="9.5">-6</text>
-        <polyline fill="none" stroke="${strokeColor}" stroke-width="3" points="${points.join(' ')}" />
-        <circle cx="${peakX}" cy="${peakY}" r="5" fill="${strokeColor}" />
-      </svg>
-      <p class="small muted" style="margin:6px 0 0;">
-        Parâmetros no Audacity (Peaking EQ): <strong>Frequência ${freq} Hz</strong> · <strong>Ganho ${gainDb > 0 ? '+' : ''}${formatDb(gainDb)} dB</strong> · <strong>Q ${Q}</strong>
-      </p>
-    </div>
-  `;
+  // Ponto do pico/corte
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(lx(freq), ly(gainDb), 4.5, 0, Math.PI * 2);
+  g.fill();
 }
 
 function renderInicio(root) {
@@ -181,7 +205,7 @@ function renderInicio(root) {
           <h1>Treine o ouvido.<br />Entenda a música.<br />Misture com intenção.</h1>
           <p>
             Percepção auditiva em cinco faixas reais, upload da sua própria música (100% offline),
-            10 bandas ISO agrupadas por região e níveis Iniciante, Intermediário e Avançado.
+            10 bandas ISO agrupadas por região, atalhos A/B e níveis Iniciante, Intermediário e Avançado.
           </p>
           <div class="hero-actions">
             <a href="#/percepcao" class="btn btn-primary">🎧 Treinar meu ouvido</a>
@@ -304,10 +328,10 @@ function renderPercepcao(root) {
         <h3>2. Ouça e compare A / B</h3>
         <div style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;">
           <button id="playToggleBtn" type="button" class="btn btn-primary">▶ Tocar</button>
-          <button id="modeOrigBtn" type="button" class="btn btn-secondary">A — Original (Flat)</button>
-          <button id="modeColBtn" type="button" class="btn btn-ghost">B — Colorido (EQ)</button>
+          <button id="modeOrigBtn" type="button" class="btn btn-secondary" aria-pressed="true">A — Original (Flat)</button>
+          <button id="modeColBtn" type="button" class="btn btn-ghost" aria-pressed="false">B — Colorido (EQ)</button>
         </div>
-        <p id="audioStatus" class="muted small">Clique em Tocar e alterne entre Original e Colorido.</p>
+        <p id="audioStatus" class="muted small" role="status">Atalhos: tecla <strong>A</strong> para Original, tecla <strong>B</strong> para Colorido.</p>
       </div>
 
       <div class="card" style="margin-top:16px;">
@@ -332,7 +356,7 @@ function renderPercepcao(root) {
           <button id="nextRoundBtn" type="button" class="btn btn-ghost">Nova rodada</button>
         </div>
 
-        <div id="quizFeedback" style="margin-top:14px;"></div>
+        <div id="quizFeedback" style="margin-top:14px;" role="status"></div>
       </div>
     </section>
   `;
@@ -391,10 +415,41 @@ function bindPercepcaoEvents(root) {
     const isCol = window.rubaAudio && window.rubaAudio.mode === 'colorido';
     modeOrigBtn.className = isCol ? 'btn btn-ghost' : 'btn btn-secondary';
     modeColBtn.className = isCol ? 'btn btn-secondary' : 'btn btn-ghost';
-    audioStatus.textContent = isCol
-      ? 'Ouvindo: B — Colorido (com filtro EQ aplicado)'
-      : 'Ouvindo: A — Original (Flat / sem filtro)';
+    modeOrigBtn.setAttribute('aria-pressed', String(!isCol));
+    modeColBtn.setAttribute('aria-pressed', String(isCol));
+    audioStatus.innerHTML = isCol
+      ? 'Ouvindo: <strong>B — Colorido</strong> (com filtro EQ) · Atalhos: A / B'
+      : 'Ouvindo: <strong>A — Original</strong> (Flat) · Atalhos: A / B';
   };
+
+  // Atalhos de teclado A e B
+  const onKey = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    if (e.key === 'a' || e.key === 'A') {
+      if (window.rubaAudio) window.rubaAudio.setMode('original');
+      updateModeButtons();
+    } else if (e.key === 'b' || e.key === 'B') {
+      if (window.rubaAudio) window.rubaAudio.setMode('colorido');
+      updateModeButtons();
+    }
+  };
+  document.addEventListener('keydown', onKey);
+  routeCleanups.push(() => document.removeEventListener('keydown', onKey));
+
+  // Redimensionamento do canvas
+  const onResize = () => {
+    if (!quizState.revealed) return;
+    const canvas = document.getElementById('eqCanvas');
+    if (canvas && quizState.targetBand) {
+      const diff = getDiff();
+      const gainDb = quizState.targetDir === 'boost' ? diff.gainDb : -diff.gainDb;
+      drawEqCanvas(canvas, quizState.targetBand.freq, gainDb, quizState.targetBand.Q);
+    }
+  };
+  window.addEventListener('resize', onResize);
+  routeCleanups.push(() => window.removeEventListener('resize', onResize));
 
   document.querySelectorAll('.diff-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -403,6 +458,7 @@ function bindPercepcaoEvents(root) {
       quizState.difficulty = nextDiff;
       localStorage.setItem('ruba-diff', nextDiff);
       pickRandomChallenge();
+      routeCleanups.splice(0).forEach((fn) => fn());
       renderPercepcao(root);
     });
   });
@@ -461,14 +517,12 @@ function bindPercepcaoEvents(root) {
   });
 
   modeOrigBtn.addEventListener('click', () => {
-    if (!window.rubaAudio) return;
-    window.rubaAudio.setMode('original');
+    if (window.rubaAudio) window.rubaAudio.setMode('original');
     updateModeButtons();
   });
 
   modeColBtn.addEventListener('click', () => {
-    if (!window.rubaAudio) return;
-    window.rubaAudio.setMode('colorido');
+    if (window.rubaAudio) window.rubaAudio.setMode('colorido');
     updateModeButtons();
   });
 
@@ -521,80 +575,4 @@ function bindPercepcaoEvents(root) {
 
     const diff = getDiff();
     const gainDb = quizState.targetDir === 'boost' ? diff.gainDb : -diff.gainDb;
-    const dirLabel = gainDb > 0 ? `Reforço (+${formatDb(diff.gainDb)} dB)` : `Corte (-${formatDb(diff.gainDb)} dB)`;
-    const curveHtml = buildEqCurveSvg(quizState.targetBand.freq, gainDb, quizState.targetBand.Q);
-
-    const regionNote = (!okBand && okRegion)
-      ? `<p class="small" style="margin:6px 0 0;color:#38e2c7;">✨ Você errou a frequência exata, mas <strong>acertou a região (${quizState.targetBand.region})</strong>!</p>`
-      : '';
-
-    feedbackEl.innerHTML = `
-      <div class="callout ${acertouTudo ? 'callout-tip' : 'callout-warning'}">
-        <p class="callout-title">${acertouTudo ? '✅ Acertou em cheio!' : '🎯 Quase lá!'}</p>
-        <p style="margin:0;">A alteração era <strong>${quizState.targetBand.label} (${quizState.targetBand.region})</strong> com <strong>${dirLabel}</strong>.</p>
-        ${regionNote}
-        <p class="small muted" style="margin:6px 0 0;">Placar da sessão: ${quizState.score} de ${quizState.total}</p>
-        ${curveHtml}
-      </div>
-    `;
-  });
-
-  nextRoundBtn.addEventListener('click', () => {
-    pickRandomChallenge();
-    renderPercepcao(root);
-  });
-
-  updatePlayButton();
-  updateModeButtons();
-}
-
-function renderPlaceholder(root, title) {
-  root.innerHTML = `
-    <section class="page">
-      <div class="card">
-        <h2 style="margin:0 0 8px;">${title}</h2>
-        <p class="muted" style="margin:0;">Seção em construção na v2. Volte para <strong>Início</strong> ou <strong>Percepção auditiva</strong>.</p>
-      </div>
-    </section>
-  `;
-}
-
-function router() {
-  const root = document.getElementById('app-root');
-  if (!root) return;
-
-  const hash = window.location.hash || '#/inicio';
-  setActiveNav(hash);
-
-  switch (hash) {
-    case '#/inicio': renderInicio(root); break;
-    case '#/percepcao': renderPercepcao(root); break;
-    case '#/equalizacao': renderPlaceholder(root, 'Equalização & Alvos'); break;
-    case '#/teoria': renderPlaceholder(root, 'Teoria musical'); break;
-    case '#/escuta-ativa': renderPlaceholder(root, 'DJ & mixagem'); break;
-    case '#/biblioteca': renderPlaceholder(root, 'Biblioteca'); break;
-    default: window.location.hash = '#/inicio';
-  }
-}
-
-window.addEventListener('hashchange', router);
-window.addEventListener('DOMContentLoaded', router);
-
-(function initThemeToggle() {
-  const root = document.documentElement;
-  const btn = document.getElementById('themeToggle');
-  if (!btn) return;
-
-  const saved = localStorage.getItem('ruba-theme') || 'dark';
-  const applyTheme = (theme) => {
-    root.setAttribute('data-theme', theme);
-    localStorage.setItem('ruba-theme', theme);
-    btn.textContent = theme === 'light' ? '🌙 Modo escuro' : '☀️ Tema claro';
-  };
-
-  applyTheme(saved);
-  btn.addEventListener('click', () => {
-    const current = root.getAttribute('data-theme') || 'dark';
-    applyTheme(current === 'light' ? 'dark' : 'light');
-  });
-})();
+    const dirLabel = gainDb > 0 ? `Reforço (+${formatDb(diff.gainDb)} dB)` : `Corte (-${formatDb(diff
