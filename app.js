@@ -1,428 +1,262 @@
 /**
- * Ouvidos Surdos do Ruba v2 - Interface & Roteador SPA
- * Rotas por hash: #/percepcao, #/equalizacao, #/teoria, #/escuta-ativa, #/biblioteca
+ * Ouvidos Surdos do Ruba v2 - app.js completo
  */
 
-const COLORATION_PRESETS = [
-  {
-    id: 'sub-boost',
-    label: 'Reforço de Sub-graves (Low-shelf 90 Hz, +6 dB)',
-    type: 'lowshelf',
-    frequency: 90,
-    gain: 6,
-    Q: 0.707,
-    compDb: -2.0
-  },
-  {
-    id: 'mud-boost',
-    label: 'Embolado / Médio-grave (Peaking 250 Hz, +6 dB)',
-    type: 'peaking',
-    frequency: 250,
-    gain: 6,
-    Q: 1.4,
-    compDb: -1.8
-  },
-  {
-    id: 'honk-boost',
-    label: 'Nasal / Médio (Peaking 1000 Hz, +6 dB)',
-    type: 'peaking',
-    frequency: 1000,
-    gain: 6,
-    Q: 1.6,
-    compDb: -1.8
-  },
-  {
-    id: 'presence-boost',
-    label: 'Presença / Mordida (Peaking 3200 Hz, +6 dB)',
-    type: 'peaking',
-    frequency: 3200,
-    gain: 6,
-    Q: 1.5,
-    compDb: -1.5
-  },
-  {
-    id: 'air-boost',
-    label: 'Brilho / Ar (High-shelf 8000 Hz, +6 dB)',
-    type: 'highshelf',
-    frequency: 8000,
-    gain: 6,
-    Q: 0.707,
-    compDb: -1.2
-  },
-  {
-    id: 'mud-cut',
-    label: 'Corte de Corpo / Médio-grave (Peaking 300 Hz, -7 dB)',
-    type: 'peaking',
-    frequency: 300,
-    gain: -7,
-    Q: 1.2,
-    compDb: 1.5
-  },
-  {
-    id: 'mid-cut',
-    label: 'Som em V / Médio cavado (Peaking 1200 Hz, -7 dB)',
-    type: 'peaking',
-    frequency: 1200,
-    gain: -7,
-    Q: 1.2,
-    compDb: 1.8
-  },
-  {
-    id: 'dark-cut',
-    label: 'Escuro / Corte de agudos (High-shelf 6000 Hz, -7 dB)',
-    type: 'highshelf',
-    frequency: 6000,
-    gain: -7,
-    Q: 0.707,
-    compDb: 1.5
-  }
+const PRESET_TRACKS = window.RUBA_PRESETS || [
+  { id: 'jazz',     label: 'Jazz',       url: './jazz.mp3' },
+  { id: 'piano',    label: 'Piano (C)',  url: './piano-C.wav' },
+  { id: 'pop',      label: 'Pop',        url: './pop.mp3' },
+  { id: 'rock',     label: 'Rock',       url: './rock.mp3' },
+  { id: 'rock-pop', label: 'Rock / Pop', url: './rock-pop.mp3' }
 ];
 
-const state = {
-  currentTarget: null,
-  options: [],
-  answered: false,
-  selectedId: null,
-  score: { correct: 0, total: 0 }
+const EQ_BANDS = [
+  { id: 'sub',     label: 'Sub-grave',    range: '30 – 80 Hz',     freq: 60,   Q: 1.1 },
+  { id: 'bass',    label: 'Grave',        range: '80 – 200 Hz',    freq: 140,  Q: 1.2 },
+  { id: 'lowmid',  label: 'Médio-grave',  range: '200 – 500 Hz',   freq: 320,  Q: 1.3 },
+  { id: 'mid',     label: 'Médios',       range: '500 Hz – 2 kHz', freq: 1000, Q: 1.4 },
+  { id: 'highmid', label: 'Médio-agudo',  range: '2 – 6 kHz',      freq: 3500, Q: 1.4 },
+  { id: 'high',    label: 'Agudos / Ar',  range: '6 – 16 kHz',     freq: 10000, Q: 1.1 }
+];
+
+const quizState = {
+  targetBand: null,
+  targetDir: null, // 'boost' | 'cut'
+  selectedBand: null,
+  selectedDir: null,
+  revealed: false,
+  score: 0,
+  total: 0
 };
 
-function shuffleArray(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
-function newRound() {
-  const target = COLORATION_PRESETS[Math.floor(Math.random() * COLORATION_PRESETS.length)];
-  const distractors = shuffleArray(COLORATION_PRESETS.filter((p) => p.id !== target.id)).slice(0, 3);
-  state.currentTarget = target;
-  state.options = shuffleArray([target, ...distractors]);
-  state.answered = false;
-  state.selectedId = null;
-
-  window.rubaAudio.setFilter(target);
-  window.rubaAudio.setMode('original');
-}
-
-function drawFrequencyCurve(canvas) {
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
-  const width = canvas.clientWidth || 760;
-  const height = canvas.clientHeight || 240;
-
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
-  ctx.scale(dpr, dpr);
-
-  ctx.fillStyle = '#0d1015';
-  ctx.fillRect(0, 0, width, height);
-
-  const padL = 44;
-  const padR = 16;
-  const padT = 18;
-  const padB = 28;
-  const plotW = width - padL - padR;
-  const plotH = height - padT - padB;
-
-  const minDb = -12;
-  const maxDb = 12;
-  const dbToY = (db) => padT + ((maxDb - db) / (maxDb - minDb)) * plotH;
-
-  const minLog = Math.log10(20);
-  const maxLog = Math.log10(20000);
-  const freqToX = (f) => padL + ((Math.log10(f) - minLog) / (maxLog - minLog)) * plotW;
-
-  // Grade horizontal (dB)
-  ctx.font = '11px system-ui, sans-serif';
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  [-12, -6, 0, 6, 12].forEach((db) => {
-    const y = dbToY(db);
-    ctx.strokeStyle = db === 0 ? '#5b6678' : '#232a36';
-    ctx.lineWidth = db === 0 ? 1.5 : 1;
-    ctx.beginPath();
-    ctx.moveTo(padL, y);
-    ctx.lineTo(padL + plotW, y);
-    ctx.stroke();
-
-    ctx.fillStyle = db === 0 ? '#eef1f6' : '#8d98aa';
-    ctx.fillText(`${db > 0 ? '+' : ''}${db} dB`, padL - 6, y);
+function setActiveNav(route) {
+  document.querySelectorAll('.app-nav a').forEach((link) => {
+    link.classList.toggle('is-active', link.getAttribute('data-route') === route);
   });
-
-  // Grade vertical (Hz)
-  const ticks = [20, 50, 100, 250, 500, 1000, 2000, 5000, 10000, 20000];
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ticks.forEach((f) => {
-    const x = freqToX(f);
-    ctx.strokeStyle = '#232a36';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(x, padT);
-    ctx.lineTo(x, padT + plotH);
-    ctx.stroke();
-
-    ctx.fillStyle = '#8d98aa';
-    const label = f >= 1000 ? `${f / 1000}k` : `${f}`;
-    ctx.fillText(label, x, padT + plotH + 8);
-  });
-
-  // Curva real via getFrequencyResponse()
-  const { freqs, dbValues } = window.rubaAudio.getFrequencyResponseCurve(256);
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  for (let i = 0; i < freqs.length; i++) {
-    const x = freqToX(freqs[i]);
-    const clampedDb = Math.max(minDb, Math.min(maxDb, dbValues[i]));
-    const y = dbToY(clampedDb);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
 }
 
-function downloadEqTxt() {
-  const f = state.currentTarget;
-  if (!f) return;
-  const content = [
-    'Ouvidos Surdos do Ruba v2 - Parâmetros do Filtro EQ',
-    '=================================================',
-    `Descrição: ${f.label}`,
-    `Tipo: ${f.type}`,
-    `Frequência: ${f.frequency} Hz`,
-    `Ganho: ${f.gain > 0 ? '+' : ''}${f.gain} dB`,
-    `Q: ${f.Q}`,
-    `Compensação de volume: ${f.compDb > 0 ? '+' : ''}${f.compDb} dB`
-  ].join('\n');
+function pickRandomChallenge() {
+  const band = EQ_BANDS[Math.floor(Math.random() * EQ_BANDS.length)];
+  const dir = Math.random() < 0.5 ? 'boost' : 'cut';
+  const gain = dir === 'boost' ? 6 : -6;
+  const compDb = dir === 'boost' ? -2 : 2;
 
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-  window.rubaAudio.downloadBlob(blob, `eq-${f.id}.txt`);
+  quizState.targetBand = band;
+  quizState.targetDir = dir;
+  quizState.selectedBand = null;
+  quizState.selectedDir = null;
+  quizState.revealed = false;
+
+  if (window.rubaAudio) {
+    window.rubaAudio.setFilter({
+      type: 'peaking',
+      frequency: band.freq,
+      gain,
+      Q: band.Q,
+      compDb,
+      label: `${band.label} (${dir === 'boost' ? '+6 dB' : '-6 dB'})`
+    });
+  }
 }
 
 function renderPercepcao(root) {
-  if (!state.currentTarget) {
-    newRound();
+  if (!quizState.targetBand) {
+    pickRandomChallenge();
   }
 
-  const audio = window.rubaAudio;
-  const target = state.currentTarget;
-  const pct = state.score.total > 0
-    ? Math.round((state.score.correct / state.score.total) * 100)
-    : 0;
+  const presetButtonsHtml = PRESET_TRACKS.map((track) => {
+    const active = window.rubaAudio && window.rubaAudio.sourceType === track.id ? 'is-active' : '';
+    return `<button type="button" class="pill-btn preset-btn ${active}" data-track="${track.id}">${track.label}</button>`;
+  }).join('');
+
+  const bandButtonsHtml = EQ_BANDS.map((band) => {
+    const isSel = quizState.selectedBand === band.id ? 'is-selected' : '';
+    return `
+      <button type="button" class="band-option ${isSel}" data-band="${band.id}">
+        <span class="band-option-body">
+          <strong>${band.label}</strong>
+          <small>${band.range}</small>
+        </span>
+      </button>
+    `;
+  }).join('');
 
   root.innerHTML = `
-    <section class="card">
-      <h2>1. Percepção de Coloração (Teste Cego A/B)</h2>
-      <p class="muted">Escolha uma fonte sonora, dê Play, alterne entre <strong>Original</strong> e <strong>Colorido</strong> e identifique qual filtro está aplicado.</p>
-    </section>
-
-    <section class="card">
-      <h3>Fonte Sonora</h3>
-      <div class="row">
-        <button data-src="piano" class="${audio.sourceType === 'piano' ? 'primary' : ''}">Piano</button>
-        <button data-src="guitarra" class="${audio.sourceType === 'guitarra' ? 'primary' : ''}">Guitarra</button>
-        <button data-src="violao" class="${audio.sourceType === 'violao' ? 'primary' : ''}">Violão</button>
-        <label class="file-label" for="local-audio-input">
-          ${audio.uploadedFileName ? `Arquivo: ${audio.uploadedFileName}` : 'Carregar áudio (.mp3, .flac, .wav)'}
-        </label>
-        <input id="local-audio-input" type="file" accept=".mp3,.flac,.wav,audio/*" />
-      </div>
-    </section>
-
-    <section class="card">
-      <h3>Reprodução e Comparação A/B</h3>
-      <div class="row">
-        <button id="btn-play-stop" class="primary">${audio.isPlaying ? '⏹ Parar' : '▶ Play'}</button>
-        <button id="btn-mode-original" class="${audio.mode === 'original' ? 'ab-active' : ''}">A: Original (Bypass)</button>
-        <button id="btn-mode-colorido" class="${audio.mode === 'colorido' ? 'ab-active' : ''}">B: Colorido (EQ)</button>
-      </div>
-      <div class="status-box">
-        Placar: <strong>${state.score.correct}/${state.score.total}</strong> acertos (${pct}%)
-      </div>
-    </section>
-
-    <section class="card">
-      <h3>Qual é a coloração aplicada no modo B?</h3>
-      <div class="options-grid" id="options-container">
-        ${state.options.map((opt) => {
-          let cls = 'option-btn';
-          if (state.answered) {
-            if (opt.id === target.id) cls += ' correct';
-            else if (opt.id === state.selectedId) cls += ' wrong';
-          }
-          return `<button class="${cls}" data-opt-id="${opt.id}" ${state.answered ? 'disabled' : ''}>${opt.label}</button>`;
-        }).join('')}
+    <section class="page">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Ouvidos Surdos do Ruba v2</p>
+          <h1>Treino de Equalização (A/B)</h1>
+          <p class="lead">Escolha uma faixa de referência — ou suba a sua própria música — e descubra qual região de frequência foi reforçada ou cortada.</p>
+        </div>
       </div>
 
-      ${state.answered ? `
-        <div class="status-box">
-          ${state.selectedId === target.id
-            ? `✅ <strong>Acertou!</strong> Era: ${target.label}`
-            : `❌ <strong>Errou.</strong> A resposta correta era: ${target.label}`}
-          <br />
-          <span class="muted">Tipo: ${target.type} | Freq: ${target.frequency} Hz | Ganho: ${target.gain > 0 ? '+' : ''}${target.gain} dB | Q: ${target.Q} | Comp.: ${target.compDb > 0 ? '+' : ''}${target.compDb} dB</span>
+      <div class="card">
+        <h3>1. Fonte de áudio</h3>
+        <div class="preset-row" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+          ${presetButtonsHtml}
         </div>
 
-        <canvas id="freq-curve-canvas" aria-label="Curva de resposta em frequência"></canvas>
-
-        <div class="row" style="margin-top: 0.85rem;">
-          <button id="btn-next-round" class="primary">Próxima rodada</button>
-          <button id="btn-export-wav">Exportar A/B (.WAV)</button>
-          <button id="btn-export-txt">Baixar EQ (.txt)</button>
+        <div class="upload-box">
+          <p class="upload-box-title">🎧 Use a sua própria música para treinar</p>
+          <p class="upload-box-desc">
+            Carregue qualquer arquivo <strong>.mp3, .wav ou .flac</strong> (inclusive faixas longas) que você já conhece de cor — funciona muito melhor para perceber cortes e reforços de frequência.
+          </p>
+          <input id="audioFileInput" type="file" accept=".mp3,.wav,.flac,audio/*" />
+          <p id="uploadStatus" class="upload-box-note">
+            ${window.rubaAudio && window.rubaAudio.uploadedFileName
+              ? `✅ Arquivo carregado: ${window.rubaAudio.uploadedFileName}`
+              : '🔒 Processado 100% no seu navegador: seu arquivo não é enviado para a internet nem salvo em nenhum servidor.'}
+          </p>
         </div>
-      ` : ''}
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>2. Ouça e compare A / B</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;">
+          <button id="playToggleBtn" type="button" class="btn btn-primary">▶ Tocar</button>
+          <button id="modeOrigBtn" type="button" class="btn btn-secondary">A — Original (Flat)</button>
+          <button id="modeColBtn" type="button" class="btn btn-ghost">B — Colorido (EQ)</button>
+        </div>
+        <p id="audioStatus" class="muted small">Clique em Tocar e alterne entre Original e Colorido.</p>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h3>3. Qual frequência foi alterada?</h3>
+        <div class="band-options" style="margin-top:12px;">
+          ${bandButtonsHtml}
+        </div>
+
+        <div class="dir-options" style="margin-top:12px;">
+          <button type="button" class="dir-option" data-dir="boost">
+            <strong>Reforço (+6 dB)</strong>
+            <small>Mais energia nessa região</small>
+          </button>
+          <button type="button" class="dir-option" data-dir="cut">
+            <strong>Corte (-6 dB)</strong>
+            <small>Menos energia nessa região</small>
+          </button>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+          <button id="verifyBtn" type="button" class="btn btn-primary">Verificar resposta</button>
+          <button id="nextRoundBtn" type="button" class="btn btn-ghost">Nova rodada</button>
+        </div>
+
+        <div id="quizFeedback" style="margin-top:14px;"></div>
+      </div>
     </section>
   `;
 
-  // Eventos: Fonte sonora
-  root.querySelectorAll('[data-src]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      audio.setSourceType(btn.dataset.src);
-      renderPercepcao(root);
-    });
-  });
-
-  // Upload de arquivo local
-  const fileInput = root.querySelector('#local-audio-input');
-  if (fileInput) {
-    fileInput.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        await audio.loadAudioFile(file);
-        renderPercepcao(root);
-      } catch (err) {
-        alert('Não foi possível decodificar esse arquivo de áudio.');
-      }
-    });
-  }
-
-  // Play / Stop
-  const btnPlay = root.querySelector('#btn-play-stop');
-  btnPlay.addEventListener('click', () => {
-    if (audio.isPlaying) audio.stop();
-    else audio.play();
-    renderPercepcao(root);
-  });
-
-  // A/B
-  const btnOrig = root.querySelector('#btn-mode-original');
-  const btnCol = root.querySelector('#btn-mode-colorido');
-  btnOrig.addEventListener('click', () => {
-    audio.setMode('original');
-    btnOrig.classList.add('ab-active');
-    btnCol.classList.remove('ab-active');
-  });
-  btnCol.addEventListener('click', () => {
-    audio.setMode('colorido');
-    btnCol.classList.add('ab-active');
-    btnOrig.classList.remove('ab-active');
-  });
-
-  // Alternativas
-  root.querySelectorAll('[data-opt-id]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (state.answered) return;
-      state.answered = true;
-      state.selectedId = btn.dataset.optId;
-      state.score.total++;
-      if (state.selectedId === target.id) {
-        state.score.correct++;
-      }
-      renderPercepcao(root);
-    });
-  });
-
-  // Pós-resposta: Gráfico + Exportações
-  if (state.answered) {
-    drawFrequencyCurve(root.querySelector('#freq-curve-canvas'));
-
-    root.querySelector('#btn-next-round').addEventListener('click', () => {
-      newRound();
-      renderPercepcao(root);
-    });
-
-    root.querySelector('#btn-export-wav').addEventListener('click', async (e) => {
-      const btn = e.currentTarget;
-      btn.disabled = true;
-      btn.textContent = 'Exportando...';
-      try {
-        await audio.exportWavPair();
-      } catch (err) {
-        alert('Erro ao exportar WAV.');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Exportar A/B (.WAV)';
-      }
-    });
-
-    root.querySelector('#btn-export-txt').addEventListener('click', () => {
-      downloadEqTxt();
-    });
-  }
+  bindPercepcaoEvents(root);
 }
 
-function renderPlaceholder(root, title) {
-  root.innerHTML = `
-    <section class="card">
-      <h2>${title}</h2>
-      <p class="muted">Em construção.</p>
-    </section>
-  `;
-}
+function bindPercepcaoEvents(root) {
+  const playBtn = document.getElementById('playToggleBtn');
+  const modeOrigBtn = document.getElementById('modeOrigBtn');
+  const modeColBtn = document.getElementById('modeColBtn');
+  const audioStatus = document.getElementById('audioStatus');
+  const fileInput = document.getElementById('audioFileInput');
+  const uploadStatus = document.getElementById('uploadStatus');
+  const verifyBtn = document.getElementById('verifyBtn');
+  const nextRoundBtn = document.getElementById('nextRoundBtn');
+  const feedbackEl = document.getElementById('quizFeedback');
 
-function router() {
-  const hash = window.location.hash || '#/percepcao';
-  const root = document.getElementById('app-root');
-
-  document.querySelectorAll('.app-nav a').forEach((a) => {
-    a.classList.toggle('active', a.dataset.route === hash);
-  });
-
-  switch (hash) {
-    case '#/percepcao':
-      renderPercepcao(root);
-      break;
-    case '#/equalizacao':
-      renderPlaceholder(root, '2. Equalização');
-      break;
-    case '#/teoria':
-      renderPlaceholder(root, '3. Teoria');
-      break;
-    case '#/escuta-ativa':
-      renderPlaceholder(root, '4. Escuta Ativa');
-      break;
-    case '#/biblioteca':
-      renderPlaceholder(root, '5. Biblioteca');
-      break;
-    default:
-      window.location.hash = '#/percepcao';
-  }
-}
-
-window.addEventListener('hashchange', router);
-window.addEventListener('DOMContentLoaded', router);
-(function initThemeToggle() {
-  const root = document.documentElement;
-  const btn = document.getElementById('themeToggle');
-  if (!btn) return;
-
-  const saved = localStorage.getItem('ruba-theme') || 'dark';
-  const applyTheme = (theme) => {
-    root.setAttribute('data-theme', theme);
-    localStorage.setItem('ruba-theme', theme);
-    btn.textContent = theme === 'light' ? '🌙 Modo escuro' : '☀️ Modo claro';
+  const updatePlayButton = () => {
+    const playing = window.rubaAudio && window.rubaAudio.isPlaying;
+    playBtn.textContent = playing ? '⏹ Parar' : '▶ Tocar';
   };
 
-  applyTheme(saved);
+  const updateModeButtons = () => {
+    const isCol = window.rubaAudio && window.rubaAudio.mode === 'colorido';
+    modeOrigBtn.className = isCol ? 'btn btn-ghost' : 'btn btn-secondary';
+    modeColBtn.className = isCol ? 'btn btn-secondary' : 'btn btn-ghost';
+    audioStatus.textContent = isCol
+      ? 'Ouvindo: B — Colorido (com filtro EQ aplicado)'
+      : 'Ouvindo: A — Original (Flat / sem filtro)';
+  };
 
-  btn.addEventListener('click', () => {
-    const current = root.getAttribute('data-theme') || 'dark';
-    applyTheme(current === 'light' ? 'dark' : 'light');
+  document.querySelectorAll('.preset-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const trackId = btn.getAttribute('data-track');
+      document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      if (window.rubaAudio) {
+        audioStatus.textContent = 'Carregando faixa...';
+        try {
+          await window.rubaAudio.setSourceType(trackId);
+          updateModeButtons();
+          updatePlayButton();
+        } catch (err) {
+          audioStatus.textContent = `Erro ao carregar áudio: ${err.message}`;
+        }
+      }
+    });
   });
-})();
+
+  if (fileInput) {
+    fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !window.rubaAudio) return;
+      uploadStatus.textContent = 'Carregando seu arquivo...';
+      try {
+        const info = await window.rubaAudio.loadAudioFile(file);
+        document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('is-active'));
+        uploadStatus.textContent = `✅ Arquivo carregado: ${info.name} (${Math.round(info.duration)}s)`;
+        updateModeButtons();
+        updatePlayButton();
+      } catch (err) {
+        uploadStatus.textContent = `Erro ao ler o arquivo: ${err.message}`;
+      }
+    });
+  }
+
+  playBtn.addEventListener('click', async () => {
+    if (!window.rubaAudio) return;
+    if (window.rubaAudio.isPlaying) {
+      window.rubaAudio.stop();
+      updatePlayButton();
+      audioStatus.textContent = 'Reprodução pausada.';
+    } else {
+      audioStatus.textContent = 'Preparando áudio...';
+      try {
+        await window.rubaAudio.play();
+        updatePlayButton();
+        updateModeButtons();
+      } catch (err) {
+        audioStatus.textContent = `Não foi possível tocar: ${err.message}`;
+      }
+    }
+  });
+
+  modeOrigBtn.addEventListener('click', () => {
+    if (!window.rubaAudio) return;
+    window.rubaAudio.setMode('original');
+    updateModeButtons();
+  });
+
+  modeColBtn.addEventListener('click', () => {
+    if (!window.rubaAudio) return;
+    window.rubaAudio.setMode('colorido');
+    updateModeButtons();
+  });
+
+  document.querySelectorAll('.band-option').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (quizState.revealed) return;
+      quizState.selectedBand = btn.getAttribute('data-band');
+      document.querySelectorAll('.band-option').forEach((b) => b.classList.remove('is-selected'));
+      btn.classList.add('is-selected');
+    });
+  });
+
+  document.querySelectorAll('.dir-option').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (quizState.revealed) return;
+      quizState.selectedDir = btn.getAttribute('data-dir');
+      document.querySelectorAll('.dir-option').forEach((b) => b.classList.remove('is-selected'));
+      btn.classList.add('is-selected');
+    });
+  });
+
+  verifyBtn.addEvent
