@@ -1,6 +1,7 @@
 /**
  * Ouvidos Surdos do Ruba v2 - app.js completo
- * Níveis: Iniciante (±6 dB, 6 bandas) | Intermediário (±3 dB, 6 bandas) | Avançado (±1.5 dB, 10 bandas ISO)
+ * 10 bandas ISO agrupadas por região (Sub-grave → Agudos / Ar) em TODOS os níveis
+ * Níveis: Iniciante (±6 dB) | Intermediário (±3 dB) | Avançado (±1,5 dB)
  * Feedback visual (✕ rosa claro no erro, ✓ verde-água no acerto) + Curva SVG EQ para Audacity
  */
 
@@ -12,26 +13,26 @@ const PRESET_TRACKS = window.RUBA_PRESETS || [
   { id: 'rock-pop', label: 'Rock / Pop', url: './rock-pop.mp3' }
 ];
 
-const BANDS_6 = [
-  { id: 'sub',     label: 'Sub-grave',    range: '30 – 80 Hz',     freq: 60,    Q: 1.1 },
-  { id: 'bass',    label: 'Grave',        range: '80 – 200 Hz',    freq: 140,   Q: 1.2 },
-  { id: 'lowmid',  label: 'Médio-grave',  range: '200 – 500 Hz',   freq: 320,   Q: 1.3 },
-  { id: 'mid',     label: 'Médios',       range: '500 Hz – 2 kHz', freq: 1000,  Q: 1.4 },
-  { id: 'highmid', label: 'Médio-agudo',  range: '2 – 6 kHz',      freq: 3500,  Q: 1.4 },
-  { id: 'high',    label: 'Agudos / Ar',  range: '6 – 16 kHz',     freq: 10000, Q: 1.1 }
+const BANDS_10 = [
+  { id: 'b31',  label: '31 Hz',  region: 'Sub-grave',   freq: 31,    Q: 1.4 },
+  { id: 'b63',  label: '63 Hz',  region: 'Sub-grave',   freq: 63,    Q: 1.4 },
+  { id: 'b125', label: '125 Hz', region: 'Grave',       freq: 125,   Q: 1.4 },
+  { id: 'b250', label: '250 Hz', region: 'Médio-grave', freq: 250,   Q: 1.4 },
+  { id: 'b500', label: '500 Hz', region: 'Médio-grave', freq: 500,   Q: 1.4 },
+  { id: 'b1k',  label: '1 kHz',  region: 'Médios',      freq: 1000,  Q: 1.4 },
+  { id: 'b2k',  label: '2 kHz',  region: 'Médio-agudo', freq: 2000,  Q: 1.4 },
+  { id: 'b4k',  label: '4 kHz',  region: 'Médio-agudo', freq: 4000,  Q: 1.4 },
+  { id: 'b8k',  label: '8 kHz',  region: 'Agudos / Ar', freq: 8000,  Q: 1.4 },
+  { id: 'b16k', label: '16 kHz', region: 'Agudos / Ar', freq: 16000, Q: 1.4 }
 ];
 
-const BANDS_10 = [
-  { id: 'b31',   label: '31 Hz',  range: 'Sub-grave',    freq: 31,    Q: 1.4 },
-  { id: 'b63',   label: '63 Hz',  range: 'Sub-grave',    freq: 63,    Q: 1.4 },
-  { id: 'b125',  label: '125 Hz', range: 'Grave',        freq: 125,   Q: 1.4 },
-  { id: 'b250',  label: '250 Hz', range: 'Médio-grave',  freq: 250,   Q: 1.4 },
-  { id: 'b500',  label: '500 Hz', range: 'Médio-grave',  freq: 500,   Q: 1.4 },
-  { id: 'b1k',   label: '1 kHz',  range: 'Médios',       freq: 1000,  Q: 1.4 },
-  { id: 'b2k',   label: '2 kHz',  range: 'Médio-agudo',  freq: 2000,  Q: 1.4 },
-  { id: 'b4k',   label: '4 kHz',  range: 'Médio-agudo',  freq: 4000,  Q: 1.4 },
-  { id: 'b8k',   label: '8 kHz',  range: 'Agudos',       freq: 8000,  Q: 1.4 },
-  { id: 'b16k',  label: '16 kHz', range: 'Ar / Brilho',  freq: 16000, Q: 1.4 }
+const REGION_GROUPS = [
+  { name: 'Sub-grave',   ids: ['b31', 'b63'] },
+  { name: 'Grave',       ids: ['b125'] },
+  { name: 'Médio-grave', ids: ['b250', 'b500'] },
+  { name: 'Médios',      ids: ['b1k'] },
+  { name: 'Médio-agudo', ids: ['b2k', 'b4k'] },
+  { name: 'Agudos / Ar', ids: ['b8k', 'b16k'] }
 ];
 
 const DIFFICULTIES = {
@@ -40,24 +41,21 @@ const DIFFICULTIES = {
     label: 'Iniciante',
     gainDb: 6,
     compDb: 2,
-    desc: '±6 dB · 6 bandas',
-    bands: BANDS_6
+    desc: '±6 dB · 10 bandas ISO'
   },
   intermediario: {
     id: 'intermediario',
     label: 'Intermediário',
     gainDb: 3,
     compDb: 1,
-    desc: '±3 dB · 6 bandas',
-    bands: BANDS_6
+    desc: '±3 dB · 10 bandas ISO'
   },
   avancado: {
     id: 'avancado',
     label: 'Avançado',
     gainDb: 1.5,
     compDb: 0.5,
-    desc: '±1,5 dB · 10 bandas ISO',
-    bands: BANDS_10
+    desc: '±1,5 dB · 10 bandas ISO'
   }
 };
 
@@ -76,6 +74,10 @@ function getDiff() {
   return DIFFICULTIES[quizState.difficulty] || DIFFICULTIES.iniciante;
 }
 
+function getBandById(id) {
+  return BANDS_10.find((b) => b.id === id) || null;
+}
+
 function setActiveNav(route) {
   document.querySelectorAll('.side-nav a').forEach((link) => {
     link.classList.toggle('is-active', link.getAttribute('data-route') === route);
@@ -84,7 +86,7 @@ function setActiveNav(route) {
 
 function pickRandomChallenge() {
   const diff = getDiff();
-  const band = diff.bands[Math.floor(Math.random() * diff.bands.length)];
+  const band = BANDS_10[Math.floor(Math.random() * BANDS_10.length)];
   const dir = Math.random() < 0.5 ? 'boost' : 'cut';
   const gain = dir === 'boost' ? diff.gainDb : -diff.gainDb;
   const compDb = dir === 'boost' ? -diff.compDb : diff.compDb;
@@ -179,7 +181,7 @@ function renderInicio(root) {
           <h1>Treine o ouvido.<br />Entenda a música.<br />Misture com intenção.</h1>
           <p>
             Percepção auditiva em cinco faixas reais, upload da sua própria música (100% offline),
-            níveis Iniciante, Intermediário e Avançado.
+            10 bandas ISO agrupadas por região e níveis Iniciante, Intermediário e Avançado.
           </p>
           <div class="hero-actions">
             <a href="#/percepcao" class="btn btn-primary">🎧 Treinar meu ouvido</a>
@@ -228,7 +230,7 @@ function renderInicio(root) {
 
 function renderPercepcao(root) {
   const diff = getDiff();
-  if (!quizState.targetBand || !diff.bands.some((b) => b.id === quizState.targetBand.id)) {
+  if (!quizState.targetBand) {
     pickRandomChallenge();
   }
 
@@ -242,12 +244,24 @@ function renderPercepcao(root) {
     return `<button type="button" class="pill-btn preset-btn ${active}" data-track="${track.id}">${track.label}</button>`;
   }).join('');
 
-  const bandButtonsHtml = diff.bands.map((band) => {
+  const regionGroupsHtml = REGION_GROUPS.map((group) => {
+    const btns = group.ids.map((id) => {
+      const band = getBandById(id);
+      return `
+        <button type="button" class="band-option" data-band="${band.id}" style="flex:1 1 82px;min-height:48px;align-items:center;text-align:center;">
+          <strong>${band.label}</strong>
+        </button>
+      `;
+    }).join('');
     return `
-      <button type="button" class="band-option" data-band="${band.id}">
-        <strong>${band.label}</strong>
-        <small>${band.range}</small>
-      </button>
+      <div style="background:rgba(15,10,29,0.45);border:1px solid rgba(176,148,255,0.16);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;">
+        <div style="font-size:0.75rem;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#a999d6;text-align:center;">
+          ${group.name}
+        </div>
+        <div style="display:flex;gap:8px;">
+          ${btns}
+        </div>
+      </div>
     `;
   }).join('');
 
@@ -257,7 +271,7 @@ function renderPercepcao(root) {
     <section class="page">
       <p class="eyebrow">Ouvidos Surdos do Ruba v2</p>
       <h1 style="margin:0;">Treino de Equalização (A/B)</h1>
-      <p class="lead">Escolha o nível de dificuldade, uma faixa de referência (ou suba sua música) e descubra qual frequência foi reforçada ou cortada.</p>
+      <p class="lead">As 10 bandas ISO ficam organizadas por região em todos os níveis — a dificuldade sobe conforme o ganho fica mais sutil.</p>
 
       <div class="card" style="margin-top:20px;">
         <h3>Nível de dificuldade</h3>
@@ -298,11 +312,11 @@ function renderPercepcao(root) {
 
       <div class="card" style="margin-top:16px;">
         <h3>3. Qual frequência foi alterada?</h3>
-        <div class="band-options" style="margin-top:12px;">
-          ${bandButtonsHtml}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-top:12px;">
+          ${regionGroupsHtml}
         </div>
 
-        <div class="dir-options" style="margin-top:12px;">
+        <div class="dir-options" style="margin-top:14px;">
           <button type="button" class="dir-option" data-dir="boost">
             <strong>Reforço (+${dbText} dB)</strong>
             <small>Mais energia nessa região</small>
@@ -345,14 +359,14 @@ function markOptionResult(btn, isCorrect, isWrong) {
     btn.style.background = 'rgba(242, 155, 193, 0.22)';
     const badge = document.createElement('span');
     badge.textContent = '✕';
-    badge.style.cssText = 'position:absolute;top:10px;right:12px;color:#f7b6d2;font-weight:900;font-size:1.1rem;';
+    badge.style.cssText = 'position:absolute;top:6px;right:8px;color:#f7b6d2;font-weight:900;font-size:0.95rem;';
     btn.appendChild(badge);
   } else if (isCorrect) {
     btn.style.borderColor = '#38e2c7';
     btn.style.background = 'rgba(56, 226, 199, 0.2)';
     const badge = document.createElement('span');
     badge.textContent = '✓';
-    badge.style.cssText = 'position:absolute;top:10px;right:12px;color:#38e2c7;font-weight:900;font-size:1.1rem;';
+    badge.style.cssText = 'position:absolute;top:6px;right:8px;color:#38e2c7;font-weight:900;font-size:0.95rem;';
     btn.appendChild(badge);
   }
 }
@@ -479,14 +493,16 @@ function bindPercepcaoEvents(root) {
   verifyBtn.addEventListener('click', () => {
     if (quizState.revealed) return;
     if (!quizState.selectedBand || !quizState.selectedDir) {
-      feedbackEl.innerHTML = `<p class="muted small">Selecione uma região de frequência e se é Reforço ou Corte antes de verificar.</p>`;
+      feedbackEl.innerHTML = `<p class="muted small">Selecione uma frequência e se é Reforço ou Corte antes de verificar.</p>`;
       return;
     }
 
     quizState.revealed = true;
     quizState.total += 1;
 
+    const selectedObj = getBandById(quizState.selectedBand);
     const okBand = quizState.selectedBand === quizState.targetBand.id;
+    const okRegion = selectedObj && selectedObj.region === quizState.targetBand.region;
     const okDir = quizState.selectedDir === quizState.targetDir;
     const acertouTudo = okBand && okDir;
     if (acertouTudo) quizState.score += 1;
@@ -508,10 +524,15 @@ function bindPercepcaoEvents(root) {
     const dirLabel = gainDb > 0 ? `Reforço (+${formatDb(diff.gainDb)} dB)` : `Corte (-${formatDb(diff.gainDb)} dB)`;
     const curveHtml = buildEqCurveSvg(quizState.targetBand.freq, gainDb, quizState.targetBand.Q);
 
+    const regionNote = (!okBand && okRegion)
+      ? `<p class="small" style="margin:6px 0 0;color:#38e2c7;">✨ Você errou a frequência exata, mas <strong>acertou a região (${quizState.targetBand.region})</strong>!</p>`
+      : '';
+
     feedbackEl.innerHTML = `
       <div class="callout ${acertouTudo ? 'callout-tip' : 'callout-warning'}">
         <p class="callout-title">${acertouTudo ? '✅ Acertou em cheio!' : '🎯 Quase lá!'}</p>
-        <p style="margin:0;">A alteração era <strong>${quizState.targetBand.label} (${quizState.targetBand.range})</strong> com <strong>${dirLabel}</strong>.</p>
+        <p style="margin:0;">A alteração era <strong>${quizState.targetBand.label} (${quizState.targetBand.region})</strong> com <strong>${dirLabel}</strong>.</p>
+        ${regionNote}
         <p class="small muted" style="margin:6px 0 0;">Placar da sessão: ${quizState.score} de ${quizState.total}</p>
         ${curveHtml}
       </div>
