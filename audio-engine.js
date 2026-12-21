@@ -1,6 +1,6 @@
 /**
- * Ouvidos Surdos do Ruba v2 - Motor de Áudio (Web Audio API / DSP)
- * Zero dependências externas, 100% nativo.
+ * Ouvidos Surdos do Ruba v2 - Motor de Áudio v2.1 (Web Audio API / DSP)
+ * Síntese física (Karplus-Strong) para violão/guitarra + piano aditivo + reverb de sala.
  */
 
 class RubaAudioEngine {
@@ -12,6 +12,8 @@ class RubaAudioEngine {
 
     // Nós do barramento
     this.inputBus = null;
+    this.reverbNode = null;
+    this.reverbGain = null;
     this.dryGain = null;
     this.wetGain = null;
     this.filterNode = null;
@@ -44,6 +46,12 @@ class RubaAudioEngine {
       this.inputBus = this.ctx.createGain();
       this.inputBus.gain.value = 0.85;
 
+      // Reverb de sala sutil (aplicado apenas nos synths antes do A/B)
+      this.reverbNode = this.ctx.createConvolver();
+      this.reverbNode.buffer = this.createImpulseResponse(this.ctx, 1.4, 2.8);
+      this.reverbGain = this.ctx.createGain();
+      this.reverbGain.gain.value = 0.16;
+
       // Caminho A (Original / Bypass limpo)
       this.dryGain = this.ctx.createGain();
       this.dryGain.gain.value = 1;
@@ -65,7 +73,7 @@ class RubaAudioEngine {
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = 0.9;
 
-      // Roteamento
+      // Roteamento: inputBus -> (dryGain + filterNode/compGain/wetGain) -> master
       this.inputBus.connect(this.dryGain);
       this.dryGain.connect(this.masterGain);
 
@@ -80,6 +88,19 @@ class RubaAudioEngine {
     if (this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
+  }
+
+  createImpulseResponse(ctx, duration, decay) {
+    const rate = ctx.sampleRate;
+    const length = Math.floor(rate * duration);
+    const impulse = ctx.createBuffer(2, length, rate);
+    for (let c = 0; c < 2; c++) {
+      const ch = impulse.getChannelData(c);
+      for (let i = 0; i < length; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+      }
+    }
+    return impulse;
   }
 
   dbToGain(db) {
@@ -102,7 +123,7 @@ class RubaAudioEngine {
     this.mode = mode === 'colorido' ? 'colorido' : 'original';
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    const tc = 0.01; // 10 ms suave para evitar clicks
+    const tc = 0.01;
     if (this.mode === 'colorido') {
       this.dryGain.gain.setTargetAtTime(0, now, tc);
       this.wetGain.gain.setTargetAtTime(1, now, tc);
@@ -175,11 +196,12 @@ class RubaAudioEngine {
   }
 
   startSynthLoop() {
+    // Progressão mais musical (Am9 -> Fmaj7 -> G6 -> Em7)
     const chords = [
-      [220.0, 261.63, 329.63, 392.0], // Am7
-      [174.61, 220.0, 261.63, 329.63], // Fmaj7
-      [196.0, 246.94, 293.66, 392.0], // G6
-      [164.81, 196.0, 246.94, 329.63]  // Em7
+      [110.0, 220.0, 261.63, 329.63, 392.0, 493.88],
+      [87.31, 174.61, 220.0, 261.63, 329.63, 440.0],
+      [98.0, 196.0, 246.94, 293.66, 329.63, 392.0],
+      [82.41, 164.81, 196.0, 246.94, 329.63, 392.0]
     ];
 
     const triggerStep = () => {
@@ -187,109 +209,143 @@ class RubaAudioEngine {
       const chord = chords[this.stepIndex % chords.length];
       const now = this.ctx.currentTime;
 
+      const synthBus = this.ctx.createGain();
+      synthBus.gain.value = 1.0;
+      synthBus.connect(this.inputBus);
+      synthBus.connect(this.reverbNode);
+      this.reverbNode.connect(this.reverbGain);
+      this.reverbGain.connect(this.inputBus);
+
       if (this.sourceType === 'piano') {
-        this.playPianoChord(this.ctx, this.inputBus, chord, now, 1.4);
+        this.playPianoChord(this.ctx, synthBus, chord, now, 1.8);
       } else if (this.sourceType === 'guitarra') {
-        this.playGuitarChord(this.ctx, this.inputBus, chord, now, 1.2);
+        this.playGuitarChord(this.ctx, synthBus, chord, now, 1.7);
       } else {
-        this.playAcousticChord(this.ctx, this.inputBus, chord, now, 1.35);
+        this.playAcousticChord(this.ctx, synthBus, chord, now, 1.8);
       }
       this.stepIndex++;
     };
 
     triggerStep();
-    this.loopTimer = setInterval(triggerStep, 1250);
+    this.loopTimer = setInterval(triggerStep, 1600);
   }
 
-  // Sintetizador simples de Piano (harmônicos suaves + envelope percussivo)
+  // Gera buffer Karplus-Strong (corda real dedilhada/palhetada)
+  createKarplusStrongBuffer(ctx, freq, duration, damping, brightness) {
+    const sampleRate = ctx.sampleRate;
+    const length = Math.floor(sampleRate * duration);
+    const buffer = ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    const period = Math.max(2, Math.round(sampleRate / freq));
+    const ring = new Float32Array(period);
+
+    // Excitação inicial (ruído filtrado para simular palheta/unha)
+    let last = 0;
+    for (let i = 0; i < period; i++) {
+      const white = Math.random() * 2 - 1;
+      ring[i] = brightness * white + (1 - brightness) * last;
+      last = ring[i];
+    }
+
+    let idx = 0;
+    for (let i = 0; i < length; i++) {
+      const cur = ring[idx];
+      const next = ring[(idx + 1) % period];
+      data[i] = cur;
+      ring[idx] = damping * 0.5 * (cur + next);
+      idx = (idx + 1) % period;
+    }
+
+    return buffer;
+  }
+
+  // Piano aditivo mais quente (múltiplos harmônicos + martelo sutil)
   playPianoChord(ctx, dest, freqs, startTime, duration) {
     freqs.forEach((f, idx) => {
-      const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
+      const t = startTime + idx * 0.018;
       const env = ctx.createGain();
       const lp = ctx.createBiquadFilter();
 
-      osc1.type = 'triangle';
-      osc1.frequency.setValueAtTime(f, startTime);
-      osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(f * 2, startTime);
-
       lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(3200, startTime);
-      lp.frequency.exponentialRampToValueAtTime(750, startTime + duration);
+      lp.frequency.setValueAtTime(Math.min(4500, f * 8), t);
+      lp.frequency.exponentialRampToValueAtTime(Math.max(400, f * 2), t + duration);
 
-      const peak = 0.14;
-      const t = startTime + idx * 0.025;
+      const peak = idx === 0 ? 0.16 : 0.09;
       env.gain.setValueAtTime(0.0001, t);
-      env.gain.linearRampToValueAtTime(peak, t + 0.015);
+      env.gain.linearRampToValueAtTime(peak, t + 0.008);
       env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
 
-      osc1.connect(lp);
-      osc2.connect(lp);
+      const partials = [
+        { mult: 1.0, amp: 1.0, type: 'triangle' },
+        { mult: 2.001, amp: 0.45, type: 'sine' },
+        { mult: 3.003, amp: 0.2, type: 'sine' },
+        { mult: 4.006, amp: 0.08, type: 'sine' }
+      ];
+
+      partials.forEach((p) => {
+        const osc = ctx.createOscillator();
+        const pg = ctx.createGain();
+        osc.type = p.type;
+        osc.frequency.setValueAtTime(f * p.mult, t);
+        pg.gain.value = p.amp;
+        osc.connect(pg);
+        pg.connect(lp);
+        osc.start(t);
+        osc.stop(t + duration + 0.05);
+      });
+
       lp.connect(env);
       env.connect(dest);
-
-      osc1.start(t);
-      osc2.start(t);
-      osc1.stop(t + duration + 0.05);
-      osc2.stop(t + duration + 0.05);
     });
   }
 
-  // Sintetizador simples de Guitarra (dente de serra filtrado)
+  // Guitarra elétrica limpa/crunch leve via Karplus-Strong + cabinet filter
   playGuitarChord(ctx, dest, freqs, startTime, duration) {
+    const cab = ctx.createBiquadFilter();
+    cab.type = 'lowpass';
+    cab.frequency.value = 3400;
+    cab.Q.value = 0.8;
+    cab.connect(dest);
+
     freqs.forEach((f, idx) => {
-      const osc = ctx.createOscillator();
-      const env = ctx.createGain();
-      const lp = ctx.createBiquadFilter();
+      const t = startTime + idx * 0.025;
+      const buf = this.createKarplusStrongBuffer(ctx, f, duration, 0.996, 0.65);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
 
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(f, startTime);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(idx === 0 ? 0.22 : 0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
 
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(2400, startTime);
-      lp.frequency.exponentialRampToValueAtTime(520, startTime + duration * 0.8);
-      lp.Q.value = 1.8;
-
-      const t = startTime + idx * 0.035;
-      env.gain.setValueAtTime(0.0001, t);
-      env.gain.linearRampToValueAtTime(0.09, t + 0.01);
-      env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-
-      osc.connect(lp);
-      lp.connect(env);
-      env.connect(dest);
-
-      osc.start(t);
-      osc.stop(t + duration + 0.05);
+      src.connect(g);
+      g.connect(cab);
+      src.start(t);
     });
   }
 
-  // Sintetizador simples de Violão (dedilhado rápido com corpo médio)
+  // Violão de aço/nylon via Karplus-Strong com corpo ressonante
   playAcousticChord(ctx, dest, freqs, startTime, duration) {
+    const body = ctx.createBiquadFilter();
+    body.type = 'peaking';
+    body.frequency.value = 210;
+    body.gain.value = 3.5;
+    body.Q.value = 1.2;
+    body.connect(dest);
+
     freqs.forEach((f, idx) => {
-      const osc = ctx.createOscillator();
-      const env = ctx.createGain();
-      const bp = ctx.createBiquadFilter();
+      const t = startTime + idx * 0.055;
+      const buf = this.createKarplusStrongBuffer(ctx, f, duration, 0.994, 0.42);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
 
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f, startTime);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(idx === 0 ? 0.26 : 0.17, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
 
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(f * 2.2, startTime);
-      bp.Q.value = 0.7;
-
-      const t = startTime + idx * 0.06;
-      env.gain.setValueAtTime(0.0001, t);
-      env.gain.linearRampToValueAtTime(0.18, t + 0.012);
-      env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-
-      osc.connect(bp);
-      bp.connect(env);
-      env.connect(dest);
-
-      osc.start(t);
-      osc.stop(t + duration + 0.05);
+      src.connect(g);
+      g.connect(body);
+      src.start(t);
     });
   }
 
@@ -327,7 +383,7 @@ class RubaAudioEngine {
     const sampleRate = 44100;
     const duration = this.sourceType === 'file' && this.uploadedBuffer
       ? Math.min(this.uploadedBuffer.duration, 10)
-      : 5.0;
+      : 6.4;
 
     const origBuffer = await this.renderOffline(sampleRate, duration, false);
     const colBuffer = await this.renderOffline(sampleRate, duration, true);
@@ -367,20 +423,20 @@ class RubaAudioEngine {
       src.start(0);
     } else {
       const chords = [
-        [220.0, 261.63, 329.63, 392.0],
-        [174.61, 220.0, 261.63, 329.63],
-        [196.0, 246.94, 293.66, 392.0],
-        [164.81, 196.0, 246.94, 329.63]
+        [110.0, 220.0, 261.63, 329.63, 392.0, 493.88],
+        [87.31, 174.61, 220.0, 261.63, 329.63, 440.0],
+        [98.0, 196.0, 246.94, 293.66, 329.63, 392.0],
+        [82.41, 164.81, 196.0, 246.94, 329.63, 392.0]
       ];
       let step = 0;
-      for (let t = 0; t < duration; t += 1.25) {
+      for (let t = 0; t < duration; t += 1.6) {
         const chord = chords[step % chords.length];
         if (this.sourceType === 'piano') {
-          this.playPianoChord(offline, bus, chord, t, 1.35);
+          this.playPianoChord(offline, bus, chord, t, 1.75);
         } else if (this.sourceType === 'guitarra') {
-          this.playGuitarChord(offline, bus, chord, t, 1.2);
+          this.playGuitarChord(offline, bus, chord, t, 1.65);
         } else {
-          this.playAcousticChord(offline, bus, chord, t, 1.3);
+          this.playAcousticChord(offline, bus, chord, t, 1.75);
         }
         step++;
       }
@@ -410,7 +466,7 @@ class RubaAudioEngine {
     writeStr(8, 'WAVE');
     writeStr(12, 'fmt ');
     view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true); // PCM
+    view.setUint16(20, 1, true);
     view.setUint16(22, numChannels, true);
     view.setUint32(24, sampleRate, true);
     view.setUint32(28, sampleRate * blockAlign, true);
