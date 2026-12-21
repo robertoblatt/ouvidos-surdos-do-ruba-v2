@@ -7,23 +7,39 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <header class="app-header">
-    <h1>Ouvidos Surdos do Ruba <span class="badge">v2</span></h1>
-    <nav class="app-nav" aria-label="Seções principais">
-      <a href="#/percepcao" data-route="#/percepcao">1. Percepção</a>
-      <a href="#/equalizacao" data-route="#/equalizacao">2. Equalização</a>
-      <a href="#/teoria" data-route="#/teoria">3. Teoria</a>
-      <a href="#/escuta-ativa" data-route="#/escuta-ativa">4. Escuta Ativa</a>
-      <a href="#/biblioteca" data-route="#/biblioteca">5. Biblioteca</a>
-    </nav>
-    <button id="themeToggle" class="theme-toggle" type="button" aria-label="Alternar tema">
-      ☀️ Modo claro
-    </button>
-  </header>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">OR</div>
+        <div>
+          <strong>Ouvidos Surdos do Ruba</strong>
+          <span>percepção · equalização · cabine</span>
+        </div>
+      </div>
 
-  <main id="app-root" class="container">
-    <!-- Conteúdo renderizado dinamicamente pelo app.js -->
-  </main>
+      <nav class="side-nav" aria-label="Navegação principal">
+        <p class="nav-group-label">Aprender</p>
+        <a href="#/inicio" data-route="#/inicio" class="nav-item">Início</a>
+        <a href="#/percepcao" data-route="#/percepcao" class="nav-item">Percepção auditiva</a>
+        <a href="#/equalizacao" data-route="#/equalizacao" class="nav-item">Equalização &amp; Alvos</a>
+        <a href="#/teoria" data-route="#/teoria" class="nav-item">Teoria musical</a>
+
+        <p class="nav-group-label">Praticar</p>
+        <a href="#/escuta-ativa" data-route="#/escuta-ativa" class="nav-item">DJ &amp; mixagem</a>
+        <a href="#/biblioteca" data-route="#/biblioteca" class="nav-item">Biblioteca</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Alternar tema">
+          ☀️ Tema claro
+        </button>
+      </div>
+    </aside>
+
+    <main id="app-root" class="main">
+      <!-- Conteúdo renderizado dinamicamente pelo app.js -->
+    </main>
+  </div>
 
   <script src="./audio-engine.js"></script>
   <script src="./app.js"></script>
