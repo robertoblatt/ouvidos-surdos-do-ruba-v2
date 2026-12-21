@@ -1,6 +1,7 @@
 /**
  * Ouvidos Surdos do Ruba v2 - audio-engine.js
- * Suporta os 5 arquivos reais + upload local de qualquer áudio.
+ * A = Original (bypass real, 100% limpo, sem filtro)
+ * B = Colorido (com filtro EQ aplicado)
  */
 
 window.RUBA_PRESETS = [
@@ -16,11 +17,13 @@ class RubaAudioEngine {
     this.ctx = null;
     this.buffer = null;
     this.sourceNode = null;
+    this.dryGain = null;    // A — Original (caminho limpo)
+    this.wetGain = null;    // B — Colorido (caminho com EQ)
     this.filterNode = null;
-    this.gainNode = null;
+    this.eqCompGain = null;
 
     this.sourceType = 'jazz';
-    this.mode = 'original'; // 'original' | 'colorido'
+    this.mode = 'original';
     this.isPlaying = false;
     this.uploadedFileName = null;
     this.currentFilter = {
@@ -111,20 +114,25 @@ class RubaAudioEngine {
   }
 
   _applyNodes() {
-    if (!this.ctx || !this.filterNode || !this.gainNode) return;
+    if (!this.ctx || !this.dryGain || !this.wetGain || !this.filterNode || !this.eqCompGain) return;
     const now = this.ctx.currentTime;
 
-    if (this.mode === 'colorido') {
-      this.filterNode.type = this.currentFilter.type || 'peaking';
-      this.filterNode.frequency.setTargetAtTime(this.currentFilter.frequency, now, 0.02);
-      this.filterNode.Q.setTargetAtTime(this.currentFilter.Q, now, 0.02);
-      this.filterNode.gain.setTargetAtTime(this.currentFilter.gain, now, 0.02);
+    this.filterNode.type = this.currentFilter.type || 'peaking';
+    this.filterNode.frequency.setTargetAtTime(this.currentFilter.frequency, now, 0.015);
+    this.filterNode.Q.setTargetAtTime(this.currentFilter.Q, now, 0.015);
+    this.filterNode.gain.setTargetAtTime(this.currentFilter.gain, now, 0.015);
 
-      const linearGain = Math.pow(10, (this.currentFilter.compDb || 0) / 20);
-      this.gainNode.gain.setTargetAtTime(linearGain, now, 0.02);
+    const linearComp = Math.pow(10, (this.currentFilter.compDb || 0) / 20);
+    this.eqCompGain.gain.setTargetAtTime(linearComp, now, 0.015);
+
+    if (this.mode === 'colorido') {
+      // B — Colorido (com filtro EQ)
+      this.dryGain.gain.setTargetAtTime(0, now, 0.01);
+      this.wetGain.gain.setTargetAtTime(1, now, 0.01);
     } else {
-      this.filterNode.gain.setTargetAtTime(0, now, 0.02);
-      this.gainNode.gain.setTargetAtTime(1, now, 0.02);
+      // A — Original (bypass real, 100% puro)
+      this.dryGain.gain.setTargetAtTime(1, now, 0.01);
+      this.wetGain.gain.setTargetAtTime(0, now, 0.01);
     }
   }
 
@@ -141,16 +149,26 @@ class RubaAudioEngine {
     source.buffer = this.buffer;
     source.loop = true;
 
+    // A — Original (bypass total)
+    const dryGain = this.ctx.createGain();
+    source.connect(dryGain);
+    dryGain.connect(this.ctx.destination);
+
+    // B — Colorido (com filtro EQ)
     const filter = this.ctx.createBiquadFilter();
-    const gain = this.ctx.createGain();
+    const eqCompGain = this.ctx.createGain();
+    const wetGain = this.ctx.createGain();
 
     source.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.ctx.destination);
+    filter.connect(eqCompGain);
+    eqCompGain.connect(wetGain);
+    wetGain.connect(this.ctx.destination);
 
     this.sourceNode = source;
+    this.dryGain = dryGain;
     this.filterNode = filter;
-    this.gainNode = gain;
+    this.eqCompGain = eqCompGain;
+    this.wetGain = wetGain;
 
     this._applyNodes();
     source.start(0);
