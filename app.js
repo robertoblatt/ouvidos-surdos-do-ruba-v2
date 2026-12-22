@@ -1,4 +1,13 @@
 (function () {
+  const AUDIO_SOURCES = [
+    { id: 'pink', label: 'Ruído Rosa', url: null },
+    { id: 'jazz', label: 'Jazz', url: './jazz.mp3' },
+    { id: 'piano', label: 'Piano (C)', url: './piano-C.wav' },
+    { id: 'pop', label: 'Pop', url: './pop.mp3' },
+    { id: 'rock', label: 'Rock', url: './rock.mp3' },
+    { id: 'rock-pop', label: 'Rock / Pop', url: './rock-pop.mp3' }
+  ];
+
   const ISO_BANDS = [
     { freq: 31, label: '31 Hz', region: 'low', name: 'Sub-grave' },
     { freq: 63, label: '63 Hz', region: 'low', name: 'Grave' },
@@ -15,8 +24,9 @@
   const REGION_LABELS = { low: 'Grave', mid: 'Médio', high: 'Agudo' };
 
   const state = {
-    mode: 'aprender', // 'aprender' | 'teste'
+    mode: 'aprender',
     source: 'pink',
+    loadingSource: false,
     fileName: '',
     volume: Number(localStorage.getItem('ruba_vol') || 50),
     labBand: 'full',
@@ -51,6 +61,24 @@
     });
   }
 
+  function renderSourceRow() {
+    return `
+      <div class="source-row">
+        ${AUDIO_SOURCES.map((s) => `
+          <button type="button" class="pill-btn ${state.source === s.id ? 'is-active' : ''}" data-src="${s.id}">
+            ${s.label}
+          </button>
+        `).join('')}
+        <label class="pill-btn ${state.source === 'file' ? 'is-active' : ''}" style="display:inline-flex;align-items:center;cursor:pointer">
+          Carregar minha música
+          <input type="file" id="audioFileInput" accept="audio/*" hidden />
+        </label>
+      </div>
+      ${state.loadingSource ? `<p style="font-size:.82rem;color:#38bdf8;margin:8px 0 0">Carregando faixa...</p>` : ''}
+      ${state.fileName && state.source === 'file' ? `<p style="font-size:.82rem;color:#38bdf8;margin:8px 0 0">Arquivo local: ${state.fileName}</p>` : ''}
+    `;
+  }
+
   function drawEqGraph(canvas, freq, gainDb) {
     if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
@@ -62,26 +90,24 @@
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
 
-    ctx.fillStyle = '#0e0a1a';
+    ctx.fillStyle = '#0c0e13';
     ctx.fillRect(0, 0, w, h);
 
-    // Linha zero (0 dB)
     const midY = h / 2;
-    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, midY);
     ctx.lineTo(w, midY);
     ctx.stroke();
 
-    // Grade de frequências
     const minLog = Math.log10(20);
     const maxLog = Math.log10(20000);
-    ctx.fillStyle = 'rgba(183,170,216,0.7)';
+    ctx.fillStyle = 'rgba(154,163,178,0.8)';
     ctx.font = '11px sans-serif';
     [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach((f) => {
       const x = ((Math.log10(f) - minLog) / (maxLog - minLog)) * w;
-      ctx.strokeStyle = 'rgba(176,148,255,0.12)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, h);
@@ -89,9 +115,8 @@
       ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x - 10, h - 8);
     });
 
-    // Curva Peaking aproximada
     const targetLog = Math.log10(freq);
-    ctx.strokeStyle = '#38e2c7';
+    ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 3;
     ctx.beginPath();
     for (let x = 0; x <= w; x++) {
@@ -109,23 +134,23 @@
     root.innerHTML = `
       <section class="hero">
         <div>
-          <p class="nav-group-label" style="color:#38e2c7">Ouvidos Surdos do Ruba v2.6</p>
-          <h1 style="margin:6px 0 12px;font-size:2.1rem;line-height:1.15">Treine o ouvido para enxergar frequências</h1>
-          <p style="color:#dcd3f5;line-height:1.55">Explore as regiões do som no <strong>Laboratório</strong> e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
+          <p class="nav-group-label" style="color:#38bdf8">Ouvidos Surdos do Ruba v2.7</p>
+          <h1 style="margin:6px 0 12px;font-size:2.05rem;line-height:1.15">Treine o ouvido para enxergar frequências</h1>
+          <p style="color:#b8c0cf;line-height:1.55">Explore as regiões do som no <strong>Laboratório</strong> e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#/percepcao">Abrir Percepção Auditiva →</a>
-            <a class="btn btn-secondary" href="#/equalizacao">Equalização &amp; Alvos</a>
+            <a class="btn btn-secondary" href="#/percepcao">Abrir Percepção Auditiva →</a>
+            <a class="btn btn-ghost" href="#/equalizacao">Equalização &amp; Alvos</a>
           </div>
         </div>
         <div class="hero-visual">
           <div class="vinyl">
             <div class="vinyl-center">
-              <div style="display:grid;place-items:center;height:100%;font-weight:800;font-size:1.5rem;color:#38e2c7">OR</div>
+              <img src="./ruba-orelhudo.jpg" alt="Ruba" />
             </div>
           </div>
           <span class="vinyl-chip chip-top">10 Bandas ISO</span>
           <span class="vinyl-chip chip-bottom-left">Peaking A/B</span>
-          <span class="vinyl-chip chip-bottom-right">Ruído Rosa</span>
+          <span class="vinyl-chip chip-bottom-right">5 faixas + Ruído</span>
         </div>
       </section>
       <div class="stats-grid">
@@ -144,19 +169,12 @@
     const labView = `
       <div class="card">
         <h3>1. Fonte de áudio</h3>
-        <div class="source-row">
-          <button type="button" class="pill-btn ${state.source === 'pink' ? 'is-active' : ''}" data-src="pink">Ruído Rosa</button>
-          <label class="pill-btn" style="display:inline-flex;align-items:center;cursor:pointer">
-            Carregar minha música (.mp3 / .wav)
-            <input type="file" id="audioFileInput" accept="audio/*" hidden />
-          </label>
-        </div>
-        ${state.fileName ? `<p style="font-size:.82rem;color:#38e2c7;margin:8px 0 0">Arquivo atual: ${state.fileName}</p>` : ''}
+        ${renderSourceRow()}
       </div>
 
       <div class="card">
         <h3>2. Aprender — Laboratório de bandas</h3>
-        <p style="font-size:.88rem;color:#c8bde6;margin:0 0 10px">Clique nas regiões abaixo para isolar e ouvir cada faixa separadamente. Aqui não há perguntas nem pontuação.</p>
+        <p style="font-size:.88rem;color:#9aa3b2;margin:0 0 12px">Clique nas regiões abaixo para isolar e ouvir cada faixa separadamente. Aqui não há perguntas nem pontuação.</p>
         <div class="compare-controls">
           <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
           <div class="vol-wrap">
@@ -190,13 +208,7 @@
 
       <div class="card">
         <h3>1. Fonte de áudio &amp; Nível de dificuldade</h3>
-        <div class="source-row">
-          <button type="button" class="pill-btn ${state.source === 'pink' ? 'is-active' : ''}" data-src="pink">Ruído Rosa</button>
-          <label class="pill-btn" style="display:inline-flex;align-items:center;cursor:pointer">
-            Carregar minha música
-            <input type="file" id="audioFileInput" accept="audio/*" hidden />
-          </label>
-        </div>
+        ${renderSourceRow()}
         <div class="level-row" style="margin-top:14px">
           <button type="button" class="pill-btn ${state.levelDb === 6 ? 'is-active' : ''}" data-level="6">Iniciante (±6 dB)</button>
           <button type="button" class="pill-btn ${state.levelDb === 3 ? 'is-active' : ''}" data-level="3">Intermediário (±3 dB)</button>
@@ -286,7 +298,7 @@
 
     root.innerHTML = `
       <header style="margin-bottom:8px">
-        <p class="nav-group-label" style="color:#38e2c7">Ouvidos Surdos do Ruba v2.6</p>
+        <p class="nav-group-label" style="color:#38bdf8">Ouvidos Surdos do Ruba v2.7</p>
         <h1 style="margin:4px 0 6px;font-size:1.7rem">Percepção auditiva</h1>
       </header>
       <div class="mode-tabs">
@@ -302,7 +314,6 @@
       ${state.mode === 'aprender' ? labView : testView}
     `;
 
-    // Listeners
     root.querySelectorAll('[data-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.mode = btn.dataset.mode;
@@ -318,10 +329,25 @@
     });
 
     root.querySelectorAll('[data-src]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.source = btn.dataset.src;
-        audio.sourceType = 'pink';
-        if (audio.isPlaying) audio.start();
+      btn.addEventListener('click', async () => {
+        const srcId = btn.dataset.src;
+        const found = AUDIO_SOURCES.find((s) => s.id === srcId);
+        if (!found) return;
+        state.source = srcId;
+        if (!found.url) {
+          audio.sourceType = 'pink';
+          if (audio.isPlaying) audio.start();
+          renderPercepcao(root);
+          return;
+        }
+        state.loadingSource = true;
+        renderPercepcao(root);
+        try {
+          await audio.loadUrl(found.url);
+        } catch (err) {
+          alert('Não foi possível carregar ' + found.label + ' (' + found.url + ').');
+        }
+        state.loadingSource = false;
         renderPercepcao(root);
       });
     });
@@ -440,14 +466,14 @@
     root.innerHTML = `
       <div class="card">
         <h3>Equalização &amp; Alvos — Curva de Fletcher-Munson</h3>
-        <p style="color:#c8bde6;line-height:1.55">As <strong>curvas isofônicas</strong> (Fletcher-Munson / ISO 226) mostram que o nosso ouvido não escuta todas as frequências com a mesma sensibilidade. Em <strong>volumes baixos</strong>, precisamos de muito mais energia nos <strong>graves</strong> (e um pouco nos agudos) para que eles pareçam ter o mesmo volume dos médios (1 kHz – 4 kHz).</p>
-        <p style="color:#c8bde6;line-height:1.55"><strong>Peaking (pico) vs. Shelf (prateleira):</strong> o <em>Peaking</em> cria um pico para cima ou para baixo em apenas uma frequência específica; já o <em>Low Shelf</em> e o <em>High Shelf</em> levantam ou abaixam toda uma ponta (todos os graves abaixo ou todos os agudos acima de um ponto).</p>
+        <p style="color:#b8c0cf;line-height:1.55">As <strong>curvas isofônicas</strong> (Fletcher-Munson / ISO 226) mostram que o nosso ouvido não escuta todas as frequências com a mesma sensibilidade. Em <strong>volumes baixos</strong>, precisamos de muito mais energia nos <strong>graves</strong> (e um pouco nos agudos) para que eles pareçam ter o mesmo volume dos médios (1 kHz – 4 kHz).</p>
+        <p style="color:#b8c0cf;line-height:1.55"><strong>Peaking (pico) vs. Shelf (prateleira):</strong> o <em>Peaking</em> cria um pico para cima ou para baixo em apenas uma frequência específica; já o <em>Low Shelf</em> e o <em>High Shelf</em> levantam ou abaixam toda uma ponta (todos os graves abaixo ou todos os agudos acima de um ponto).</p>
       </div>
     `;
   }
 
   function renderPlaceholder(root, title) {
-    root.innerHTML = `<div class="card"><h3>${title}</h3><p style="color:#b7aad8">Módulo em construção para as próximas versões do Ouvidos Surdos do Ruba.</p></div>`;
+    root.innerHTML = `<div class="card"><h3>${title}</h3><p style="color:#9aa3b2">Módulo em construção para as próximas versões do Ouvidos Surdos do Ruba.</p></div>`;
   }
 
   function router() {
