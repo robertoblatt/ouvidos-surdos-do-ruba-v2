@@ -80,3 +80,128 @@ function formatDb(val) {
 }
 
 function downloadText(content, filename) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+function setActiveNav(route) {
+  document.querySelectorAll('.side-nav a').forEach((link) => {
+    link.classList.toggle('is-active', link.getAttribute('data-route') === route);
+  });
+}
+
+function pickRandomChallenge() {
+  const diff = getDiff();
+  const band = BANDS_10[Math.floor(Math.random() * BANDS_10.length)];
+  const dir = Math.random() < 0.5 ? 'boost' : 'cut';
+  const gain = dir === 'boost' ? diff.gainDb : -diff.gainDb;
+  const compDb = dir === 'boost' ? -diff.compDb : diff.compDb;
+
+  quizState.targetBand = band;
+  quizState.targetDir = dir;
+  quizState.selectedBand = null;
+  quizState.selectedDir = null;
+  quizState.revealed = false;
+
+  if (window.rubaAudio) {
+    window.rubaAudio.setFilter({
+      type: 'peaking',
+      frequency: band.freq,
+      gain,
+      Q: band.Q,
+      compDb,
+      label: `${band.label} (${gain > 0 ? '+' : ''}${gain} dB)`
+    });
+  }
+}
+
+/* Gráfico em <canvas> HiDPI (estilo analisador de estúdio) */
+function drawEqCanvas(canvas, freq, gainDb, Q) {
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const W = Math.max(280, rect.width || 520);
+  const H = Math.max(170, rect.height || 185);
+
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+
+  const g = canvas.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+
+  const m = { l: 42, r: 14, t: 12, b: 26 };
+  const pw = W - m.l - m.r;
+  const ph = H - m.t - m.b;
+  const DB = 10;
+
+  const lx = (f) => m.l + (Math.log10(f / 20) / 3) * pw;
+  const ly = (d) => m.t + ((DB - d) / (2 * DB)) * ph;
+
+  g.font = '11px system-ui, sans-serif';
+  g.lineWidth = 1;
+
+  g.textAlign = 'right';
+  g.textBaseline = 'middle';
+  for (let d = -DB; d <= DB; d += 5) {
+    const y = Math.round(ly(d)) + 0.5;
+    g.strokeStyle = 'rgba(255,255,255,0.09)';
+    g.beginPath(); g.moveTo(m.l, y); g.lineTo(W - m.r, y); g.stroke();
+    g.fillStyle = '#9e91c4';
+    g.fillText((d > 0 ? '+' : '') + d, m.l - 6, y);
+  }
+
+  g.textAlign = 'center';
+  g.textBaseline = 'top';
+  [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].forEach((f) => {
+    const x = Math.round(lx(f)) + 0.5;
+    g.strokeStyle = 'rgba(255,255,255,0.08)';
+    g.beginPath(); g.moveTo(x, m.t); g.lineTo(x, H - m.b); g.stroke();
+    g.fillStyle = '#9e91c4';
+    g.fillText(f >= 1000 ? (f / 1000) + 'k' : String(f), x, H - m.b + 6);
+  });
+
+  g.strokeStyle = '#7fb3d5';
+  g.lineWidth = 1.5;
+  g.setLineDash([6, 4]);
+  g.beginPath(); g.moveTo(m.l, ly(0)); g.lineTo(W - m.r, ly(0)); g.stroke();
+  g.setLineDash([]);
+
+  const color = gainDb >= 0 ? '#ffb454' : '#f29bc1';
+  g.beginPath();
+  const steps = 260;
+  for (let i = 0; i <= steps; i++) {
+    const f = 20 * Math.pow(1000, i / steps);
+    const oct = Math.log2(f / freq);
+    const bw = 1 / Q;
+    const db = gainDb * Math.exp(-(oct * oct) / (2 * bw * bw * 0.65));
+    const x = lx(f);
+    const y = ly(Math.max(-DB, Math.min(DB, db)));
+    if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.strokeStyle = color;
+  g.lineWidth = 2.6;
+  g.lineJoin = 'round';
+  g.stroke();
+
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(lx(freq), ly(gainDb), 4.5, 0, Math.PI * 2);
+  g.fill();
+}
+
+function renderInicio(root) {
+  const pct = quizState.total > 0 ? Math.round((quizState.score / quizState.total) * 100) : 0;
+
+  root.innerHTML = `
+    <section class="page">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Do primeiro semitom à cabine</p>
