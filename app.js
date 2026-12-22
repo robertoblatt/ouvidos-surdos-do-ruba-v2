@@ -29,19 +29,11 @@
     loadingSource: false,
     fileName: '',
     volume: Number(localStorage.getItem('ruba_vol') || 50),
-
-    // Seção 1 do Aprender (Isolar)
     labBand: 'full',
-
-    // Seção 2 do Aprender (Boost/Cut por região)
     labRegion: 'low',
-    labRegionGain: 0, // 6 | 0 | -6
-
-    // Seção 3 do Aprender (Prévia Peaking)
+    labRegionGain: 0,
     previewFreq: 1000,
-    previewGain: 0, // 6 | 0 | -6
-
-    // Teste de Percepção
+    previewGain: 0,
     levelDb: 6,
     compare: 'A',
     target: { freq: 1000, dir: 'boost', region: 'mid' },
@@ -86,28 +78,28 @@
           <input type="file" id="audioFileInput" accept="audio/*" hidden />
         </label>
       </div>
-      ${state.loadingSource ? `<p style="font-size:.82rem;color:#38e2c7;margin:8px 0 0">Carregando faixa...</p>` : ''}
-      ${state.fileName && state.source === 'file' ? `<p style="font-size:.82rem;color:#38e2c7;margin:8px 0 0">Arquivo local: ${state.fileName}</p>` : ''}
+      ${state.loadingSource ? `<p style="font-size:.9rem;color:#5ec2b7;margin:10px 0 0">Carregando faixa...</p>` : ''}
+      ${state.fileName && state.source === 'file' ? `<p style="font-size:.9rem;color:#5ec2b7;margin:10px 0 0">Arquivo local: ${state.fileName}</p>` : ''}
     `;
   }
 
   function renderFrequencyGuideCards() {
     return `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
-        <div style="padding:16px;border-radius:14px;background:rgba(23,16,44,.9);border:1px solid rgba(176,148,255,.22)">
-          <div style="font-size:.73rem;font-weight:700;color:#38e2c7;text-transform:uppercase;letter-spacing:.06em">Esquerda · 20 – 250 Hz</div>
-          <strong style="display:block;font-size:1.02rem;margin:5px 0;color:#f6f3ff">Graves &amp; Sub-graves</strong>
-          <p style="margin:0;font-size:.85rem;color:#b7aad8;line-height:1.45">O peso e o impacto que você sente no peito. É onde moram o bumbo da bateria e o contrabaixo.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+        <div style="padding:18px;border-radius:14px;background:rgba(23,16,44,.9);border:1px solid rgba(176,148,255,.22)">
+          <div style="font-size:.78rem;font-weight:700;color:#5ec2b7;text-transform:uppercase;letter-spacing:.06em">Esquerda · 20 – 250 Hz</div>
+          <strong style="display:block;font-size:1.12rem;margin:6px 0;color:#f6f3ff">Graves &amp; Sub-graves</strong>
+          <p style="margin:0;font-size:.94rem;color:#c9bedf;line-height:1.5">O peso e o impacto que você sente no peito. É onde moram o bumbo da bateria e o contrabaixo.</p>
         </div>
-        <div style="padding:16px;border-radius:14px;background:rgba(23,16,44,.9);border:1px solid rgba(176,148,255,.22)">
-          <div style="font-size:.73rem;font-weight:700;color:#38e2c7;text-transform:uppercase;letter-spacing:.06em">Meio · 250 Hz – 3 kHz</div>
-          <strong style="display:block;font-size:1.02rem;margin:5px 0;color:#f6f3ff">Médios</strong>
-          <p style="margin:0;font-size:.85rem;color:#b7aad8;line-height:1.45">O corpo e a clareza da música. Vozes, violão, guitarra, piano e quase toda a melodia vivem aqui.</p>
+        <div style="padding:18px;border-radius:14px;background:rgba(23,16,44,.9);border:1px solid rgba(176,148,255,.22)">
+          <div style="font-size:.78rem;font-weight:700;color:#5ec2b7;text-transform:uppercase;letter-spacing:.06em">Meio · 250 Hz – 3 kHz</div>
+          <strong style="display:block;font-size:1.12rem;margin:6px 0;color:#f6f3ff">Médios</strong>
+          <p style="margin:0;font-size:.94rem;color:#c9bedf;line-height:1.5">O corpo e a clareza da música. Vozes, violão, guitarra, piano e quase toda a melodia vivem aqui.</p>
         </div>
-        <div style="padding:16px;border-radius:14px;background:rgba(23,16,44,.9);border:1px solid rgba(176,148,255,.22)">
-          <div style="font-size:.73rem;font-weight:700;color:#38e2c7;text-transform:uppercase;letter-spacing:.06em">Direita · 3 – 20 kHz</div>
-          <strong style="display:block;font-size:1.02rem;margin:5px 0;color:#f6f3ff">Agudos &amp; Brilho</strong>
-          <p style="margin:0;font-size:.85rem;color:#b7aad8;line-height:1.45">O detalhe, o "ar" e a definição. Pratos da bateria, chimbal, respiração da voz e brilho geral.</p>
+        <div style="padding:18px;border-radius:14px;background:rgba(23,16,44,.9);border:1px solid rgba(176,148,255,.22)">
+          <div style="font-size:.78rem;font-weight:700;color:#5ec2b7;text-transform:uppercase;letter-spacing:.06em">Direita · 3 – 20 kHz</div>
+          <strong style="display:block;font-size:1.12rem;margin:6px 0;color:#f6f3ff">Agudos &amp; Brilho</strong>
+          <p style="margin:0;font-size:.94rem;color:#c9bedf;line-height:1.5">O detalhe, o "ar" e a definição. Pratos da bateria, chimbal, respiração da voz e brilho geral.</p>
         </div>
       </div>
     `;
@@ -118,7 +110,7 @@
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(300, rect.width || 600);
-    const h = 190;
+    const h = 195;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     const ctx = canvas.getContext('2d');
@@ -128,7 +120,7 @@
     ctx.fillRect(0, 0, w, h);
 
     const midY = h / 2;
-    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, midY);
@@ -137,8 +129,8 @@
 
     const minLog = Math.log10(20);
     const maxLog = Math.log10(20000);
-    ctx.fillStyle = 'rgba(183,170,216,0.75)';
-    ctx.font = '11px sans-serif';
+    ctx.fillStyle = 'rgba(195,185,222,0.8)';
+    ctx.font = '12px sans-serif';
     [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach((f) => {
       const x = ((Math.log10(f) - minLog) / (maxLog - minLog)) * w;
       ctx.strokeStyle = 'rgba(176,148,255,0.12)';
@@ -146,12 +138,12 @@
       ctx.moveTo(x, 0);
       ctx.lineTo(x, h);
       ctx.stroke();
-      ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x - 10, h - 8);
+      ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x - 11, h - 8);
     });
 
     const targetLog = Math.log10(freq);
-    ctx.strokeStyle = '#38e2c7';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#5ec2b7';
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     for (let x = 0; x <= w; x++) {
       const logF = minLog + (x / w) * (maxLog - minLog);
@@ -168,10 +160,10 @@
     root.innerHTML = `
       <section class="hero">
         <div>
-          <p class="nav-group-label" style="color:#38e2c7">Ouvidos Surdos do Ruba v2.7</p>
-          <h1 style="margin:6px 0 6px;font-size:2rem;line-height:1.15">Treine o ouvido para enxergar frequências.</h1>
-          <p style="margin:0 0 14px;font-size:1.12rem;font-weight:700;color:#38e2c7">Enxergue as frequências para ouvi-las melhor.</p>
-          <p style="color:#dcd3f5;line-height:1.55">Explore as regiões do som no <strong>Laboratório</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
+          <p class="nav-group-label" style="color:#5ec2b7">Ouvidos Surdos do Ruba v2.8</p>
+          <h1 style="margin:6px 0 8px;font-size:2.15rem;line-height:1.15">Treine o ouvido para enxergar frequências.</h1>
+          <p style="margin:0 0 14px;font-size:1.18rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
+          <p style="color:#e2daf7;line-height:1.6;font-size:1.02rem">Explore as regiões do som no <strong>Laboratório</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#/percepcao">Abrir Percepção Auditiva →</a>
             <a class="btn btn-secondary" href="#/equalizacao">Equalização &amp; Alvos</a>
@@ -189,6 +181,22 @@
         </div>
       </section>
 
+      <section class="card" style="margin-top:22px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px">
+          <h3 style="margin:0;display:flex;align-items:center;gap:8px">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12h2l3-7 4 14 4-10 3 6 2-3h2"/>
+            </svg>
+            O que são frequências sonoras?
+          </h3>
+          <span style="font-size:.86rem;color:#b2a4d8">20 Hz (grave) → 20.000 Hz (agudo)</span>
+        </div>
+        <p style="color:#dfd6f5;line-height:1.65;margin:0 0 18px;font-size:1rem">
+          Todo som é uma vibração no ar. A <strong>frequência</strong> (medida em <strong>Hz</strong>) é simplesmente a velocidade dessa vibração: quanto mais lenta, mais <strong>grave</strong>; quanto mais rápida, mais <strong>aguda</strong>. Uma música inteira acontece ao mesmo tempo em três grandes faixas:
+        </p>
+        ${renderFrequencyGuideCards()}
+      </section>
+
       <div class="stats-grid">
         <div class="stat-card"><div class="stat-label">Passo 1</div><div class="stat-value">3</div><div class="stat-sub">Regiões gerais</div></div>
         <div class="stat-card"><div class="stat-label">Passo 2</div><div class="stat-value">2</div><div class="stat-sub">Boost ou Cut</div></div>
@@ -196,21 +204,9 @@
         <div class="stat-card"><div class="stat-label">Sua sessão</div><div class="stat-value">${state.score}</div><div class="stat-sub">${state.rounds} rodada(s)</div></div>
       </div>
 
-      <section class="card" style="margin-top:20px">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px">
-          <h3 style="margin:0;display:flex;align-items:center;gap:8px">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38e2c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2 12h2l3-7 4 14 4-10 3 6 2-3h2"/>
-            </svg>
-            O que são frequências sonoras?
-          </h3>
-          <span style="font-size:.78rem;color:#9e91c4">20 Hz (grave) → 20.000 Hz (agudo)</span>
-        </div>
-        <p style="color:#d7ccf5;line-height:1.6;margin:0 0 16px;font-size:.93rem">
-          Todo som é uma vibração no ar. A <strong>frequência</strong> (medida em <strong>Hz</strong>) é simplesmente a velocidade dessa vibração: quanto mais lenta, mais <strong>grave</strong>; quanto mais rápida, mais <strong>aguda</strong>. Uma música inteira acontece ao mesmo tempo em três grandes faixas:
-        </p>
-        ${renderFrequencyGuideCards()}
-      </section>
+      <div style="display:flex;justify-content:flex-end;margin-top:20px">
+        <a class="btn btn-primary" href="#/percepcao" style="padding:14px 26px;font-size:1rem">Abrir Percepção Auditiva →</a>
+      </div>
     `;
   }
 
@@ -222,7 +218,7 @@
       <div class="card">
         <h3>Fonte de áudio &amp; Player</h3>
         ${renderSourceRow()}
-        <div class="compare-controls" style="margin-top:16px;margin-bottom:0">
+        <div class="compare-controls" style="margin-top:18px;margin-bottom:0">
           <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
           <div class="vol-wrap">
             <span>🔊 Volume</span>
@@ -234,47 +230,47 @@
 
       <div class="card">
         <h3>Degrau 1 — Isolar faixas (filtros de corte)</h3>
-        <p style="font-size:.88rem;color:#c8bde6;margin:0 0 12px">Aqui a música é dividida para você descobrir <strong>o que mora</strong> em cada pedaço do som (cortando o restante):</p>
+        <p style="color:#d2c8ec;margin:0 0 12px">Aqui a música é dividida para você descobrir <strong>o que mora</strong> em cada pedaço do som (cortando o restante):</p>
         <div class="lab-bands">
           <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Completo (sem corte)</button>
           <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">Passa-graves (Low Pass)</button>
           <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Passa-médios (Band Pass)</button>
           <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Passa-agudos (High Pass)</button>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:14px">
-          <div style="padding:12px 14px;border-radius:12px;background:rgba(15,10,29,.65);border:1px solid rgba(176,148,255,.16);font-size:.82rem;color:#d7ccf5;line-height:1.45">
-            <strong style="color:#38e2c7">Passa-graves (Low Pass):</strong> deixa passar só os graves. É como ouvir uma <em>festa do lado de fora com a porta fechada</em> — só o bum-bum atravessa.
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px">
+          <div style="padding:14px 16px;border-radius:12px;background:rgba(15,10,29,.65);border:1px solid rgba(176,148,255,.18);font-size:.92rem;color:#dfd6f5;line-height:1.5">
+            <strong style="color:#5ec2b7">Passa-graves (Low Pass):</strong> deixa passar só os graves. É como ouvir uma <em>festa do lado de fora com a porta fechada</em> — só o bum-bum atravessa.
           </div>
-          <div style="padding:12px 14px;border-radius:12px;background:rgba(15,10,29,.65);border:1px solid rgba(176,148,255,.16);font-size:.82rem;color:#d7ccf5;line-height:1.45">
-            <strong style="color:#38e2c7">Passa-médios (Band Pass):</strong> deixa passar só o meio. É como ouvir música pelo <em>telefone antigo ou megafone</em> — sobra o "miolo" da voz.
+          <div style="padding:14px 16px;border-radius:12px;background:rgba(15,10,29,.65);border:1px solid rgba(176,148,255,.18);font-size:.92rem;color:#dfd6f5;line-height:1.5">
+            <strong style="color:#5ec2b7">Passa-médios (Band Pass):</strong> deixa passar só o meio. É como ouvir música pelo <em>telefone antigo ou megafone</em> — sobra o "miolo" da voz.
           </div>
-          <div style="padding:12px 14px;border-radius:12px;background:rgba(15,10,29,.65);border:1px solid rgba(176,148,255,.16);font-size:.82rem;color:#d7ccf5;line-height:1.45">
-            <strong style="color:#38e2c7">Passa-agudos (High Pass):</strong> deixa passar só os agudos. É como ouvir um <em>fone fraquinho de longe</em> — some o corpo e sobra o brilho dos pratos.
+          <div style="padding:14px 16px;border-radius:12px;background:rgba(15,10,29,.65);border:1px solid rgba(176,148,255,.18);font-size:.92rem;color:#dfd6f5;line-height:1.5">
+            <strong style="color:#5ec2b7">Passa-agudos (High Pass):</strong> deixa passar só os agudos. É como ouvir um <em>fone fraquinho de longe</em> — some o corpo e sobra o brilho dos pratos.
           </div>
         </div>
       </div>
 
       <div class="card">
         <h3>Degrau 2 — Subir ou descer a região inteira (Boost &amp; Cut)</h3>
-        <p style="font-size:.88rem;color:#c8bde6;margin:0 0 12px">Agora a <strong>música inteira continua tocando</strong> (nada é abafado!). Pense no palco de uma banda: <strong>Boost (Reforço)</strong> é pedir para aquela faixa dar <em>um passo à frente e aumentar o volume</em>; <strong>Cut (Corte)</strong> é dar <em>um passo para trás e abrir espaço</em>.</p>
+        <p style="color:#d2c8ec;margin:0 0 12px">Agora a <strong>música inteira continua tocando</strong> (nada é abafado!). Pense no palco de uma banda: <strong>Boost (Reforço)</strong> é pedir para aquela faixa dar <em>um passo à frente e aumentar o volume</em>; <strong>Cut (Corte)</strong> é dar <em>um passo para trás e abrir espaço</em>.</p>
         <div class="lab-bands">
           <button type="button" class="pill-btn ${state.labRegion === 'low' ? 'is-active' : ''}" data-lab-region="low">Grave (até 250 Hz)</button>
           <button type="button" class="pill-btn ${state.labRegion === 'mid' ? 'is-active' : ''}" data-lab-region="mid">Médio (250 Hz – 3 kHz)</button>
           <button type="button" class="pill-btn ${state.labRegion === 'high' ? 'is-active' : ''}" data-lab-region="high">Agudo (acima de 3 kHz)</button>
         </div>
-        <div class="lab-bands" style="margin-top:10px">
+        <div class="lab-bands" style="margin-top:12px">
           <button type="button" class="pill-btn ${state.labRegionGain === 6 ? 'is-active' : ''}" data-lab-gain="6">Reforço / Boost (+6 dB · pra cima)</button>
           <button type="button" class="pill-btn ${state.labRegionGain === 0 ? 'is-active' : ''}" data-lab-gain="0">Normal (0 dB)</button>
           <button type="button" class="pill-btn ${state.labRegionGain === -6 ? 'is-active' : ''}" data-lab-gain="-6">Corte / Cut (-6 dB · pra baixo)</button>
         </div>
-        <div class="info-callout" style="margin-top:14px;margin-bottom:0">
+        <div class="info-callout" style="margin-top:16px;margin-bottom:0">
           <strong>Por que o grave pode parecer mais baixo?</strong> Pela <em>curva de Fletcher-Munson</em>, o ouvido humano é menos sensível aos graves em volumes baixos ou médios (e alto-falantes de celular cortam frequências abaixo de 150–200 Hz). Use fones se possível!
         </div>
       </div>
 
-      <div class="card">
+      <div class="card card-hero">
         <h3>Degrau 3 — Prévia do pico pontual (Peaking)</h3>
-        <p style="font-size:.88rem;color:#c8bde6;margin:0 0 12px">No teste ao lado, não mexemos na faixa inteira — usamos um filtro <strong>Peaking (pico)</strong> em <strong>apenas uma</strong> das 10 bandas ISO, para cima (<em>Boost</em>) ou para baixo (<em>Cut</em>). Experimente antes de encarar o teste:</p>
+        <p style="margin:0 0 14px">No teste ao lado, não mexemos na faixa inteira — usamos um filtro <strong>Peaking (pico)</strong> em <strong>apenas uma</strong> das 10 bandas ISO, para cima (<em>Boost</em>) ou para baixo (<em>Cut</em>). Experimente antes de encarar o teste:</p>
         <div class="bands-grid">
           ${ISO_BANDS.map((b) => `
             <button type="button" class="band-option ${state.previewFreq === b.freq ? 'is-selected' : ''}" data-preview-freq="${b.freq}">
@@ -283,7 +279,7 @@
             </button>
           `).join('')}
         </div>
-        <div class="lab-bands" style="margin-top:12px">
+        <div class="lab-bands" style="margin-top:14px">
           <button type="button" class="pill-btn ${state.previewGain === 6 ? 'is-active' : ''}" data-preview-gain="6">Pico para cima (+6 dB · Boost)</button>
           <button type="button" class="pill-btn ${state.previewGain === 0 ? 'is-active' : ''}" data-preview-gain="0">Desligado (0 dB)</button>
           <button type="button" class="pill-btn ${state.previewGain === -6 ? 'is-active' : ''}" data-preview-gain="-6">Pico para baixo (-6 dB · Cut)</button>
@@ -306,14 +302,14 @@
       <div class="card">
         <h3>1. Fonte de áudio &amp; Nível de dificuldade</h3>
         ${renderSourceRow()}
-        <div class="level-row" style="margin-top:14px">
+        <div class="level-row" style="margin-top:16px">
           <button type="button" class="pill-btn ${state.levelDb === 6 ? 'is-active' : ''}" data-level="6">Iniciante (±6 dB)</button>
           <button type="button" class="pill-btn ${state.levelDb === 3 ? 'is-active' : ''}" data-level="3">Intermediário (±3 dB)</button>
           <button type="button" class="pill-btn ${state.levelDb === 1.5 ? 'is-active' : ''}" data-level="1.5">Avançado (±1,5 dB)</button>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card card-hero">
         <h3>2. Compare (A = Original · B = Colorido)</h3>
         <div class="compare-controls">
           <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
@@ -376,7 +372,7 @@
           </div>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px">
           <button type="button" class="btn btn-secondary" id="checkAnswerBtn">Verificar resposta</button>
           <button type="button" class="btn btn-ghost" id="newRoundBtn">Nova rodada</button>
         </div>
@@ -395,8 +391,8 @@
 
     root.innerHTML = `
       <header style="margin-bottom:8px">
-        <p class="nav-group-label" style="color:#38e2c7">Ouvidos Surdos do Ruba v2.7</p>
-        <h1 style="margin:4px 0 6px;font-size:1.7rem">Percepção auditiva</h1>
+        <p class="nav-group-label" style="color:#5ec2b7">Ouvidos Surdos do Ruba v2.8</p>
+        <h1 style="margin:4px 0 6px;font-size:1.85rem">Percepção auditiva</h1>
       </header>
       <div class="mode-tabs">
         <button type="button" class="mode-tab ${state.mode === 'aprender' ? 'is-active' : ''}" data-mode="aprender">
@@ -411,7 +407,6 @@
       ${state.mode === 'aprender' ? labView : testView}
     `;
 
-    // Alternar aba principal
     root.querySelectorAll('[data-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.mode = btn.dataset.mode;
@@ -432,7 +427,6 @@
       });
     });
 
-    // Fontes de áudio
     root.querySelectorAll('[data-src]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const srcId = btn.dataset.src;
@@ -489,7 +483,6 @@
       });
     }
 
-    // Degrau 1 (Isolar)
     root.querySelectorAll('[data-lab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.labBand = btn.dataset.lab;
@@ -502,7 +495,6 @@
       });
     });
 
-    // Degrau 2 (Boost/Cut por região com música inteira)
     root.querySelectorAll('[data-lab-region]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.labRegion = btn.dataset.labRegion;
@@ -527,7 +519,6 @@
       });
     });
 
-    // Degrau 3 (Prévia Peaking)
     root.querySelectorAll('[data-preview-freq]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.previewFreq = Number(btn.dataset.previewFreq);
@@ -559,7 +550,6 @@
       });
     });
 
-    // Teste de Percepção
     root.querySelectorAll('[data-level]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.levelDb = Number(btn.dataset.level);
@@ -639,14 +629,14 @@
     root.innerHTML = `
       <div class="card">
         <h3>Equalização &amp; Alvos — Curva de Fletcher-Munson</h3>
-        <p style="color:#c8bde6;line-height:1.55">As <strong>curvas isofônicas</strong> (Fletcher-Munson / ISO 226) mostram que o nosso ouvido não escuta todas as frequências com a mesma sensibilidade. Em <strong>volumes baixos</strong>, precisamos de muito mais energia nos <strong>graves</strong> (e um pouco nos agudos) para que eles pareçam ter o mesmo volume dos médios (1 kHz – 4 kHz).</p>
-        <p style="color:#c8bde6;line-height:1.55"><strong>Peaking (pico) vs. Shelf (prateleira):</strong> o <em>Peaking</em> cria um pico para cima ou para baixo em apenas uma frequência específica; já o <em>Low Shelf</em> e o <em>High Shelf</em> levantam ou abaixam toda uma ponta (todos os graves abaixo ou todos os agudos acima de um ponto).</p>
+        <p style="color:#d2c8ec;line-height:1.65">As <strong>curvas isofônicas</strong> (Fletcher-Munson / ISO 226) mostram que o nosso ouvido não escuta todas as frequências com a mesma sensibilidade. Em <strong>volumes baixos</strong>, precisamos de muito mais energia nos <strong>graves</strong> (e um pouco nos agudos) para que eles pareçam ter o mesmo volume dos médios (1 kHz – 4 kHz).</p>
+        <p style="color:#d2c8ec;line-height:1.65"><strong>Peaking (pico) vs. Shelf (prateleira):</strong> o <em>Peaking</em> cria um pico para cima ou para baixo em apenas uma frequência específica; já o <em>Low Shelf</em> e o <em>High Shelf</em> levantam ou abaixam toda uma ponta (todos os graves abaixo ou todos os agudos acima de um ponto).</p>
       </div>
     `;
   }
 
   function renderPlaceholder(root, title) {
-    root.innerHTML = `<div class="card"><h3>${title}</h3><p style="color:#b7aad8">Módulo em construção para as próximas versões do Ouvidos Surdos do Ruba.</p></div>`;
+    root.innerHTML = `<div class="card"><h3>${title}</h3><p style="color:#c1b5e0">Módulo em construção para as próximas versões do Ouvidos Surdos do Ruba.</p></div>`;
   }
 
   function router() {
