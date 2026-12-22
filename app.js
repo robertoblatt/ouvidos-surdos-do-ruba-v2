@@ -22,6 +22,7 @@
   ];
 
   const REGION_LABELS = { low: 'Grave', mid: 'Médio', high: 'Agudo' };
+  const DIR_LABELS = { boost: 'Reforço (Boost)', cut: 'Corte (Cut)' };
 
   const state = {
     mode: 'aprender',
@@ -289,9 +290,38 @@
     `;
 
     const targetBand = ISO_BANDS.find((b) => b.freq === state.target.freq);
+    const guessBand = ISO_BANDS.find((b) => b.freq === state.guessFreq);
     const regionOk = state.guessRegion === state.target.region;
     const dirOk = state.guessDir === state.target.dir;
     const freqOk = state.guessFreq === state.target.freq;
+
+    const getRegionCls = (r) => {
+      if (!state.answered) return state.guessRegion === r ? 'is-selected' : '';
+      if (r === state.target.region) return 'is-correct';
+      if (r === state.guessRegion) return 'is-wrong';
+      return '';
+    };
+
+    const getDirCls = (d) => {
+      if (!state.answered) return state.guessDir === d ? 'is-selected' : '';
+      if (d === state.target.dir) return 'is-correct';
+      if (d === state.guessDir) return 'is-wrong';
+      return '';
+    };
+
+    const getFreqCls = (f) => {
+      if (!state.answered) return state.guessFreq === f ? 'is-selected' : '';
+      if (f === state.target.freq) return 'is-correct';
+      if (f === state.guessFreq) return 'is-wrong';
+      return '';
+    };
+
+    const markTag = (val, targetVal) => {
+      if (!state.answered) return '';
+      if (val === targetVal) return ' ✓';
+      if (val === (targetVal === state.target.region ? state.guessRegion : targetVal === state.target.dir ? state.guessDir : state.guessFreq)) return ' ×';
+      return '';
+    };
 
     const testView = `
       <div class="info-callout">
@@ -338,38 +368,53 @@
           <h4>Passo 1 — Em qual região geral você sentiu a mudança?</h4>
           <div class="step-grid">
             ${['low', 'mid', 'high'].map((r) => `
-              <button type="button" class="dir-option ${state.guessRegion === r ? 'is-selected' : ''}" data-guess-region="${r}">
-                <strong>${REGION_LABELS[r]}</strong>
+              <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}">
+                <strong>${REGION_LABELS[r]}${markTag(r, state.target.region)}</strong>
                 <small>${r === 'low' ? 'Esquerda (31–125 Hz)' : r === 'mid' ? 'Meio (250 Hz–2 kHz)' : 'Direita (4–16 kHz)'}</small>
               </button>
             `).join('')}
           </div>
+          ${state.answered ? (
+            regionOk
+              ? `<p class="step-msg is-ok">✓ Acertou! A mudança estava em ${REGION_LABELS[state.target.region]}.</p>`
+              : `<p class="step-msg is-err">× Quase — você marcou ${REGION_LABELS[state.guessRegion]}, mas era ${REGION_LABELS[state.target.region]}.</p>`
+          ) : ''}
         </div>
 
         <div class="step-block">
           <h4>Passo 2 — O pico foi para cima ou para baixo?</h4>
           <div class="step-grid">
-            <button type="button" class="dir-option ${state.guessDir === 'boost' ? 'is-selected' : ''}" data-guess-dir="boost">
-              <strong>Reforço (aumentou · Boost)</strong>
+            <button type="button" class="dir-option ${getDirCls('boost')}" data-guess-dir="boost">
+              <strong>Reforço (aumentou · Boost)${markTag('boost', state.target.dir)}</strong>
               <small>+${state.levelDb} dB · pico para cima</small>
             </button>
-            <button type="button" class="dir-option ${state.guessDir === 'cut' ? 'is-selected' : ''}" data-guess-dir="cut">
-              <strong>Corte (diminuiu · Cut)</strong>
+            <button type="button" class="dir-option ${getDirCls('cut')}" data-guess-dir="cut">
+              <strong>Corte (diminuiu · Cut)${markTag('cut', state.target.dir)}</strong>
               <small>-${state.levelDb} dB · pico para baixo</small>
             </button>
           </div>
+          ${state.answered ? (
+            dirOk
+              ? `<p class="step-msg is-ok">✓ Acertou! Foi ${DIR_LABELS[state.target.dir]}.</p>`
+              : `<p class="step-msg is-err">× Não foi ${DIR_LABELS[state.guessDir]} — era ${DIR_LABELS[state.target.dir]}.</p>`
+          ) : ''}
         </div>
 
         <div class="step-block">
           <h4>Passo 3 — (Opcional) Qual das 10 bandas ISO exatas?</h4>
           <div class="bands-grid">
             ${ISO_BANDS.map((b) => `
-              <button type="button" class="band-option ${state.guessFreq === b.freq ? 'is-selected' : ''}" data-guess-freq="${b.freq}">
-                <strong>${b.label}</strong>
+              <button type="button" class="band-option ${getFreqCls(b.freq)}" data-guess-freq="${b.freq}">
+                <strong>${b.label}${markTag(b.freq, state.target.freq)}</strong>
                 <small>${b.name}</small>
               </button>
             `).join('')}
           </div>
+          ${state.answered && state.guessFreq ? (
+            freqOk
+              ? `<p class="step-msg is-ok">✓ Acerto cheio! Banda exata: ${targetBand.label}.</p>`
+              : `<p class="step-msg is-err">× Você marcou ${guessBand.label}, mas a banda exata era ${targetBand.label}.</p>`
+          ) : (state.answered ? `<p class="step-msg is-ok">A banda exata era ${targetBand.label}.</p>` : '')}
         </div>
 
         <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px">
@@ -379,10 +424,7 @@
 
         ${state.answered ? `
           <div class="feedback-box">
-            <strong>Resultado:</strong>
-            Região (${REGION_LABELS[state.target.region]}): ${regionOk ? '✅ Acertou' : '❌ Errou'} ·
-            Direção (${state.target.dir === 'boost' ? 'Reforço / Boost' : 'Corte / Cut'}): ${dirOk ? '✅ Acertou' : '❌ Errou'} ·
-            Banda exata (${targetBand.label}): ${state.guessFreq ? (freqOk ? '✅ Acerto cheio!' : '❌ Era ' + targetBand.label) : '— (não selecionada)'}
+            <strong>Resumo da curva aplicada (${targetBand.label} · ${DIR_LABELS[state.target.dir]}):</strong>
             <canvas class="eq-canvas" id="resultEqCanvas"></canvas>
           </div>
         ` : ''}
