@@ -74,8 +74,30 @@
           <input type="file" id="audioFileInput" accept="audio/*" hidden />
         </label>
       </div>
-      ${state.loadingSource ? `<p style="font-size:.82rem;color:#38bdf8;margin:8px 0 0">Carregando faixa...</p>` : ''}
-      ${state.fileName && state.source === 'file' ? `<p style="font-size:.82rem;color:#38bdf8;margin:8px 0 0">Arquivo local: ${state.fileName}</p>` : ''}
+      ${state.loadingSource ? `<p style="font-size:.82rem;color:#38e2c7;margin:8px 0 0">Carregando faixa...</p>` : ''}
+      ${state.fileName && state.source === 'file' ? `<p style="font-size:.82rem;color:#38e2c7;margin:8px 0 0">Arquivo local: ${state.fileName}</p>` : ''}
+    `;
+  }
+
+  function renderFrequencyGuideCards() {
+    return `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
+        <div style="padding:16px;border-radius:14px;background:rgba(23,16,44,.9);border:1px solid rgba(176,148,255,.22)">
+          <div style="font-size:.73rem;font-weight:700;color:#38e2c7;text-transform:uppercase;letter-spacing:.06em">Esquerda · 20 – 250 Hz</div>
+          <strong style="display:block;font-size:1.02rem;margin:5px 0;color:#f6f3ff">Graves &amp; Sub-graves</strong>
+          <p style="margin:0;font-size:.85rem;color:#b7aad8;line-height:1.45">O peso e o impacto que você sente no peito. É onde moram o bumbo da bateria e o contrabaixo.</p>
+        </div>
+        <div style="padding:16px;border-radius:14px;background:rgba(23,16,44,.9);border:1px solid rgba(176,148,255,.22)">
+          <div style="font-size:.73rem;font-weight:700;color:#38e2c7;text-transform:uppercase;letter-spacing:.06em">Meio · 250 Hz – 3 kHz</div>
+          <strong style="display:block;font-size:1.02rem;margin:5px 0;color:#f6f3ff">Médios</strong>
+          <p style="margin:0;font-size:.85rem;color:#b7aad8;line-height:1.45">O corpo e a clareza da música. Vozes, violão, guitarra, piano e quase toda a melodia vivem aqui.</p>
+        </div>
+        <div style="padding:16px;border-radius:14px;background:rgba(23,16,44,.9);border:1px solid rgba(176,148,255,.22)">
+          <div style="font-size:.73rem;font-weight:700;color:#38e2c7;text-transform:uppercase;letter-spacing:.06em">Direita · 3 – 20 kHz</div>
+          <strong style="display:block;font-size:1.02rem;margin:5px 0;color:#f6f3ff">Agudos &amp; Brilho</strong>
+          <p style="margin:0;font-size:.85rem;color:#b7aad8;line-height:1.45">O detalhe, o "ar" e a definição. Pratos da bateria, chimbal, respiração da voz e brilho geral.</p>
+        </div>
+      </div>
     `;
   }
 
@@ -90,11 +112,11 @@
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
 
-    ctx.fillStyle = '#0c0e13';
+    ctx.fillStyle = '#0e0a1a';
     ctx.fillRect(0, 0, w, h);
 
     const midY = h / 2;
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, midY);
@@ -103,11 +125,11 @@
 
     const minLog = Math.log10(20);
     const maxLog = Math.log10(20000);
-    ctx.fillStyle = 'rgba(154,163,178,0.8)';
+    ctx.fillStyle = 'rgba(183,170,216,0.75)';
     ctx.font = '11px sans-serif';
     [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach((f) => {
       const x = ((Math.log10(f) - minLog) / (maxLog - minLog)) * w;
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.strokeStyle = 'rgba(176,148,255,0.12)';
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, h);
@@ -116,7 +138,7 @@
     });
 
     const targetLog = Math.log10(freq);
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = '#38e2c7';
     ctx.lineWidth = 3;
     ctx.beginPath();
     for (let x = 0; x <= w; x++) {
@@ -134,12 +156,13 @@
     root.innerHTML = `
       <section class="hero">
         <div>
-          <p class="nav-group-label" style="color:#38bdf8">Ouvidos Surdos do Ruba v2.7</p>
-          <h1 style="margin:6px 0 12px;font-size:2.05rem;line-height:1.15">Treine o ouvido para enxergar frequências</h1>
-          <p style="color:#b8c0cf;line-height:1.55">Explore as regiões do som no <strong>Laboratório</strong> e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
+          <p class="nav-group-label" style="color:#38e2c7">Ouvidos Surdos do Ruba v2.7</p>
+          <h1 style="margin:6px 0 6px;font-size:2rem;line-height:1.15">Treine o ouvido para enxergar frequências.</h1>
+          <p style="margin:0 0 14px;font-size:1.12rem;font-weight:700;color:#38e2c7">Enxergue as frequências para ouvi-las melhor.</p>
+          <p style="color:#dcd3f5;line-height:1.55">Explore as regiões do som no <strong>Laboratório</strong> e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
           <div class="hero-actions">
-            <a class="btn btn-secondary" href="#/percepcao">Abrir Percepção Auditiva →</a>
-            <a class="btn btn-ghost" href="#/equalizacao">Equalização &amp; Alvos</a>
+            <a class="btn btn-primary" href="#/percepcao">Abrir Percepção Auditiva →</a>
+            <a class="btn btn-secondary" href="#/equalizacao">Equalização &amp; Alvos</a>
           </div>
         </div>
         <div class="hero-visual">
@@ -153,12 +176,29 @@
           <span class="vinyl-chip chip-bottom-right">5 faixas + Ruído</span>
         </div>
       </section>
+
       <div class="stats-grid">
         <div class="stat-card"><div class="stat-label">Passo 1</div><div class="stat-value">3</div><div class="stat-sub">Regiões gerais</div></div>
         <div class="stat-card"><div class="stat-label">Passo 2</div><div class="stat-value">2</div><div class="stat-sub">Boost ou Cut</div></div>
         <div class="stat-card"><div class="stat-label">Passo 3</div><div class="stat-value">10</div><div class="stat-sub">Bandas ISO (Hz)</div></div>
         <div class="stat-card"><div class="stat-label">Sua sessão</div><div class="stat-value">${state.score}</div><div class="stat-sub">${state.rounds} rodada(s)</div></div>
       </div>
+
+      <section class="card" style="margin-top:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px">
+          <h3 style="margin:0;display:flex;align-items:center;gap:8px">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38e2c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12h2l3-7 4 14 4-10 3 6 2-3h2"/>
+            </svg>
+            O que são frequências sonoras?
+          </h3>
+          <span style="font-size:.78rem;color:#9e91c4">20 Hz (grave) → 20.000 Hz (agudo)</span>
+        </div>
+        <p style="color:#d7ccf5;line-height:1.6;margin:0 0 16px;font-size:.93rem">
+          Todo som é uma vibração no ar. A <strong>frequência</strong> (medida em <strong>Hz</strong>) é simplesmente a velocidade dessa vibração: quanto mais lenta, mais <strong>grave</strong>; quanto mais rápida, mais <strong>aguda</strong>. Uma música inteira acontece ao mesmo tempo em três grandes faixas:
+        </p>
+        ${renderFrequencyGuideCards()}
+      </section>
     `;
   }
 
@@ -174,7 +214,7 @@
 
       <div class="card">
         <h3>2. Aprender — Laboratório de bandas</h3>
-        <p style="font-size:.88rem;color:#9aa3b2;margin:0 0 12px">Clique nas regiões abaixo para isolar e ouvir cada faixa separadamente. Aqui não há perguntas nem pontuação.</p>
+        <p style="font-size:.88rem;color:#c8bde6;margin:0 0 12px">Clique nas regiões abaixo para isolar e ouvir cada faixa separadamente. Aqui não há perguntas nem pontuação.</p>
         <div class="compare-controls">
           <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
           <div class="vol-wrap">
@@ -192,6 +232,11 @@
         <div class="info-callout" style="margin-top:14px;margin-bottom:0">
           <strong>Por que o grave pode parecer mais baixo?</strong> Pela <em>curva de Fletcher-Munson</em>, o ouvido humano é menos sensível aos graves em volumes baixos ou médios (e alto-falantes de celular cortam frequências abaixo de 150–200 Hz). Use fones se possível!
         </div>
+      </div>
+
+      <div class="card">
+        <h3>O que ouvir em cada região</h3>
+        ${renderFrequencyGuideCards()}
       </div>
     `;
 
@@ -298,7 +343,7 @@
 
     root.innerHTML = `
       <header style="margin-bottom:8px">
-        <p class="nav-group-label" style="color:#38bdf8">Ouvidos Surdos do Ruba v2.7</p>
+        <p class="nav-group-label" style="color:#38e2c7">Ouvidos Surdos do Ruba v2.7</p>
         <h1 style="margin:4px 0 6px;font-size:1.7rem">Percepção auditiva</h1>
       </header>
       <div class="mode-tabs">
@@ -466,14 +511,14 @@
     root.innerHTML = `
       <div class="card">
         <h3>Equalização &amp; Alvos — Curva de Fletcher-Munson</h3>
-        <p style="color:#b8c0cf;line-height:1.55">As <strong>curvas isofônicas</strong> (Fletcher-Munson / ISO 226) mostram que o nosso ouvido não escuta todas as frequências com a mesma sensibilidade. Em <strong>volumes baixos</strong>, precisamos de muito mais energia nos <strong>graves</strong> (e um pouco nos agudos) para que eles pareçam ter o mesmo volume dos médios (1 kHz – 4 kHz).</p>
-        <p style="color:#b8c0cf;line-height:1.55"><strong>Peaking (pico) vs. Shelf (prateleira):</strong> o <em>Peaking</em> cria um pico para cima ou para baixo em apenas uma frequência específica; já o <em>Low Shelf</em> e o <em>High Shelf</em> levantam ou abaixam toda uma ponta (todos os graves abaixo ou todos os agudos acima de um ponto).</p>
+        <p style="color:#c8bde6;line-height:1.55">As <strong>curvas isofônicas</strong> (Fletcher-Munson / ISO 226) mostram que o nosso ouvido não escuta todas as frequências com a mesma sensibilidade. Em <strong>volumes baixos</strong>, precisamos de muito mais energia nos <strong>graves</strong> (e um pouco nos agudos) para que eles pareçam ter o mesmo volume dos médios (1 kHz – 4 kHz).</p>
+        <p style="color:#c8bde6;line-height:1.55"><strong>Peaking (pico) vs. Shelf (prateleira):</strong> o <em>Peaking</em> cria um pico para cima ou para baixo em apenas uma frequência específica; já o <em>Low Shelf</em> e o <em>High Shelf</em> levantam ou abaixam toda uma ponta (todos os graves abaixo ou todos os agudos acima de um ponto).</p>
       </div>
     `;
   }
 
   function renderPlaceholder(root, title) {
-    root.innerHTML = `<div class="card"><h3>${title}</h3><p style="color:#9aa3b2">Módulo em construção para as próximas versões do Ouvidos Surdos do Ruba.</p></div>`;
+    root.innerHTML = `<div class="card"><h3>${title}</h3><p style="color:#b7aad8">Módulo em construção para as próximas versões do Ouvidos Surdos do Ruba.</p></div>`;
   }
 
   function router() {
