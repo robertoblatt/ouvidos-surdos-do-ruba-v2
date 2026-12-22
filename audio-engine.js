@@ -1,295 +1,154 @@
-/**
- * Ouvidos Surdos do Ruba v2.5 - audio-engine.js
- * - A = Original (bypass real, 100% limpo, sem filtro)
- * - B = Colorido (com filtro EQ + compensação de loudness)
- * - Ruído Rosa nativo (Web Audio API, zero arquivo externo)
- * - Suporte a bandas isoladas para o Laboratório (Grave / Médio / Agudo / Completo)
- * - Volume efetivo de 0 a 100% com curva quadrática (percepção natural)
- */
-
-window.RUBA_PRESETS = [
-  { id: 'pink-noise', label: 'Ruído Rosa', type: 'synthetic', band: 'full', url: null },
-  { id: 'jazz',       label: 'Jazz',       type: 'file',      band: 'full', url: './jazz.mp3' },
-  { id: 'piano',      label: 'Piano (C)',  type: 'file',      band: 'full', url: './piano-C.wav' },
-  { id: 'pop',        label: 'Pop',        type: 'file',      band: 'full', url: './pop.mp3' },
-  { id: 'rock',       label: 'Rock',       type: 'file',      band: 'full', url: './rock.mp3' },
-  { id: 'rock-pop',   label: 'Rock / Pop', type: 'file',      band: 'full', url: './rock-pop.mp3' }
-];
-
 class RubaAudioEngine {
   constructor() {
     this.ctx = null;
-    this.buffer = null;
-    this.sourceNode = null;
-
-    this.dryGain = null;
-    this.wetGain = null;
-    this.filterNode = null;
-    this.eqCompGain = null;
-    this.labFilter = null;
-    this.labGain = null;
     this.masterGain = null;
-    this.limiter = null;
-
-    this.sourceType = 'jazz';
-    this.mode = 'original';
-    this.labBand = 'full';
-    this.volume = 0.5; // 0.0 a 1.0 (padrão 50%)
+    this.labGain = null;
+    this.labFilterLow = null;
+    this.labFilterHigh = null;
+    this.testFilter = null;
+    this.sourceNode = null;
+    this.audioBuffer = null;
+    this.pinkBuffer = null;
     this.isPlaying = false;
-    this.uploadedFileName = null;
-
-    this.currentFilter = {
-      type: 'peaking',
-      frequency: 1000,
-      gain: 0,
-      Q: 1.2,
-      compDb: 0,
-      label: 'Flat'
-    };
-
-    this._bufferCache = {};
+    this.sourceType = 'pink';
+    this.volume = 0.5;
+    this.labBand = 'full';
+    this.compareMode = 'A';
+    this.eqFreq = 1000;
+    this.eqGainDb = 6;
+    this.eqQ = 1.4;
   }
 
   ensureContext() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AudioCtx();
+
+      this.labFilterLow = this.ctx.createBiquadFilter();
+      this.labFilterHigh = this.ctx.createBiquadFilter();
+      this.testFilter = this.ctx.createBiquadFilter();
+      this.testFilter.type = 'peaking';
+      this.testFilter.Q.value = this.eqQ;
+
+      this.labGain = this.ctx.createGain();
+      this.masterGain = this.ctx.createGain();
+      this.updateMasterGain();
+
+      this.labFilterLow.connect(this.labFilterHigh);
+      this.labFilterHigh.connect(this.testFilter);
+      this.testFilter.connect(this.labGain);
+      this.labGain.connect(this.masterGain);
+      this.masterGain.connect(this.ctx.destination);
+
+      this.applyLabBand(this.labBand);
+      this.applyCompareMode(this.compareMode);
     }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
-    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
   }
 
-  _createPinkNoiseBuffer(durationSec = 4) {
+  createPinkNoiseBuffer() {
     const sampleRate = this.ctx.sampleRate;
-    const length = sampleRate * durationSec;
-    const buffer = this.ctx.createBuffer(2, length, sampleRate);
-
-    for (let ch = 0; ch < 2; ch++) {
-      const output = buffer.getChannelData(ch);
-      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-
-      for (let i = 0; i < length; i++) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.99886 * b0 + white * 0.0555179;
-        b1 = 0.99332 * b1 + white * 0.0750759;
-        b2 = 0.96900 * b2 + white * 0.1538520;
-        b3 = 0.86650 * b3 + white * 0.3104856;
-        b4 = 0.55000 * b4 + white * 0.5329522;
-        b5 = -0.7616 * b5 - white * 0.0168980;
-        output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
-        b6 = white * 0.115926;
-      }
+    const length = sampleRate * 4;
+    const buffer = this.ctx.createBuffer(1, length, sampleRate);
+    const output = buffer.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.05;
+      b6 = white * 0.115926;
     }
     return buffer;
   }
 
-  async loadPreset(trackId) {
-    this.ensureContext();
-    const preset = window.RUBA_PRESETS.find((p) => p.id === trackId);
-    if (!preset) {
-      throw new Error(`Faixa "${trackId}" não encontrada.`);
-    }
-
-    this.sourceType = trackId;
-    this.uploadedFileName = null;
-
-    if (this._bufferCache[trackId]) {
-      this.buffer = this._bufferCache[trackId];
-      return this.buffer;
-    }
-
-    if (preset.type === 'synthetic' && preset.id === 'pink-noise') {
-      const decoded = this._createPinkNoiseBuffer(4);
-      this._bufferCache[trackId] = decoded;
-      this.buffer = decoded;
-      return decoded;
-    }
-
-    const res = await fetch(preset.url);
-    if (!res.ok) {
-      throw new Error(`Não consegui carregar ${preset.url} (status ${res.status}).`);
-    }
-    const arrayBuffer = await res.arrayBuffer();
-    const decoded = await this.ctx.decodeAudioData(arrayBuffer);
-    this._bufferCache[trackId] = decoded;
-    this.buffer = decoded;
-    return decoded;
-  }
-
-  async setSourceType(trackId) {
-    const wasPlaying = this.isPlaying;
-    this.stop();
-    await this.loadPreset(trackId);
-    if (wasPlaying) {
-      await this.play();
-    }
-  }
-
-  async loadAudioFile(file) {
-    this.ensureContext();
-    this.stop();
-
-    const arrayBuffer = await file.arrayBuffer();
-    const decoded = await this.ctx.decodeAudioData(arrayBuffer);
-
-    this.buffer = decoded;
-    this.sourceType = 'upload';
-    this.uploadedFileName = file.name;
-
-    return {
-      name: file.name,
-      duration: decoded.duration
-    };
-  }
-
-  setFilter(filterConfig) {
-    this.currentFilter = Object.assign(
-      { type: 'peaking', frequency: 1000, gain: 0, Q: 1.2, compDb: 0, label: 'EQ' },
-      filterConfig
-    );
-    this._applyNodes();
-  }
-
-  setMode(mode) {
-    this.mode = mode === 'colorido' ? 'colorido' : 'original';
-    this._applyNodes();
+  updateMasterGain() {
+    if (!this.masterGain || !this.ctx) return;
+    const effective = Math.pow(this.volume, 2) * 0.9;
+    this.masterGain.gain.setTargetAtTime(effective, this.ctx.currentTime, 0.02);
   }
 
   setVolume(percent) {
-    const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
-    this.volume = clamped / 100;
-    if (this.masterGain && this.ctx) {
-      const effectiveGain = this.volume === 0 ? 0 : Math.pow(this.volume, 2) * 0.9;
-      this.masterGain.gain.setTargetAtTime(effectiveGain, this.ctx.currentTime, 0.015);
-    }
+    this.volume = Math.max(0, Math.min(1, percent / 100));
+    this.updateMasterGain();
   }
 
-  setLabBand(band) {
-    const valid = ['full', 'grave', 'medio', 'agudo'];
-    this.labBand = valid.includes(band) ? band : 'full';
-    this._applyNodes();
-  }
-
-  _applyNodes() {
-    if (
-      !this.ctx ||
-      !this.dryGain ||
-      !this.wetGain ||
-      !this.filterNode ||
-      !this.eqCompGain ||
-      !this.labFilter ||
-      !this.labGain
-    ) {
-      return;
-    }
-
+  applyLabBand(band) {
+    this.labBand = band;
+    if (!this.ctx) return;
     const now = this.ctx.currentTime;
-
-    if (this.labBand === 'grave') {
-      this.labFilter.type = 'lowpass';
-      this.labFilter.frequency.setTargetAtTime(250, now, 0.02);
-      this.labFilter.Q.setTargetAtTime(0.7, now, 0.02);
-      this.labGain.gain.setTargetAtTime(1.15, now, 0.02);
-    } else if (this.labBand === 'medio') {
-      this.labFilter.type = 'bandpass';
-      this.labFilter.frequency.setTargetAtTime(1000, now, 0.02);
-      this.labFilter.Q.setTargetAtTime(0.6, now, 0.02);
-      this.labGain.gain.setTargetAtTime(1.25, now, 0.02);
-    } else if (this.labBand === 'agudo') {
-      this.labFilter.type = 'highpass';
-      this.labFilter.frequency.setTargetAtTime(3500, now, 0.02);
-      this.labFilter.Q.setTargetAtTime(0.7, now, 0.02);
-      this.labGain.gain.setTargetAtTime(1.3, now, 0.02);
+    if (band === 'low') {
+      this.labFilterLow.type = 'lowpass';
+      this.labFilterLow.frequency.setTargetAtTime(250, now, 0.02);
+      this.labFilterHigh.type = 'allpass';
+      // Pequeno boost no grave para compensar falantes menores e curva isofônica
+      this.labGain.gain.setTargetAtTime(1.45, now, 0.02);
+    } else if (band === 'mid') {
+      this.labFilterLow.type = 'highpass';
+      this.labFilterLow.frequency.setTargetAtTime(250, now, 0.02);
+      this.labFilterHigh.type = 'lowpass';
+      this.labFilterHigh.frequency.setTargetAtTime(3000, now, 0.02);
+      this.labGain.gain.setTargetAtTime(1.05, now, 0.02);
+    } else if (band === 'high') {
+      this.labFilterLow.type = 'highpass';
+      this.labFilterLow.frequency.setTargetAtTime(3000, now, 0.02);
+      this.labFilterHigh.type = 'allpass';
+      this.labGain.gain.setTargetAtTime(1.2, now, 0.02);
     } else {
-      this.labFilter.type = 'allpass';
-      this.labFilter.frequency.setTargetAtTime(1000, now, 0.02);
-      this.labFilter.Q.setTargetAtTime(0.7, now, 0.02);
+      this.labFilterLow.type = 'allpass';
+      this.labFilterHigh.type = 'allpass';
       this.labGain.gain.setTargetAtTime(1.0, now, 0.02);
     }
-
-    this.filterNode.type = this.currentFilter.type || 'peaking';
-    this.filterNode.frequency.setTargetAtTime(this.currentFilter.frequency, now, 0.015);
-    this.filterNode.Q.setTargetAtTime(this.currentFilter.Q, now, 0.015);
-    this.filterNode.gain.setTargetAtTime(this.currentFilter.gain, now, 0.015);
-
-    const linearComp = Math.pow(10, (this.currentFilter.compDb || 0) / 20);
-    this.eqCompGain.gain.setTargetAtTime(linearComp, now, 0.015);
-
-    if (this.mode === 'colorido') {
-      this.dryGain.gain.setTargetAtTime(0, now, 0.01);
-      this.wetGain.gain.setTargetAtTime(1, now, 0.01);
-    } else {
-      this.dryGain.gain.setTargetAtTime(1, now, 0.01);
-      this.wetGain.gain.setTargetAtTime(0, now, 0.01);
-    }
   }
 
-  async play() {
+  setTestEQ(freq, gainDb) {
+    this.eqFreq = freq;
+    this.eqGainDb = gainDb;
+    this.applyCompareMode(this.compareMode);
+  }
+
+  applyCompareMode(mode) {
+    this.compareMode = mode;
+    if (!this.testFilter || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.testFilter.type = 'peaking';
+    this.testFilter.frequency.setTargetAtTime(this.eqFreq, now, 0.02);
+    this.testFilter.gain.setTargetAtTime(mode === 'B' ? this.eqGainDb : 0, now, 0.02);
+  }
+
+  async loadFile(file) {
     this.ensureContext();
+    const arrayBuffer = await file.arrayBuffer();
+    this.audioBuffer = await this.ctx.decodeAudioData(arrayBuffer);
+    this.sourceType = 'file';
+    if (this.isPlaying) this.start();
+  }
 
-    if (!this.buffer) {
-      await this.loadPreset(this.sourceType === 'upload' ? 'jazz' : this.sourceType);
-    }
-
+  start() {
+    this.ensureContext();
     this.stop();
-
-    const source = this.ctx.createBufferSource();
-    source.buffer = this.buffer;
-    source.loop = true;
-
-    const labFilter = this.ctx.createBiquadFilter();
-    const labGain = this.ctx.createGain();
-    source.connect(labFilter);
-    labFilter.connect(labGain);
-
-    const masterGain = this.ctx.createGain();
-    masterGain.gain.value = this.volume === 0 ? 0 : Math.pow(this.volume, 2) * 0.9;
-
-    const limiter = this.ctx.createDynamicsCompressor();
-    limiter.threshold.value = -1.5;
-    limiter.knee.value = 6;
-    limiter.ratio.value = 12;
-    limiter.attack.value = 0.003;
-    limiter.release.value = 0.15;
-
-    masterGain.connect(limiter);
-    limiter.connect(this.ctx.destination);
-
-    const dryGain = this.ctx.createGain();
-    labGain.connect(dryGain);
-    dryGain.connect(masterGain);
-
-    const filter = this.ctx.createBiquadFilter();
-    const eqCompGain = this.ctx.createGain();
-    const wetGain = this.ctx.createGain();
-
-    labGain.connect(filter);
-    filter.connect(eqCompGain);
-    eqCompGain.connect(wetGain);
-    wetGain.connect(masterGain);
-
-    this.sourceNode = source;
-    this.labFilter = labFilter;
-    this.labGain = labGain;
-    this.dryGain = dryGain;
-    this.filterNode = filter;
-    this.eqCompGain = eqCompGain;
-    this.wetGain = wetGain;
-    this.masterGain = masterGain;
-    this.limiter = limiter;
-
-    this._applyNodes();
-    source.start(0);
+    const src = this.ctx.createBufferSource();
+    if (this.sourceType === 'file' && this.audioBuffer) {
+      src.buffer = this.audioBuffer;
+    } else {
+      if (!this.pinkBuffer) this.pinkBuffer = this.createPinkNoiseBuffer();
+      src.buffer = this.pinkBuffer;
+    }
+    src.loop = true;
+    src.connect(this.labFilterLow);
+    src.start(0);
+    this.sourceNode = src;
     this.isPlaying = true;
   }
 
   stop() {
     if (this.sourceNode) {
-      try {
-        this.sourceNode.stop();
-        this.sourceNode.disconnect();
-      } catch (e) {}
+      try { this.sourceNode.stop(); } catch (e) {}
+      this.sourceNode.disconnect();
       this.sourceNode = null;
     }
     this.isPlaying = false;
