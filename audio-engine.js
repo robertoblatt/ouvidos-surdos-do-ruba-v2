@@ -1,15 +1,18 @@
 /**
- * Ouvidos Surdos do Ruba v2 - audio-engine.js
- * A = Original (bypass real, 100% limpo, sem filtro)
- * B = Colorido (com filtro EQ aplicado)
+ * Ouvidos Surdos do Ruba v2.5 - audio-engine.js
+ * - A = Original (bypass real, 100% limpo, sem filtro)
+ * - B = Colorido (com filtro EQ + compensação de loudness)
+ * - Ruído Rosa nativo (Web Audio API, zero arquivo externo)
+ * - Suporte a bandas isoladas para o Laboratório (Grave / Médio / Agudo / Completo)
  */
 
 window.RUBA_PRESETS = [
-  { id: 'jazz',     label: 'Jazz',       url: './jazz.mp3' },
-  { id: 'piano',    label: 'Piano (C)',  url: './piano-C.wav' },
-  { id: 'pop',      label: 'Pop',        url: './pop.mp3' },
-  { id: 'rock',     label: 'Rock',       url: './rock.mp3' },
-  { id: 'rock-pop', label: 'Rock / Pop', url: './rock-pop.mp3' }
+  { id: 'pink-noise', label: 'Ruído Rosa', type: 'synthetic', band: 'full', url: null },
+  { id: 'jazz',       label: 'Jazz',       type: 'file',      band: 'full', url: './jazz.mp3' },
+  { id: 'piano',      label: 'Piano (C)',  type: 'file',      band: 'full', url: './piano-C.wav' },
+  { id: 'pop',        label: 'Pop',        type: 'file',      band: 'full', url: './pop.mp3' },
+  { id: 'rock',       label: 'Rock',       type: 'file',      band: 'full', url: './rock.mp3' },
+  { id: 'rock-pop',   label: 'Rock / Pop', type: 'file',      band: 'full', url: './rock-pop.mp3' }
 ];
 
 class RubaAudioEngine {
@@ -17,15 +20,23 @@ class RubaAudioEngine {
     this.ctx = null;
     this.buffer = null;
     this.sourceNode = null;
-    this.dryGain = null;    // A — Original (caminho limpo)
-    this.wetGain = null;    // B — Colorido (caminho com EQ)
+
+    // Cadeia de áudio
+    this.dryGain = null;      // A — Original (caminho limpo)
+    this.wetGain = null;      // B — Colorido (caminho com EQ)
     this.filterNode = null;
     this.eqCompGain = null;
+    this.labFilter = null;    // Filtro auxiliar para isolar Grave/Médio/Agudo no Laboratório
+    this.labGain = null;
+    this.masterGain = null;
+    this.limiter = null;
 
     this.sourceType = 'jazz';
     this.mode = 'original';
+    this.labBand = 'full';    // 'full' | 'grave' | 'medio' | 'agudo'
     this.isPlaying = false;
     this.uploadedFileName = null;
+
     this.currentFilter = {
       type: 'peaking',
       frequency: 1000,
@@ -48,6 +59,34 @@ class RubaAudioEngine {
     }
   }
 
+  /**
+   * Gera um buffer estéreo de 4 segundos de Ruído Rosa (filtro de Paul Kellet)
+   * com normalização suave para não soar mais alto que as músicas.
+   */
+  _createPinkNoiseBuffer(durationSec = 4) {
+    const sampleRate = this.ctx.sampleRate;
+    const length = sampleRate * durationSec;
+    const buffer = this.ctx.createBuffer(2, length, sampleRate);
+
+    for (let ch = 0; ch < 2; ch++) {
+      const output = buffer.getChannelData(ch);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+        b6 = white * 0.115926;
+      }
+    }
+    return buffer;
+  }
+
   async loadPreset(trackId) {
     this.ensureContext();
     const preset = window.RUBA_PRESETS.find((p) => p.id === trackId);
@@ -61,6 +100,13 @@ class RubaAudioEngine {
     if (this._bufferCache[trackId]) {
       this.buffer = this._bufferCache[trackId];
       return this.buffer;
+    }
+
+    if (preset.type === 'synthetic' && preset.id === 'pink-noise') {
+      const decoded = this._createPinkNoiseBuffer(4);
+      this._bufferCache[trackId] = decoded;
+      this.buffer = decoded;
+      return decoded;
     }
 
     const res = await fetch(preset.url);
@@ -113,10 +159,57 @@ class RubaAudioEngine {
     this._applyNodes();
   }
 
+  /**
+   * Controle do Laboratório (Explorar):
+   * Isola uma região de frequência para treino didático.
+   * valores aceitos: 'full' | 'grave' | 'medio' | 'agudo'
+   */
+  setLabBand(band) {
+    const valid = ['full', 'grave', 'medio', 'agudo'];
+    this.labBand = valid.includes(band) ? band : 'full';
+    this._applyNodes();
+  }
+
   _applyNodes() {
-    if (!this.ctx || !this.dryGain || !this.wetGain || !this.filterNode || !this.eqCompGain) return;
+    if (
+      !this.ctx ||
+      !this.dryGain ||
+      !this.wetGain ||
+      !this.filterNode ||
+      !this.eqCompGain ||
+      !this.labFilter ||
+      !this.labGain
+    ) {
+      return;
+    }
+
     const now = this.ctx.currentTime;
 
+    // 1. Filtro do Laboratório (antes do A/B)
+    if (this.labBand === 'grave') {
+      this.labFilter.type = 'lowpass';
+      this.labFilter.frequency.setTargetAtTime(250, now, 0.02);
+      this.labFilter.Q.setTargetAtTime(0.7, now, 0.02);
+      this.labGain.gain.setTargetAtTime(1.15, now, 0.02);
+    } else if (this.labBand === 'medio') {
+      this.labFilter.type = 'bandpass';
+      this.labFilter.frequency.setTargetAtTime(1000, now, 0.02);
+      this.labFilter.Q.setTargetAtTime(0.6, now, 0.02);
+      this.labGain.gain.setTargetAtTime(1.25, now, 0.02);
+    } else if (this.labBand === 'agudo') {
+      this.labFilter.type = 'highpass';
+      this.labFilter.frequency.setTargetAtTime(3500, now, 0.02);
+      this.labFilter.Q.setTargetAtTime(0.7, now, 0.02);
+      this.labGain.gain.setTargetAtTime(1.3, now, 0.02);
+    } else {
+      // 'full' — passa tudo sem alteração
+      this.labFilter.type = 'allpass';
+      this.labFilter.frequency.setTargetAtTime(1000, now, 0.02);
+      this.labFilter.Q.setTargetAtTime(0.7, now, 0.02);
+      this.labGain.gain.setTargetAtTime(1.0, now, 0.02);
+    }
+
+    // 2. Filtro EQ do quiz (B — Colorido)
     this.filterNode.type = this.currentFilter.type || 'peaking';
     this.filterNode.frequency.setTargetAtTime(this.currentFilter.frequency, now, 0.015);
     this.filterNode.Q.setTargetAtTime(this.currentFilter.Q, now, 0.015);
@@ -125,12 +218,11 @@ class RubaAudioEngine {
     const linearComp = Math.pow(10, (this.currentFilter.compDb || 0) / 20);
     this.eqCompGain.gain.setTargetAtTime(linearComp, now, 0.015);
 
+    // 3. Chave A/B
     if (this.mode === 'colorido') {
-      // B — Colorido (com filtro EQ)
       this.dryGain.gain.setTargetAtTime(0, now, 0.01);
       this.wetGain.gain.setTargetAtTime(1, now, 0.01);
     } else {
-      // A — Original (bypass real, 100% puro)
       this.dryGain.gain.setTargetAtTime(1, now, 0.01);
       this.wetGain.gain.setTargetAtTime(0, now, 0.01);
     }
@@ -149,26 +241,50 @@ class RubaAudioEngine {
     source.buffer = this.buffer;
     source.loop = true;
 
-    // A — Original (bypass total)
-    const dryGain = this.ctx.createGain();
-    source.connect(dryGain);
-    dryGain.connect(this.ctx.destination);
+    // Estágio do Laboratório
+    const labFilter = this.ctx.createBiquadFilter();
+    const labGain = this.ctx.createGain();
+    source.connect(labFilter);
+    labFilter.connect(labGain);
 
-    // B — Colorido (com filtro EQ)
+    // Estágio de saída protegido por limiter suave
+    const masterGain = this.ctx.createGain();
+    masterGain.gain.value = 0.92;
+
+    const limiter = this.ctx.createDynamicsCompressor();
+    limiter.threshold.value = -1.5;
+    limiter.knee.value = 6;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.15;
+
+    masterGain.connect(limiter);
+    limiter.connect(this.ctx.destination);
+
+    // A — Original (bypass total do EQ)
+    const dryGain = this.ctx.createGain();
+    labGain.connect(dryGain);
+    dryGain.connect(masterGain);
+
+    // B — Colorido (com filtro EQ + compensação)
     const filter = this.ctx.createBiquadFilter();
     const eqCompGain = this.ctx.createGain();
     const wetGain = this.ctx.createGain();
 
-    source.connect(filter);
+    labGain.connect(filter);
     filter.connect(eqCompGain);
     eqCompGain.connect(wetGain);
-    wetGain.connect(this.ctx.destination);
+    wetGain.connect(masterGain);
 
     this.sourceNode = source;
+    this.labFilter = labFilter;
+    this.labGain = labGain;
     this.dryGain = dryGain;
     this.filterNode = filter;
     this.eqCompGain = eqCompGain;
     this.wetGain = wetGain;
+    this.masterGain = masterGain;
+    this.limiter = limiter;
 
     this._applyNodes();
     source.start(0);
