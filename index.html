@@ -170,6 +170,27 @@
       font-size: 0.94rem !important;
       font-weight: 500 !important;
     }
+    /* === FEEDBACK DISCRETO DE CERTO / ERRADO NOS BOTÕES === */
+    .dir-option.is-wrong,
+    .band-option.is-wrong {
+      border-color: rgba(232, 113, 122, 0.72) !important;
+      background: rgba(232, 113, 122, 0.14) !important;
+      color: #ffdce0 !important;
+    }
+    .dir-option.is-correct,
+    .band-option.is-correct {
+      border-color: #5ec2b7 !important;
+      background: rgba(94, 194, 183, 0.22) !important;
+      color: #e8fbf9 !important;
+    }
+    .step-msg {
+      margin: 10px 0 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .step-msg.is-ok { color: #5ec2b7; }
+    .step-msg.is-err { color: #f0959d; }
   </style>
 </head>
 <body>
