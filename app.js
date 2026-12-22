@@ -304,8 +304,10 @@ function renderPercepcao(root) {
       </div>
 
       <div class="card" style="margin-top:16px;">
-        <h3>2. Laboratório (Explorar bandas)</h3>
-        <p class="muted small" style="margin:0 0 8px;">Antes do quiz, isole uma região da faixa selecionada (ou do <strong>Ruído Rosa</strong>) para sentir onde mora cada faixa de frequência. Para o teste normal, deixe em <strong>Completo</strong>.</p>
+        <h3>2. Aprenda — Laboratório de bandas</h3>
+        <p class="muted small" style="margin:0 0 8px;">
+          <strong>Comece por aqui para aprender!</strong> Antes de testar o ouvido no quiz, clique em <strong>Grave</strong>, <strong>Médio</strong> ou <strong>Agudo</strong> (funciona muito bem com o <strong>Ruído Rosa</strong>) para aprender a distinguir onde mora cada região do som. Quando quiser fazer o teste normal, volte para <strong>Completo</strong>.
+        </p>
         <div class="lab-bands">${labButtonsHtml}</div>
         <p id="labStatus" class="small" style="margin:10px 0 0;color:#38e2c7;">
           Região ativa: <strong>${(LAB_BANDS.find((b) => b.id === currentLabBand) || LAB_BANDS[0]).label}</strong> — ${(LAB_BANDS.find((b) => b.id === currentLabBand) || LAB_BANDS[0]).desc}
@@ -314,8 +316,13 @@ function renderPercepcao(root) {
 
       <div class="card" style="margin-top:16px;">
         <h3>3. Compare</h3>
-        <div style="margin:12px 0;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:12px 0;">
           <button id="playToggleBtn" type="button" class="btn btn-primary">▶ Tocar</button>
+          <div style="display:flex;align-items:center;gap:10px;background:rgba(15,10,29,0.5);border:1px solid rgba(176,148,255,0.2);padding:8px 14px;border-radius:12px;flex:1;min-width:220px;max-width:340px;">
+            <span style="font-size:0.85rem;color:#b7aad8;white-space:nowrap;">🔊 Volume</span>
+            <input id="volumeSlider" type="range" min="0" max="100" value="50" style="flex:1;accent-color:#38e2c7;cursor:pointer;" aria-label="Controle de volume" />
+            <strong id="volumeValue" style="font-size:0.85rem;color:#38e2c7;min-width:36px;text-align:right;">50%</strong>
+          </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0;" role="group" aria-label="Alternar entre Original e Colorido">
           <button id="modeOrigBtn" type="button" aria-pressed="true" style="text-align:left;padding:16px 18px;border-radius:12px;border:2px solid #7fb3d5;background:rgba(127,179,213,0.12);color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:all 0.15s ease;">
@@ -384,6 +391,8 @@ function markOptionResult(btn, isCorrect, isWrong) {
 
 function bindPercepcaoEvents(root) {
   const playBtn = document.getElementById('playToggleBtn');
+  const volumeSlider = document.getElementById('volumeSlider');
+  const volumeValue = document.getElementById('volumeValue');
   const modeOrigBtn = document.getElementById('modeOrigBtn');
   const modeColBtn = document.getElementById('modeColBtn');
   const audioStatus = document.getElementById('audioStatus');
@@ -393,6 +402,23 @@ function bindPercepcaoEvents(root) {
   const verifyBtn = document.getElementById('verifyBtn');
   const nextRoundBtn = document.getElementById('nextRoundBtn');
   const feedbackEl = document.getElementById('quizFeedback');
+
+  if (volumeSlider && volumeValue) {
+    const savedVol = Number(localStorage.getItem('ruba-vol') ?? 50);
+    volumeSlider.value = String(savedVol);
+    volumeValue.textContent = `${savedVol}%`;
+    if (window.rubaAudio && typeof window.rubaAudio.setVolume === 'function') {
+      window.rubaAudio.setVolume(savedVol);
+    }
+    volumeSlider.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      volumeValue.textContent = `${val}%`;
+      localStorage.setItem('ruba-vol', String(val));
+      if (window.rubaAudio && typeof window.rubaAudio.setVolume === 'function') {
+        window.rubaAudio.setVolume(val);
+      }
+    });
+  }
 
   const updatePlayButton = () => {
     const playing = window.rubaAudio && window.rubaAudio.isPlaying;
