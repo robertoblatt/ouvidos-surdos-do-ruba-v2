@@ -47,7 +47,10 @@
   };
 
   function pickNewRound() {
-    const band = ISO_BANDS[Math.floor(Math.random() * ISO_BANDS.length)];
+    const pool = state.source === 'piano'
+  ? ISO_BANDS.filter((b) => b.freq >= 63 && b.freq <= 4000)
+  : ISO_BANDS;
+const band = pool[Math.floor(Math.random() * pool.length)];
     const dir = Math.random() > 0.5 ? 'boost' : 'cut';
     state.target = { freq: band.freq, dir, region: band.region };
     state.guessRegion = null;
