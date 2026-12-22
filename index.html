@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ouvidos Surdos do Ruba v2</title>
-  <link rel="stylesheet" href="./style.css?v=4" />
+  <title>Ouvidos Surdos do Ruba v2.5</title>
+  <link rel="stylesheet" href="./style.css?v=5" />
   <style>
     /* Garante o layout moderno da Hero, botões, vinil e cards de estatísticas */
     .hero {
@@ -197,6 +197,14 @@
       font-weight: 800;
     }
 
+    /* Controles do Laboratório (Explorar bandas) */
+    .lab-bands {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
     .upload-box {
       margin-top: 16px;
       padding: 20px 22px;
@@ -204,156 +212,4 @@
       border-radius: 16px;
       background: rgba(154, 116, 255, 0.1);
       display: flex;
-      flex-direction: column;
-      gap: 10px;
-      align-items: flex-start;
-    }
-
-    .upload-box-title {
-      font-size: 1rem;
-      font-weight: 700;
-      margin: 0;
-      color: #ffffff;
-    }
-
-    .upload-box-desc {
-      font-size: 0.88rem;
-      line-height: 1.5;
-      color: #c8bde6;
-      margin: 0;
-    }
-
-    .upload-box-note {
-      font-size: 0.8rem;
-      color: #38e2c7;
-      font-weight: 600;
-      margin: 0;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 12px 20px;
-      border-radius: 12px;
-      border: 1px solid transparent;
-      font-size: 0.92rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.14s ease, background 0.15s ease;
-    }
-
-    .btn:hover { transform: translateY(-1px); }
-
-    .btn-primary {
-      background: #ffffff;
-      color: #1c1333;
-    }
-
-    .btn-secondary {
-      background: linear-gradient(90deg, #5d4bff, #7c4dff);
-      color: #ffffff;
-    }
-
-    .btn-ghost {
-      background: rgba(154, 116, 255, 0.16);
-      color: #f3efff;
-      border-color: rgba(176, 148, 255, 0.3);
-    }
-
-    .band-options,
-    .dir-options {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-      gap: 12px;
-    }
-
-    .band-option,
-    .dir-option {
-      padding: 15px 16px;
-      border-radius: 14px;
-      border: 1px solid rgba(176, 148, 255, 0.22);
-      background: rgba(23, 16, 44, 0.9);
-      color: #f3efff;
-      text-align: left;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      transition: all 0.15s ease;
-    }
-
-    .band-option:hover,
-    .dir-option:hover {
-      border-color: rgba(154, 116, 255, 0.55);
-      transform: translateY(-1px);
-    }
-
-    .band-option strong,
-    .dir-option strong {
-      font-size: 0.94rem;
-    }
-
-    .band-option small,
-    .dir-option small {
-      color: #9e91c4;
-      font-size: 0.78rem;
-    }
-
-    .band-option.is-selected,
-    .dir-option.is-selected {
-      border-color: #38e2c7;
-      background: rgba(56, 226, 199, 0.16);
-    }
-
-    @keyframes spinVinyl {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
-    @media (max-width: 960px) {
-      .hero { grid-template-columns: 1fr; }
-      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-  </style>
-</head>
-<body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-mark">OR</div>
-        <div>
-          <strong>Ouvidos Surdos do Ruba</strong>
-          <span>percepção · equalização · cabine</span>
-        </div>
-      </div>
-
-      <nav class="side-nav" aria-label="Navegação principal">
-        <p class="nav-group-label">Aprender</p>
-        <a href="#/inicio" data-route="#/inicio" class="nav-item">Início</a>
-        <a href="#/percepcao" data-route="#/percepcao" class="nav-item">Percepção auditiva</a>
-        <a href="#/equalizacao" data-route="#/equalizacao" class="nav-item">Equalização &amp; Alvos</a>
-        <a href="#/teoria" data-route="#/teoria" class="nav-item">Teoria musical</a>
-
-        <p class="nav-group-label">Praticar</p>
-        <a href="#/escuta-ativa" data-route="#/escuta-ativa" class="nav-item">DJ &amp; mixagem</a>
-        <a href="#/biblioteca" data-route="#/biblioteca" class="nav-item">Biblioteca</a>
-      </nav>
-
-      <div class="sidebar-footer">
-        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Alternar tema">
-          ☀️ Tema claro
-        </button>
-      </div>
-    </aside>
-
-    <main id="app-root" class="main">
-      <!-- Conteúdo renderizado dinamicamente pelo app.js -->
-    </main>
-  </div>
-
-  <script src="./audio-engine.js"></script>
-  <script src="./app.js"></script>
-</body>
-</html>
+      flex
