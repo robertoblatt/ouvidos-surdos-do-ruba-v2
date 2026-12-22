@@ -45,14 +45,63 @@
     .band-option strong,.dir-option strong{font-size:.94rem}
     .band-option small,.dir-option small{color:#9e91c4;font-size:.78rem}
     .band-option.is-selected,.dir-option.is-selected{border-color:#38e2c7;background:rgba(56,226,199,.16)}
-    .main-column{display:flex;flex-direction:column;min-height:100vh}
-    .main-column .main{flex:1 0 auto}
-    .app-footer{margin:28px 0 18px;padding:16px 22px;border-radius:14px;background:rgba(29,20,54,.55);border:1px solid rgba(176,148,255,.14);font-size:.82rem;line-height:1.55;color:#b7aad8}
-    .app-footer strong{color:#f0ebff}
-    .pix-inline{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
-    .pix-key{padding:3px 9px;border-radius:8px;background:rgba(154,116,255,.16);border:1px solid rgba(176,148,255,.25);color:#38e2c7;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem;font-weight:600}
-    .pix-copy-btn{padding:3px 10px;border-radius:8px;border:1px solid rgba(56,226,199,.4);background:rgba(56,226,199,.12);color:#38e2c7;font-size:.76rem;font-weight:700;cursor:pointer;transition:background .15s ease,color .15s ease}
+
+    /* Card elegante e compacto de apoio na coluna esquerda */
+    .sidebar-support{
+      margin-top:auto;
+      margin-bottom:12px;
+      padding:13px 13px;
+      border-radius:14px;
+      background:rgba(154,116,255,.08);
+      border:1px solid rgba(176,148,255,.18);
+      font-size:.74rem;
+      line-height:1.45;
+      color:#b7aad8;
+    }
+    .sidebar-support-title{
+      display:flex;
+      align-items:center;
+      gap:6px;
+      margin:0 0 6px;
+      font-size:.78rem;
+      font-weight:700;
+      color:#f3efff;
+    }
+    .sidebar-support p{
+      margin:0 0 8px;
+    }
+    .pix-row{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .pix-key{
+      display:block;
+      padding:5px 8px;
+      border-radius:8px;
+      background:rgba(15,10,29,.65);
+      border:1px solid rgba(176,148,255,.22);
+      color:#38e2c7;
+      font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+      font-size:.71rem;
+      font-weight:600;
+      text-align:center;
+      word-break:break-all;
+    }
+    .pix-copy-btn{
+      width:100%;
+      padding:6px 10px;
+      border-radius:8px;
+      border:1px solid rgba(56,226,199,.4);
+      background:rgba(56,226,199,.12);
+      color:#38e2c7;
+      font-size:.73rem;
+      font-weight:700;
+      cursor:pointer;
+      transition:background .15s ease,color .15s ease;
+    }
     .pix-copy-btn:hover{background:#38e2c7;color:#0b1615}
+
     @keyframes spinVinyl{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
     @media (max-width:960px){.hero{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   </style>
@@ -80,6 +129,20 @@
         <a href="#/biblioteca" data-route="#/biblioteca" class="nav-item">Biblioteca</a>
       </nav>
 
+      <div class="sidebar-support" aria-label="Apoio ao projeto">
+        <div class="sidebar-support-title">
+          <span>☕</span>
+          <span>Apoie o projeto</span>
+        </div>
+        <p>
+          Voluntário, gratuito e sem anúncios — feito no tempo livre com IAs gratuitas. Se te ajudou, qualquer Pix apoia melhorias futuras:
+        </p>
+        <div class="pix-row">
+          <code class="pix-key" id="pixKeyText">audioruba@gmail.com</code>
+          <button type="button" class="pix-copy-btn" id="copyPixBtn" aria-label="Copiar chave Pix">Copiar chave Pix</button>
+        </div>
+      </div>
+
       <div class="sidebar-footer">
         <button id="themeToggle" class="theme-toggle" type="button" aria-label="Alternar tema">
           ☀️ Tema claro
@@ -87,20 +150,7 @@
       </div>
     </aside>
 
-    <div class="main-column">
-      <main id="app-root" class="main"></main>
-
-      <footer class="app-footer" aria-label="Apoio ao projeto">
-        <p style="margin:0;">
-          <strong>Apoie o projeto:</strong> O <em>Ouvidos Surdos do Ruba</em> é um projeto voluntário, gratuito e sem anúncios, feito no meu tempo livre para ajudar a comunidade audiófila brasileira a treinar o ouvido. Até aqui, ele foi construído com ferramentas e IAs gratuitas — que, apesar de ajudarem muito, às vezes complicam bastante a produção do código. Se o app te ajudou e você quiser contribuir com qualquer valor via Pix para eu contratar créditos em IAs mais potentes e lançar melhorias futuras, a chave é:
-        </p>
-        <div class="pix-inline">
-          <code class="pix-key" id="pixKeyText">audioruba@gmail.com</code>
-          <button type="button" class="pix-copy-btn" id="copyPixBtn" aria-label="Copiar chave Pix">Copiar chave</button>
-          <span style="color:#9e91c4;">— muito obrigado!</span>
-        </div>
-      </footer>
-    </div>
+    <main id="app-root" class="main"></main>
   </div>
 
   <script>
@@ -111,8 +161,8 @@
       btn.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(key.textContent.trim());
-          btn.textContent = 'Copiada!';
-          setTimeout(() => { btn.textContent = 'Copiar chave'; }, 2000);
+          btn.textContent = '✓ Chave copiada!';
+          setTimeout(() => { btn.textContent = 'Copiar chave Pix'; }, 2000);
         } catch (e) {
           const range = document.createRange();
           range.selectNodeContents(key);
@@ -121,8 +171,8 @@
           sel.addRange(range);
           document.execCommand('copy');
           sel.removeAllRanges();
-          btn.textContent = 'Copiada!';
-          setTimeout(() => { btn.textContent = 'Copiar chave'; }, 2000);
+          btn.textContent = '✓ Chave copiada!';
+          setTimeout(() => { btn.textContent = 'Copiar chave Pix'; }, 2000);
         }
       });
     })();
