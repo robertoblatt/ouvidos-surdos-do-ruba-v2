@@ -9,6 +9,7 @@ class RubaAudioEngine {
     this.sourceNode = null;
     this.audioBuffer = null;
     this.pinkBuffer = null;
+    this.urlCache = {};
     this.isPlaying = false;
     this.sourceType = 'pink';
     this.volume = 0.5;
@@ -85,7 +86,6 @@ class RubaAudioEngine {
       this.labFilterLow.type = 'lowpass';
       this.labFilterLow.frequency.setTargetAtTime(250, now, 0.02);
       this.labFilterHigh.type = 'allpass';
-      // Pequeno boost no grave para compensar falantes menores e curva isofônica
       this.labGain.gain.setTargetAtTime(1.45, now, 0.02);
     } else if (band === 'mid') {
       this.labFilterLow.type = 'highpass';
@@ -120,11 +120,27 @@ class RubaAudioEngine {
     this.testFilter.gain.setTargetAtTime(mode === 'B' ? this.eqGainDb : 0, now, 0.02);
   }
 
+  async loadUrl(url) {
+    this.ensureContext();
+    if (this.urlCache[url]) {
+      this.audioBuffer = this.urlCache[url];
+    } else {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Falha ao carregar áudio: ' + url);
+      const arr = await res.arrayBuffer();
+      const decoded = await this.ctx.decodeAudioData(arr);
+      this.urlCache[url] = decoded;
+      this.audioBuffer = decoded;
+    }
+    this.sourceType = 'buffer';
+    if (this.isPlaying) this.start();
+  }
+
   async loadFile(file) {
     this.ensureContext();
     const arrayBuffer = await file.arrayBuffer();
     this.audioBuffer = await this.ctx.decodeAudioData(arrayBuffer);
-    this.sourceType = 'file';
+    this.sourceType = 'buffer';
     if (this.isPlaying) this.start();
   }
 
@@ -132,7 +148,7 @@ class RubaAudioEngine {
     this.ensureContext();
     this.stop();
     const src = this.ctx.createBufferSource();
-    if (this.sourceType === 'file' && this.audioBuffer) {
+    if (this.sourceType === 'buffer' && this.audioBuffer) {
       src.buffer = this.audioBuffer;
     } else {
       if (!this.pinkBuffer) this.pinkBuffer = this.createPinkNoiseBuffer();
