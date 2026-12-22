@@ -5,6 +5,9 @@ class RubaAudioEngine {
     this.labGain = null;
     this.labFilterLow = null;
     this.labFilterHigh = null;
+    this.shelfLow = null;
+    this.midPeak = null;
+    this.shelfHigh = null;
     this.testFilter = null;
     this.sourceNode = null;
     this.audioBuffer = null;
@@ -13,8 +16,11 @@ class RubaAudioEngine {
     this.isPlaying = false;
     this.sourceType = 'pink';
     this.volume = 0.5;
-    this.labBand = 'full';
-    this.compareMode = 'A';
+
+    // Estados de processamento
+    this.labBand = 'full';       // 'full' | 'low' | 'mid' | 'high'
+    this.regionEq = { region: 'none', gainDb: 0 }; // Seção 2 (Boost/Cut por região)
+    this.compareMode = 'A';      // 'A' | 'B'
     this.eqFreq = 1000;
     this.eqGainDb = 6;
     this.eqQ = 1.4;
@@ -25,8 +31,25 @@ class RubaAudioEngine {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AudioCtx();
 
+      // Filtros de isolamento (Seção 1: Passa-graves / Passa-médios / Passa-agudos)
       this.labFilterLow = this.ctx.createBiquadFilter();
       this.labFilterHigh = this.ctx.createBiquadFilter();
+
+      // Filtros de região com música inteira (Seção 2: Boost / Cut)
+      this.shelfLow = this.ctx.createBiquadFilter();
+      this.shelfLow.type = 'lowshelf';
+      this.shelfLow.frequency.value = 250;
+
+      this.midPeak = this.ctx.createBiquadFilter();
+      this.midPeak.type = 'peaking';
+      this.midPeak.frequency.value = 1000;
+      this.midPeak.Q.value = 0.7;
+
+      this.shelfHigh = this.ctx.createBiquadFilter();
+      this.shelfHigh.type = 'highshelf';
+      this.shelfHigh.frequency.value = 3000;
+
+      // Filtro de pico pontual (Seção 3 & Teste de Percepção: Peaking)
       this.testFilter = this.ctx.createBiquadFilter();
       this.testFilter.type = 'peaking';
       this.testFilter.Q.value = this.eqQ;
@@ -35,13 +58,18 @@ class RubaAudioEngine {
       this.masterGain = this.ctx.createGain();
       this.updateMasterGain();
 
+      // Cadeia de áudio
       this.labFilterLow.connect(this.labFilterHigh);
-      this.labFilterHigh.connect(this.testFilter);
+      this.labFilterHigh.connect(this.shelfLow);
+      this.shelfLow.connect(this.midPeak);
+      this.midPeak.connect(this.shelfHigh);
+      this.shelfHigh.connect(this.testFilter);
       this.testFilter.connect(this.labGain);
       this.labGain.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
 
       this.applyLabBand(this.labBand);
+      this.applyRegionEQ(this.regionEq.region, this.regionEq.gainDb);
       this.applyCompareMode(this.compareMode);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
@@ -103,6 +131,21 @@ class RubaAudioEngine {
       this.labFilterHigh.type = 'allpass';
       this.labGain.gain.setTargetAtTime(1.0, now, 0.02);
     }
+  }
+
+  applyRegionEQ(region, gainDb) {
+    this.regionEq = { region, gainDb };
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.shelfLow.gain.setTargetAtTime(region === 'low' ? gainDb : 0, now, 0.02);
+    this.midPeak.gain.setTargetAtTime(region === 'mid' ? gainDb : 0, now, 0.02);
+    this.shelfHigh.gain.setTargetAtTime(region === 'high' ? gainDb : 0, now, 0.02);
+  }
+
+  resetAllFilters() {
+    this.applyLabBand('full');
+    this.applyRegionEQ('none', 0);
+    this.applyCompareMode('A');
   }
 
   setTestEQ(freq, gainDb) {
