@@ -29,7 +29,19 @@
     loadingSource: false,
     fileName: '',
     volume: Number(localStorage.getItem('ruba_vol') || 50),
+
+    // Seção 1 do Aprender (Isolar)
     labBand: 'full',
+
+    // Seção 2 do Aprender (Boost/Cut por região)
+    labRegion: 'low',
+    labRegionGain: 0, // 6 | 0 | -6
+
+    // Seção 3 do Aprender (Prévia Peaking)
+    previewFreq: 1000,
+    previewGain: 0, // 6 | 0 | -6
+
+    // Teste de Percepção
     levelDb: 6,
     compare: 'A',
     target: { freq: 1000, dir: 'boost', region: 'mid' },
@@ -159,7 +171,7 @@
           <p class="nav-group-label" style="color:#38e2c7">Ouvidos Surdos do Ruba v2.7</p>
           <h1 style="margin:6px 0 6px;font-size:2rem;line-height:1.15">Treine o ouvido para enxergar frequências.</h1>
           <p style="margin:0 0 14px;font-size:1.12rem;font-weight:700;color:#38e2c7">Enxergue as frequências para ouvi-las melhor.</p>
-          <p style="color:#dcd3f5;line-height:1.55">Explore as regiões do som no <strong>Laboratório</strong> e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
+          <p style="color:#dcd3f5;line-height:1.55">Explore as regiões do som no <strong>Laboratório</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#/percepcao">Abrir Percepção Auditiva →</a>
             <a class="btn btn-secondary" href="#/equalizacao">Equalização &amp; Alvos</a>
@@ -208,14 +220,9 @@
 
     const labView = `
       <div class="card">
-        <h3>1. Fonte de áudio</h3>
+        <h3>Fonte de áudio &amp; Player</h3>
         ${renderSourceRow()}
-      </div>
-
-      <div class="card">
-        <h3>2. Aprender — Laboratório de bandas</h3>
-        <p style="font-size:.88rem;color:#c8bde6;margin:0 0 12px">Clique nas regiões abaixo para isolar e ouvir cada faixa separadamente. Aqui não há perguntas nem pontuação.</p>
-        <div class="compare-controls">
+        <div class="compare-controls" style="margin-top:16px;margin-bottom:0">
           <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
           <div class="vol-wrap">
             <span>🔊 Volume</span>
@@ -223,11 +230,42 @@
             <span id="volLabel">${state.volume}%</span>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <h3>Degrau 1 — Isolar faixas (filtros de corte)</h3>
+        <p style="font-size:.88rem;color:#c8bde6;margin:0 0 12px">Aqui a música é dividida para você descobrir <strong>o que mora</strong> em cada pedaço do som (cortando o restante):</p>
         <div class="lab-bands">
-          <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Completo</button>
-          <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">Grave (até 250 Hz)</button>
-          <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Médio (250 Hz – 3 kHz)</button>
-          <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Agudo (acima de 3 kHz)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Completo (sem corte)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">Passa-graves (Low Pass)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Passa-médios (Band Pass)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Passa-agudos (High Pass)</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:14px">
+          <div style="padding:12px 14px;border-radius:12px;background:rgba(15,10,29,.65);border:1px solid rgba(176,148,255,.16);font-size:.82rem;color:#d7ccf5;line-height:1.45">
+            <strong style="color:#38e2c7">Passa-graves (Low Pass):</strong> deixa passar só os graves. É como ouvir uma <em>festa do lado de fora com a porta fechada</em> — só o bum-bum atravessa.
+          </div>
+          <div style="padding:12px 14px;border-radius:12px;background:rgba(15,10,29,.65);border:1px solid rgba(176,148,255,.16);font-size:.82rem;color:#d7ccf5;line-height:1.45">
+            <strong style="color:#38e2c7">Passa-médios (Band Pass):</strong> deixa passar só o meio. É como ouvir música pelo <em>telefone antigo ou megafone</em> — sobra o "miolo" da voz.
+          </div>
+          <div style="padding:12px 14px;border-radius:12px;background:rgba(15,10,29,.65);border:1px solid rgba(176,148,255,.16);font-size:.82rem;color:#d7ccf5;line-height:1.45">
+            <strong style="color:#38e2c7">Passa-agudos (High Pass):</strong> deixa passar só os agudos. É como ouvir um <em>fone fraquinho de longe</em> — some o corpo e sobra o brilho dos pratos.
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Degrau 2 — Subir ou descer a região inteira (Boost &amp; Cut)</h3>
+        <p style="font-size:.88rem;color:#c8bde6;margin:0 0 12px">Agora a <strong>música inteira continua tocando</strong> (nada é abafado!). Pense no palco de uma banda: <strong>Boost (Reforço)</strong> é pedir para aquela faixa dar <em>um passo à frente e aumentar o volume</em>; <strong>Cut (Corte)</strong> é dar <em>um passo para trás e abrir espaço</em>.</p>
+        <div class="lab-bands">
+          <button type="button" class="pill-btn ${state.labRegion === 'low' ? 'is-active' : ''}" data-lab-region="low">Grave (até 250 Hz)</button>
+          <button type="button" class="pill-btn ${state.labRegion === 'mid' ? 'is-active' : ''}" data-lab-region="mid">Médio (250 Hz – 3 kHz)</button>
+          <button type="button" class="pill-btn ${state.labRegion === 'high' ? 'is-active' : ''}" data-lab-region="high">Agudo (acima de 3 kHz)</button>
+        </div>
+        <div class="lab-bands" style="margin-top:10px">
+          <button type="button" class="pill-btn ${state.labRegionGain === 6 ? 'is-active' : ''}" data-lab-gain="6">Reforço / Boost (+6 dB · pra cima)</button>
+          <button type="button" class="pill-btn ${state.labRegionGain === 0 ? 'is-active' : ''}" data-lab-gain="0">Normal (0 dB)</button>
+          <button type="button" class="pill-btn ${state.labRegionGain === -6 ? 'is-active' : ''}" data-lab-gain="-6">Corte / Cut (-6 dB · pra baixo)</button>
         </div>
         <div class="info-callout" style="margin-top:14px;margin-bottom:0">
           <strong>Por que o grave pode parecer mais baixo?</strong> Pela <em>curva de Fletcher-Munson</em>, o ouvido humano é menos sensível aos graves em volumes baixos ou médios (e alto-falantes de celular cortam frequências abaixo de 150–200 Hz). Use fones se possível!
@@ -235,8 +273,22 @@
       </div>
 
       <div class="card">
-        <h3>O que ouvir em cada região</h3>
-        ${renderFrequencyGuideCards()}
+        <h3>Degrau 3 — Prévia do pico pontual (Peaking)</h3>
+        <p style="font-size:.88rem;color:#c8bde6;margin:0 0 12px">No teste ao lado, não mexemos na faixa inteira — usamos um filtro <strong>Peaking (pico)</strong> em <strong>apenas uma</strong> das 10 bandas ISO, para cima (<em>Boost</em>) ou para baixo (<em>Cut</em>). Experimente antes de encarar o teste:</p>
+        <div class="bands-grid">
+          ${ISO_BANDS.map((b) => `
+            <button type="button" class="band-option ${state.previewFreq === b.freq ? 'is-selected' : ''}" data-preview-freq="${b.freq}">
+              <strong>${b.label}</strong>
+              <small>${b.name}</small>
+            </button>
+          `).join('')}
+        </div>
+        <div class="lab-bands" style="margin-top:12px">
+          <button type="button" class="pill-btn ${state.previewGain === 6 ? 'is-active' : ''}" data-preview-gain="6">Pico para cima (+6 dB · Boost)</button>
+          <button type="button" class="pill-btn ${state.previewGain === 0 ? 'is-active' : ''}" data-preview-gain="0">Desligado (0 dB)</button>
+          <button type="button" class="pill-btn ${state.previewGain === -6 ? 'is-active' : ''}" data-preview-gain="-6">Pico para baixo (-6 dB · Cut)</button>
+        </div>
+        <canvas class="eq-canvas" id="labPreviewCanvas"></canvas>
       </div>
     `;
 
@@ -349,7 +401,7 @@
       <div class="mode-tabs">
         <button type="button" class="mode-tab ${state.mode === 'aprender' ? 'is-active' : ''}" data-mode="aprender">
           1. Aprender (Laboratório)
-          <small>Explore Grave, Médio e Agudo sem pressão</small>
+          <small>3 degraus: Isolar, Boost/Cut e Pico Peaking</small>
         </button>
         <button type="button" class="mode-tab ${state.mode === 'teste' ? 'is-active' : ''}" data-mode="teste">
           2. Teste de Percepção de Frequências Sonoras
@@ -359,20 +411,28 @@
       ${state.mode === 'aprender' ? labView : testView}
     `;
 
+    // Alternar aba principal
     root.querySelectorAll('[data-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.mode = btn.dataset.mode;
+        audio.resetAllFilters();
         if (state.mode === 'teste') {
-          audio.applyLabBand('full');
+          const gainDb = state.target.dir === 'boost' ? state.levelDb : -state.levelDb;
+          audio.setTestEQ(state.target.freq, gainDb);
           audio.applyCompareMode(state.compare);
         } else {
           audio.applyLabBand(state.labBand);
-          audio.applyCompareMode('A');
+          audio.applyRegionEQ(state.labRegion, state.labRegionGain);
+          if (state.previewGain !== 0) {
+            audio.setTestEQ(state.previewFreq, state.previewGain);
+            audio.applyCompareMode('B');
+          }
         }
         renderPercepcao(root);
       });
     });
 
+    // Fontes de áudio
     root.querySelectorAll('[data-src]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const srcId = btn.dataset.src;
@@ -429,14 +489,77 @@
       });
     }
 
+    // Degrau 1 (Isolar)
     root.querySelectorAll('[data-lab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.labBand = btn.dataset.lab;
+        state.labRegionGain = 0;
+        state.previewGain = 0;
+        audio.applyRegionEQ('none', 0);
+        audio.applyCompareMode('A');
         audio.applyLabBand(state.labBand);
         renderPercepcao(root);
       });
     });
 
+    // Degrau 2 (Boost/Cut por região com música inteira)
+    root.querySelectorAll('[data-lab-region]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.labRegion = btn.dataset.labRegion;
+        state.labBand = 'full';
+        state.previewGain = 0;
+        audio.applyLabBand('full');
+        audio.applyCompareMode('A');
+        audio.applyRegionEQ(state.labRegion, state.labRegionGain);
+        renderPercepcao(root);
+      });
+    });
+
+    root.querySelectorAll('[data-lab-gain]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.labRegionGain = Number(btn.dataset.labGain);
+        state.labBand = 'full';
+        state.previewGain = 0;
+        audio.applyLabBand('full');
+        audio.applyCompareMode('A');
+        audio.applyRegionEQ(state.labRegion, state.labRegionGain);
+        renderPercepcao(root);
+      });
+    });
+
+    // Degrau 3 (Prévia Peaking)
+    root.querySelectorAll('[data-preview-freq]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.previewFreq = Number(btn.dataset.previewFreq);
+        if (state.previewGain === 0) state.previewGain = 6;
+        state.labBand = 'full';
+        state.labRegionGain = 0;
+        audio.applyLabBand('full');
+        audio.applyRegionEQ('none', 0);
+        audio.setTestEQ(state.previewFreq, state.previewGain);
+        audio.applyCompareMode('B');
+        renderPercepcao(root);
+      });
+    });
+
+    root.querySelectorAll('[data-preview-gain]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.previewGain = Number(btn.dataset.previewGain);
+        state.labBand = 'full';
+        state.labRegionGain = 0;
+        audio.applyLabBand('full');
+        audio.applyRegionEQ('none', 0);
+        if (state.previewGain === 0) {
+          audio.applyCompareMode('A');
+        } else {
+          audio.setTestEQ(state.previewFreq, state.previewGain);
+          audio.applyCompareMode('B');
+        }
+        renderPercepcao(root);
+      });
+    });
+
+    // Teste de Percepção
     root.querySelectorAll('[data-level]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.levelDb = Number(btn.dataset.level);
@@ -450,6 +573,7 @@
       btn.addEventListener('click', () => {
         state.compare = btn.dataset.ab;
         audio.applyLabBand('full');
+        audio.applyRegionEQ('none', 0);
         audio.applyCompareMode(state.compare);
         renderPercepcao(root);
       });
@@ -501,7 +625,11 @@
       });
     }
 
-    if (state.answered) {
+    if (state.mode === 'aprender') {
+      drawEqGraph(root.querySelector('#labPreviewCanvas'), state.previewFreq, state.previewGain);
+    }
+
+    if (state.answered && state.mode === 'teste') {
       const gainDb = state.target.dir === 'boost' ? state.levelDb : -state.levelDb;
       drawEqGraph(root.querySelector('#resultEqCanvas'), state.target.freq, gainDb);
     }
