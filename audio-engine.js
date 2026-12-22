@@ -4,6 +4,7 @@
  * - B = Colorido (com filtro EQ + compensação de loudness)
  * - Ruído Rosa nativo (Web Audio API, zero arquivo externo)
  * - Suporte a bandas isoladas para o Laboratório (Grave / Médio / Agudo / Completo)
+ * - Volume efetivo de 0 a 100% com curva quadrática (percepção natural)
  */
 
 window.RUBA_PRESETS = [
@@ -21,19 +22,19 @@ class RubaAudioEngine {
     this.buffer = null;
     this.sourceNode = null;
 
-    // Cadeia de áudio
-    this.dryGain = null;      // A — Original (caminho limpo)
-    this.wetGain = null;      // B — Colorido (caminho com EQ)
+    this.dryGain = null;
+    this.wetGain = null;
     this.filterNode = null;
     this.eqCompGain = null;
-    this.labFilter = null;    // Filtro auxiliar para isolar Grave/Médio/Agudo no Laboratório
+    this.labFilter = null;
     this.labGain = null;
     this.masterGain = null;
     this.limiter = null;
 
     this.sourceType = 'jazz';
     this.mode = 'original';
-    this.labBand = 'full';    // 'full' | 'grave' | 'medio' | 'agudo'
+    this.labBand = 'full';
+    this.volume = 0.5; // 0.0 a 1.0 (padrão 50%)
     this.isPlaying = false;
     this.uploadedFileName = null;
 
@@ -59,10 +60,6 @@ class RubaAudioEngine {
     }
   }
 
-  /**
-   * Gera um buffer estéreo de 4 segundos de Ruído Rosa (filtro de Paul Kellet)
-   * com normalização suave para não soar mais alto que as músicas.
-   */
   _createPinkNoiseBuffer(durationSec = 4) {
     const sampleRate = this.ctx.sampleRate;
     const length = sampleRate * durationSec;
@@ -159,11 +156,15 @@ class RubaAudioEngine {
     this._applyNodes();
   }
 
-  /**
-   * Controle do Laboratório (Explorar):
-   * Isola uma região de frequência para treino didático.
-   * valores aceitos: 'full' | 'grave' | 'medio' | 'agudo'
-   */
+  setVolume(percent) {
+    const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
+    this.volume = clamped / 100;
+    if (this.masterGain && this.ctx) {
+      const effectiveGain = this.volume === 0 ? 0 : Math.pow(this.volume, 2) * 0.9;
+      this.masterGain.gain.setTargetAtTime(effectiveGain, this.ctx.currentTime, 0.015);
+    }
+  }
+
   setLabBand(band) {
     const valid = ['full', 'grave', 'medio', 'agudo'];
     this.labBand = valid.includes(band) ? band : 'full';
@@ -185,7 +186,6 @@ class RubaAudioEngine {
 
     const now = this.ctx.currentTime;
 
-    // 1. Filtro do Laboratório (antes do A/B)
     if (this.labBand === 'grave') {
       this.labFilter.type = 'lowpass';
       this.labFilter.frequency.setTargetAtTime(250, now, 0.02);
@@ -202,14 +202,12 @@ class RubaAudioEngine {
       this.labFilter.Q.setTargetAtTime(0.7, now, 0.02);
       this.labGain.gain.setTargetAtTime(1.3, now, 0.02);
     } else {
-      // 'full' — passa tudo sem alteração
       this.labFilter.type = 'allpass';
       this.labFilter.frequency.setTargetAtTime(1000, now, 0.02);
       this.labFilter.Q.setTargetAtTime(0.7, now, 0.02);
       this.labGain.gain.setTargetAtTime(1.0, now, 0.02);
     }
 
-    // 2. Filtro EQ do quiz (B — Colorido)
     this.filterNode.type = this.currentFilter.type || 'peaking';
     this.filterNode.frequency.setTargetAtTime(this.currentFilter.frequency, now, 0.015);
     this.filterNode.Q.setTargetAtTime(this.currentFilter.Q, now, 0.015);
@@ -218,7 +216,6 @@ class RubaAudioEngine {
     const linearComp = Math.pow(10, (this.currentFilter.compDb || 0) / 20);
     this.eqCompGain.gain.setTargetAtTime(linearComp, now, 0.015);
 
-    // 3. Chave A/B
     if (this.mode === 'colorido') {
       this.dryGain.gain.setTargetAtTime(0, now, 0.01);
       this.wetGain.gain.setTargetAtTime(1, now, 0.01);
@@ -241,15 +238,13 @@ class RubaAudioEngine {
     source.buffer = this.buffer;
     source.loop = true;
 
-    // Estágio do Laboratório
     const labFilter = this.ctx.createBiquadFilter();
     const labGain = this.ctx.createGain();
     source.connect(labFilter);
     labFilter.connect(labGain);
 
-    // Estágio de saída protegido por limiter suave
     const masterGain = this.ctx.createGain();
-    masterGain.gain.value = 0.92;
+    masterGain.gain.value = this.volume === 0 ? 0 : Math.pow(this.volume, 2) * 0.9;
 
     const limiter = this.ctx.createDynamicsCompressor();
     limiter.threshold.value = -1.5;
@@ -261,12 +256,10 @@ class RubaAudioEngine {
     masterGain.connect(limiter);
     limiter.connect(this.ctx.destination);
 
-    // A — Original (bypass total do EQ)
     const dryGain = this.ctx.createGain();
     labGain.connect(dryGain);
     dryGain.connect(masterGain);
 
-    // B — Colorido (com filtro EQ + compensação)
     const filter = this.ctx.createBiquadFilter();
     const eqCompGain = this.ctx.createGain();
     const wetGain = this.ctx.createGain();
