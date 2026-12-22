@@ -6,98 +6,129 @@
   <title>Ouvidos Surdos do Ruba v2.5</title>
   <link rel="stylesheet" href="./style.css?v=5" />
   <style>
-    /* Garante o layout moderno da Hero, botões, vinil e cards de estatísticas */
-    .hero {
-      position: relative;
-      display: grid;
-      grid-template-columns: 1.25fr 0.75fr;
-      gap: 28px;
-      align-items: center;
-      padding: 36px 38px;
-      border-radius: 26px;
-      background: linear-gradient(135deg, #4b31b8 0%, #2a2485 52%, #194575 100%);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-      overflow: hidden;
-    }
+    .hero{position:relative;display:grid;grid-template-columns:1.25fr .75fr;gap:28px;align-items:center;padding:36px 38px;border-radius:26px;background:linear-gradient(135deg,#4b31b8 0%,#2a2485 52%,#194575 100%);border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden}
+    .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+    .hero-actions .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:12px;font-size:.9rem;font-weight:700;text-decoration:none;transition:transform .15s ease,background .15s ease}
+    .hero-actions .btn-primary{background:#fff;color:#1c1333;box-shadow:0 8px 20px rgba(0,0,0,.22)}
+    .hero-actions .btn-secondary{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28)}
+    .hero-actions .btn:hover{transform:translateY(-1px)}
+    .hero-visual{position:relative;display:grid;place-items:center;min-height:290px}
+    .vinyl{position:relative;width:270px;height:270px;border-radius:50%;background:repeating-radial-gradient(circle at center,#111 0px,#111 3px,#1c1c24 4px,#111 6px);box-shadow:0 20px 50px rgba(0,0,0,.55),inset 0 0 0 6px rgba(255,255,255,.08);display:grid;place-items:center;animation:spinVinyl 14s linear infinite}
+    .vinyl-center{position:relative;width:62%;height:62%;border-radius:50%;overflow:hidden;border:4px solid rgba(255,255,255,.85);box-shadow:0 0 24px rgba(154,116,255,.55);background:#17102c}
+    .vinyl-center img{width:100%;height:100%;object-fit:cover;object-position:center 25%;display:block}
+    .vinyl-chip{position:absolute;padding:6px 12px;border-radius:999px;background:rgba(15,10,29,.85);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:.74rem;font-weight:700;backdrop-filter:blur(8px);white-space:nowrap}
+    .chip-top{top:8px;left:4px}.chip-bottom-left{bottom:14px;left:0}.chip-bottom-right{bottom:26px;right:0}
+    .stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:22px}
+    .stat-card{background:rgba(29,20,54,.88);border:1px solid rgba(176,148,255,.2);border-radius:18px;padding:20px 22px;box-shadow:0 12px 28px rgba(0,0,0,.24);transition:transform .16s ease,border-color .16s ease,background .16s ease}
+    .stat-card:hover{transform:translateY(-2px);border-color:rgba(56,226,199,.45);background:rgba(37,26,68,.95)}
+    .stat-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.09em;color:#9e91c4;font-weight:700}
+    .stat-value{font-size:1.9rem;font-weight:800;line-height:1.15;margin:8px 0 6px;color:#f6f3ff}
+    .stat-sub{font-size:.8rem;color:#38e2c7;font-weight:600}
+    .card{background:rgba(29,20,54,.88);border:1px solid rgba(176,148,255,.22);border-radius:20px;padding:24px 26px;box-shadow:0 14px 32px rgba(0,0,0,.26)}
+    .card h3{margin:0 0 14px;font-size:1.08rem;font-weight:700;color:#f6f3ff}
+    .pill-btn{padding:11px 20px;border-radius:999px;border:1px solid rgba(176,148,255,.34);background:rgba(154,116,255,.12);color:#e9e2ff;font-size:.94rem;font-weight:600;cursor:pointer;transition:all .15s ease}
+    .pill-btn:hover{background:rgba(154,116,255,.26);transform:translateY(-1px)}
+    .pill-btn.is-active{background:#38e2c7;color:#0b1615;border-color:#38e2c7;font-weight:800}
+    .lab-bands{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+    .upload-box{margin-top:16px;padding:20px 22px;border:2px dashed rgba(176,148,255,.38);border-radius:16px;background:rgba(154,116,255,.1);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+    .upload-box-title{font-size:1rem;font-weight:700;margin:0;color:#fff}
+    .upload-box-desc{font-size:.88rem;line-height:1.5;color:#c8bde6;margin:0}
+    .upload-box-note{font-size:.8rem;color:#38e2c7;font-weight:600;margin:0}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:12px;border:1px solid transparent;font-size:.92rem;font-weight:700;cursor:pointer;transition:transform .14s ease,background .15s ease}
+    .btn:hover{transform:translateY(-1px)}
+    .btn-primary{background:#fff;color:#1c1333}
+    .btn-secondary{background:linear-gradient(90deg,#5d4bff,#7c4dff);color:#fff}
+    .btn-ghost{background:rgba(154,116,255,.16);color:#f3efff;border-color:rgba(176,148,255,.3)}
+    .band-options,.dir-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
+    .band-option,.dir-option{padding:15px 16px;border-radius:14px;border:1px solid rgba(176,148,255,.22);background:rgba(23,16,44,.9);color:#f3efff;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:all .15s ease}
+    .band-option:hover,.dir-option:hover{border-color:rgba(154,116,255,.55);transform:translateY(-1px)}
+    .band-option strong,.dir-option strong{font-size:.94rem}
+    .band-option small,.dir-option small{color:#9e91c4;font-size:.78rem}
+    .band-option.is-selected,.dir-option.is-selected{border-color:#38e2c7;background:rgba(56,226,199,.16)}
+    .main-column{display:flex;flex-direction:column;min-height:100vh}
+    .main-column .main{flex:1 0 auto}
+    .app-footer{margin:28px 0 18px;padding:16px 22px;border-radius:14px;background:rgba(29,20,54,.55);border:1px solid rgba(176,148,255,.14);font-size:.82rem;line-height:1.55;color:#b7aad8}
+    .app-footer strong{color:#f0ebff}
+    .pix-inline{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+    .pix-key{padding:3px 9px;border-radius:8px;background:rgba(154,116,255,.16);border:1px solid rgba(176,148,255,.25);color:#38e2c7;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem;font-weight:600}
+    .pix-copy-btn{padding:3px 10px;border-radius:8px;border:1px solid rgba(56,226,199,.4);background:rgba(56,226,199,.12);color:#38e2c7;font-size:.76rem;font-weight:700;cursor:pointer;transition:background .15s ease,color .15s ease}
+    .pix-copy-btn:hover{background:#38e2c7;color:#0b1615}
+    @keyframes spinVinyl{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+    @media (max-width:960px){.hero{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">OR</div>
+        <div>
+          <strong>Ouvidos Surdos do Ruba</strong>
+          <span>percepção · equalização · cabine</span>
+        </div>
+      </div>
 
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 20px;
-    }
+      <nav class="side-nav" aria-label="Navegação principal">
+        <p class="nav-group-label">Aprender</p>
+        <a href="#/inicio" data-route="#/inicio" class="nav-item">Início</a>
+        <a href="#/percepcao" data-route="#/percepcao" class="nav-item">Percepção auditiva</a>
+        <a href="#/equalizacao" data-route="#/equalizacao" class="nav-item">Equalização &amp; Alvos</a>
+        <a href="#/teoria" data-route="#/teoria" class="nav-item">Teoria musical</a>
 
-    .hero-actions .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 18px;
-      border-radius: 12px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      text-decoration: none;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
+        <p class="nav-group-label">Praticar</p>
+        <a href="#/escuta-ativa" data-route="#/escuta-ativa" class="nav-item">DJ &amp; mixagem</a>
+        <a href="#/biblioteca" data-route="#/biblioteca" class="nav-item">Biblioteca</a>
+      </nav>
 
-    .hero-actions .btn-primary {
-      background: #ffffff;
-      color: #1c1333;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
-    }
+      <div class="sidebar-footer">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Alternar tema">
+          ☀️ Tema claro
+        </button>
+      </div>
+    </aside>
 
-    .hero-actions .btn-secondary {
-      background: rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-    }
+    <div class="main-column">
+      <main id="app-root" class="main"></main>
 
-    .hero-actions .btn:hover {
-      transform: translateY(-1px);
-    }
+      <footer class="app-footer" aria-label="Apoio ao projeto">
+        <p style="margin:0;">
+          <strong>Apoie o projeto:</strong> O <em>Ouvidos Surdos do Ruba</em> é um projeto voluntário, gratuito e sem anúncios, feito no meu tempo livre para ajudar a comunidade audiófila brasileira a treinar o ouvido. Até aqui, ele foi construído com ferramentas e IAs gratuitas — que, apesar de ajudarem muito, às vezes complicam bastante a produção do código. Se o app te ajudou e você quiser contribuir com qualquer valor via Pix para eu contratar créditos em IAs mais potentes e lançar melhorias futuras, a chave é:
+        </p>
+        <div class="pix-inline">
+          <code class="pix-key" id="pixKeyText">audioruba@gmail.com</code>
+          <button type="button" class="pix-copy-btn" id="copyPixBtn" aria-label="Copiar chave Pix">Copiar chave</button>
+          <span style="color:#9e91c4;">— muito obrigado!</span>
+        </div>
+      </footer>
+    </div>
+  </div>
 
-    .hero-visual {
-      position: relative;
-      display: grid;
-      place-items: center;
-      min-height: 290px;
-    }
+  <script>
+    (function () {
+      const btn = document.getElementById('copyPixBtn');
+      const key = document.getElementById('pixKeyText');
+      if (!btn || !key) return;
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(key.textContent.trim());
+          btn.textContent = 'Copiada!';
+          setTimeout(() => { btn.textContent = 'Copiar chave'; }, 2000);
+        } catch (e) {
+          const range = document.createRange();
+          range.selectNodeContents(key);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          document.execCommand('copy');
+          sel.removeAllRanges();
+          btn.textContent = 'Copiada!';
+          setTimeout(() => { btn.textContent = 'Copiar chave'; }, 2000);
+        }
+      });
+    })();
+  </script>
 
-    .vinyl {
-      position: relative;
-      width: 270px;
-      height: 270px;
-      border-radius: 50%;
-      background: repeating-radial-gradient(circle at center, #111 0px, #111 3px, #1c1c24 4px, #111 6px);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 0 0 6px rgba(255, 255, 255, 0.08);
-      display: grid;
-      place-items: center;
-      animation: spinVinyl 14s linear infinite;
-    }
-
-    .vinyl-center {
-      position: relative;
-      width: 62%;
-      height: 62%;
-      border-radius: 50%;
-      overflow: hidden;
-      border: 4px solid rgba(255, 255, 255, 0.85);
-      box-shadow: 0 0 24px rgba(154, 116, 255, 0.55);
-      background: #17102c;
-    }
-
-    .vinyl-center img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 25%;
-      display: block;
-    }
-
-    .vinyl-chip {
-      position: absolute;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(15, 10, 29, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.
+  <script src="./audio-engine.js?v=2.5"></script>
+  <script src="./app.js?v=2.5"></script>
+</body>
+</html>
