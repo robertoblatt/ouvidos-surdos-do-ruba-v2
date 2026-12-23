@@ -24,31 +24,36 @@
   const REGION_LABELS = { low: 'Grave', mid: 'Médio', high: 'Agudo' };
   const DIR_LABELS = { boost: 'Reforço (Boost)', cut: 'Corte (Cut)' };
   const TRAIN_MODE_LABELS = {
-    polarity: 'Pico (↑ / ↓)',
-    region: 'Região + Pico',
-    full: 'Completo'
+    polarity: '1. Pico (↑ / ↓)',
+    region: '2. Região + Pico',
+    full: '3. Completo'
   };
   const STATS_KEY = 'ruba_eq_stats_v2';
 
   const SVG_PEAK_ARROWS = `
-    <svg width="64" height="22" viewBox="0 0 78 26" fill="none" style="vertical-align:middle;margin-left:6px" aria-hidden="true">
-      <line x1="6" y1="15" x2="52" y2="15" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
-      <path d="M 8 15 Q 22 15 30 6 T 51 15" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round"/>
-      <path d="M 61 19 V 6 M 57 10 L 61 6 L 65 10" stroke="#5ec2b7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 72 7 V 20 M 68 16 L 72 20 L 76 16" stroke="#c9b8ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <svg width="78" height="24" viewBox="0 0 88 28" fill="none" style="vertical-align:middle;margin-left:6px" aria-hidden="true">
+      <rect x="4" y="3" width="54" height="22" rx="3" fill="rgba(14,10,26,0.75)" stroke="rgba(176,148,255,0.28)" stroke-width="0.9"/>
+      <line x1="6" y1="15" x2="56" y2="15" stroke="rgba(255,255,255,0.32)" stroke-width="0.9" stroke-dasharray="2 2"/>
+      <path d="M 8 15 Q 23 15 31 6 T 54 15" fill="rgba(94,194,183,0.16)" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round"/>
+      <text x="8" y="23.5" fill="#a89cc8" font-size="5.5" font-family="monospace">0dB</text>
+      <path d="M 68 20 V 6 M 64 10 L 68 6 L 72 10" stroke="#5ec2b7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 80 7 V 21 M 76 17 L 80 21 L 84 17" stroke="#c9b8ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   `;
 
   const SVG_REGION_SPECTRUM = `
-    <svg width="116" height="30" viewBox="0 0 118 32" fill="none" style="display:block;margin:4px auto 0" aria-hidden="true">
-      <line x1="6" y1="15" x2="112" y2="15" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-      <path d="M 8 15 Q 22 8 36 15 Q 56 21 76 15 Q 92 9 110 15" stroke="#5ec2b7" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M 10 21 H 34 M 14 18.5 L 10 21 L 14 23.5 M 30 18.5 L 34 21 L 30 23.5" stroke="#c9b8ff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 46 21 H 72 M 50 18.5 L 46 21 L 50 23.5 M 68 18.5 L 72 21 L 68 23.5" stroke="#c9b8ff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 84 21 H 108 M 88 18.5 L 84 21 L 88 23.5 M 104 18.5 L 108 21 L 104 23.5" stroke="#c9b8ff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="22" y="30" fill="#d8cff0" font-size="6.5" text-anchor="middle" font-family="sans-serif">GRAVE</text>
-      <text x="59" y="30" fill="#d8cff0" font-size="6.5" text-anchor="middle" font-family="sans-serif">MÉDIO</text>
-      <text x="96" y="30" fill="#d8cff0" font-size="6.5" text-anchor="middle" font-family="sans-serif">AGUDO</text>
+    <svg width="142" height="34" viewBox="0 0 144 36" fill="none" style="display:block;margin:4px auto 0" aria-hidden="true">
+      <rect x="4" y="3" width="136" height="20" rx="3" fill="rgba(14,10,26,0.78)" stroke="rgba(176,148,255,0.28)" stroke-width="0.9"/>
+      <line x1="49" y1="3" x2="49" y2="23" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>
+      <line x1="95" y1="3" x2="95" y2="23" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>
+      <line x1="6" y1="15" x2="138" y2="15" stroke="rgba(255,255,255,0.32)" stroke-width="0.9" stroke-dasharray="2 2"/>
+      <path d="M 8 15 Q 27 15 27 15 M 51 15 Q 72 15 72 6.5 T 93 15 M 97 15 L 138 15" fill="rgba(94,194,183,0.14)" stroke="#5ec2b7" stroke-width="1.9" stroke-linecap="round"/>
+      <path d="M 8 26.5 H 46 M 12 24.5 L 8 26.5 L 12 28.5 M 42 24.5 L 46 26.5 L 42 28.5" stroke="#c9b8ff" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 52 26.5 H 92 M 56 24.5 L 52 26.5 L 56 28.5 M 88 24.5 L 92 26.5 L 88 28.5" stroke="#c9b8ff" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 98 26.5 H 136 M 102 24.5 L 98 26.5 L 102 28.5 M 132 24.5 L 136 26.5 L 132 28.5" stroke="#c9b8ff" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="27" y="34.5" fill="#d8cff0" font-size="6" text-anchor="middle" font-family="sans-serif">GRAVE</text>
+      <text x="72" y="34.5" fill="#d8cff0" font-size="6" text-anchor="middle" font-family="sans-serif">MÉDIO</text>
+      <text x="117" y="34.5" fill="#d8cff0" font-size="6" text-anchor="middle" font-family="sans-serif">AGUDO</text>
     </svg>
   `;
 
@@ -205,7 +210,7 @@
     const angle = -55 + (clamped / 10) * 107;
     const isLocked = activeBucket.streak >= 3;
 
-    let subText = `Sessão: ${TRAIN_MODE_LABELS[activeMode] || 'Pico (↑ / ↓)'}`;
+    let subText = `Sessão: ${TRAIN_MODE_LABELS[activeMode] || '1. Pico (↑ / ↓)'}`;
     if (state.lastCorrect === true) {
       subText = isLocked ? 'Lock de precisão ativo' : 'Sinal alinhado';
     } else if (state.lastCorrect === false) {
@@ -234,7 +239,7 @@
             </div>
             <div class="vu-sub">${subText}</div>
             <div class="vu-sub" style="font-size:.74rem;opacity:.82;margin-top:2px">
-              Pico ↑/↓: ${polBucket.streak}/${polBucket.best} · Região+Pico: ${regBucket.streak}/${regBucket.best} · Completo: ${fullBucket.streak}/${fullBucket.best}
+              1. Pico ↑/↓: ${polBucket.streak}/${polBucket.best} · 2. Região+Pico: ${regBucket.streak}/${regBucket.best} · 3. Completo: ${fullBucket.streak}/${fullBucket.best}
             </div>
           </div>
         </div>
@@ -271,7 +276,7 @@
         `).join('')}
         <label class="pill-btn ${state.source === 'file' ? 'is-active' : ''}" style="display:inline-flex;align-items:center;cursor:pointer">
           Carregar minha música
-          <input type="file" id="audioFileInput" accept="audio/*" hidden />
+          <input type="file" class="audio-file-input" accept="audio/*" hidden />
         </label>
       </div>
       ${state.loadingSource ? `<p style="font-size:.9rem;color:#5ec2b7;margin:10px 0 0">Carregando faixa...</p>` : ''}
@@ -354,7 +359,7 @@
 
   function renderHome(root) {
     const activeBucket = stats.modes[stats.lastMode] || stats.modes.polarity;
-    const activeLabel = TRAIN_MODE_LABELS[stats.lastMode] || 'Pico (↑ / ↓)';
+    const activeLabel = TRAIN_MODE_LABELS[stats.lastMode] || '1. Pico (↑ / ↓)';
 
     root.innerHTML = `
       ${renderHud({ showModeToggle: false })}
@@ -544,7 +549,7 @@
 
     const testAnswerBlock = isPolarity ? `
       <div class="card">
-        <h3>3. Pico: subida ou descida? ${SVG_PEAK_ARROWS}</h3>
+        <h3>1. Pico: subida ou descida? ${SVG_PEAK_ARROWS}</h3>
         <div class="step-block" style="margin-top:0;padding-top:0;border-top:none">
           <h4>Em ${formatFreq(state.target.freq)}, o pico foi de subida ou de descida?</h4>
           <div class="step-grid">
@@ -571,7 +576,7 @@
       </div>
     ` : isRegion ? `
       <div class="card">
-        <h3>3. Região + Pico (2 passos)</h3>
+        <h3>2. Região + Pico (2 passos)</h3>
         ${SVG_REGION_SPECTRUM}
         <div class="step-block" style="margin-top:12px;padding-top:0;border-top:none">
           <h4>Passo 1 — Em qual das 3 grandes regiões está o pico?</h4>
@@ -685,9 +690,20 @@
     `;
 
     const testView = `
+      <div class="card" style="margin-top:0">
+        <h3>Fonte de áudio &amp; Nível de dificuldade</h3>
+        ${renderSourceRow()}
+        <div class="level-row" style="margin-top:14px">
+          <button type="button" class="pill-btn ${state.levelDb === 6 ? 'is-active' : ''}" data-level="6">Iniciante (±6 dB)</button>
+          <button type="button" class="pill-btn ${state.levelDb === 3 ? 'is-active' : ''}" data-level="3">Intermediário (±3 dB)</button>
+          <button type="button" class="pill-btn ${state.levelDb === 1.5 ? 'is-active' : ''}" data-level="1.5">Avançado (±1,5 dB)</button>
+        </div>
+      </div>
+
       ${polarityBanner}
+
       <div class="card card-hero" style="margin-top:0">
-        <h3>2. Compare (A = Original · B = Colorido) — subiu ou desceu?</h3>
+        <h3>Compare (A = Original · B = Colorido) — subiu ou desceu?</h3>
         <div class="compare-controls">
           <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
           <div class="vol-wrap">
@@ -720,16 +736,6 @@
 
       ${testAnswerBlock}
 
-      <div class="card">
-        <h3>1. Fonte de áudio &amp; Nível de dificuldade</h3>
-        ${renderSourceRow()}
-        <div class="level-row" style="margin-top:16px">
-          <button type="button" class="pill-btn ${state.levelDb === 6 ? 'is-active' : ''}" data-level="6">Iniciante (±6 dB)</button>
-          <button type="button" class="pill-btn ${state.levelDb === 3 ? 'is-active' : ''}" data-level="3">Intermediário (±3 dB)</button>
-          <button type="button" class="pill-btn ${state.levelDb === 1.5 ? 'is-active' : ''}" data-level="1.5">Avançado (±1,5 dB)</button>
-        </div>
-      </div>
-
       <div class="info-callout">
         <strong>Como ouvir este teste:</strong> o filtro usado aqui é sempre <strong>Peaking (pico/sino)</strong> — ele cria um <strong>pico pontual</strong> em apenas uma frequência específica do espectro, podendo ser <strong>para cima</strong> (<em>Reforço / Boost</em>) ou <strong>para baixo</strong> (<em>Corte / Cut</em>).<br><br>
         <strong>Mapa visual:</strong> esquerda = graves · meio = médios · direita = agudos.
@@ -742,13 +748,13 @@
         <h1 style="margin:4px 0 6px;font-size:1.85rem">Percepção auditiva</h1>
       </header>
       ${renderHud({ showModeToggle: true })}
-      <div class="mode-tabs">
+      <div class="mode-tabs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
         <button type="button" class="mode-tab ${state.mode === 'aprender' ? 'is-active' : ''}" data-mode="aprender">
-1. Aprender (Laboratório)
+          1. Aprender (Laboratório)
           <small>3 degraus: Isolar, Boost/Cut e Pico Peaking</small>
         </button>
-        <button type="button" class="mode-tab ${state.mode === 'teste' ? 'is-active' : ''}" data-mode="teste">
-2. Teste de Percepção de Frequências Sonoras
+        <button type="button" class="mode-tab ${state.mode === 'teste' ? 'is-active' : ''}" data-mode="teste" style="grid-column:span 2">
+          2. Teste de Percepção de Frequências Sonoras
           <small>Escada: 1. Pico ↑/↓ → 2. Região+Pico → 3. Completo</small>
         </button>
       </div>
@@ -815,8 +821,7 @@
       });
     });
 
-    const fileInput = root.querySelector('#audioFileInput');
-    if (fileInput) {
+    root.querySelectorAll('.audio-file-input').forEach((fileInput) => {
       fileInput.addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -826,7 +831,7 @@
         pickNewRound();
         renderPercepcao(root);
       });
-    }
+    });
 
     const playBtn = root.querySelector('#playToggleBtn');
     if (playBtn) {
