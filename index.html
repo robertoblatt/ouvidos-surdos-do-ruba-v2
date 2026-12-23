@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ouvidos Surdos do Ruba v2.8</title>
-  <link rel="stylesheet" href="./style.css?v=12" />
+  <link rel="stylesheet" href="./style.css?v=2.8" />
   <style>
     :root{
       --cyan:#5ec2b7;
@@ -13,6 +13,7 @@
       --cyan-text:#0b1a18;
       --hero-grad:linear-gradient(135deg,#4b31b8 0%,#2a2485 52%,#194575 100%);
     }
+    html,body{overflow-x:hidden}
     body{font-size:16px !important;line-height:1.55 !important}
     .hero{position:relative;display:grid;grid-template-columns:1.22fr .78fr;gap:28px;align-items:center;padding:38px 40px;border-radius:26px;background:var(--hero-grad);border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden}
     .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
@@ -26,6 +27,7 @@
       position:relative;
       width:220px !important;
       height:220px !important;
+      max-width:100%;
       border-radius:50%;
       background:
         conic-gradient(from 35deg, rgba(255,255,255,.14) 0deg, transparent 55deg, rgba(255,255,255,.08) 180deg, transparent 255deg, rgba(255,255,255,.14) 360deg),
@@ -363,7 +365,7 @@
     })();
   </script>
 
-  <script src="./audio-engine.js?v=2.9"></script>
-  <script src="./app.js?v=2.9"></script>
+  <script src="./audio.js?v=2.8"></script>
+  <script src="./app.js?v=2.8"></script>
 </body>
 </html>
