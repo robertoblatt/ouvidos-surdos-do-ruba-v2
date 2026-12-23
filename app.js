@@ -577,7 +577,17 @@
           </button>
           <button type="button" class="ab-card ${state.compare === 'B' ? 'is-active' : ''}" data-ab="B">
             <strong>B · Colorido (com pico Peaking)</strong>
-            <small>A faixa ganhou presença/brilho ou recuou/escureceu? Subiu ou desceu?</small>
+            <small>
+              A faixa ganhou presença/brilho
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="#5ec2b7" stroke="#5ec2b7" stroke-width="1.6" style="vertical-align:-2px;margin:0 2px;filter:drop-shadow(0 0 5px rgba(94,194,183,.75))" aria-hidden="true">
+                <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/>
+              </svg>
+              ou recuou/escureceu
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="#c9b8ff" stroke="#c9b8ff" stroke-width="1.6" style="vertical-align:-2px;margin:0 2px;filter:drop-shadow(0 0 5px rgba(154,116,255,.65))" aria-hidden="true">
+                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+              </svg>?
+              Subiu ou desceu?
+            </small>
           </button>
         </div>
       </div>
