@@ -41,7 +41,6 @@ body {
   min-height: 100vh;
 }
 
-/* Navegação lateral */
 .sidebar {
   width: 228px;
   flex-shrink: 0;
@@ -100,7 +99,6 @@ body {
   padding: 22px 26px 56px;
 }
 
-/* HUD + VU único */
 .ruba-hud {
   display: flex;
   flex-wrap: wrap;
@@ -161,7 +159,6 @@ body {
   line-height: 1.3;
 }
 
-/* Seletor dos 3 níveis de teste */
 .mode-toggle {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -203,7 +200,6 @@ body {
   color: #ffffff;
 }
 
-/* Abas principais: proporção assimétrica controlada no desktop */
 .mode-tabs {
   display: grid;
   grid-template-columns: 1fr 1.6fr;
@@ -243,7 +239,6 @@ body {
   color: rgba(9, 19, 24, 0.82);
 }
 
-/* Cards e tipografia */
 .hero {
   display: grid;
   grid-template-columns: 1.35fr 0.65fr;
@@ -260,12 +255,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 190px;
+  min-height: 240px;
 }
 
-.vinyl {
-  width: 154px;
-  height: 154px;
+.hero-visual .vinyl {
+  width: 220px;
+  height: 220px;
   border-radius: 999px;
   background: radial-gradient(circle, #19132b 36%, #0b0814 37%, #231b3d 62%, #0b0814 64%);
   display: flex;
@@ -274,18 +269,19 @@ body {
   border: 1px solid var(--border);
 }
 
-.vinyl-center {
-  width: 62px;
-  height: 62px;
+.hero-visual .vinyl-center {
+  width: 66%;
+  height: 66%;
   border-radius: 999px;
   overflow: hidden;
-  border: 2px solid var(--accent);
+  border: 3px solid var(--accent);
 }
 
-.vinyl-center img {
+.hero-visual .vinyl-center img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 25%;
 }
 
 .vinyl-chip {
@@ -352,7 +348,6 @@ body {
   font-size: 0.92rem;
 }
 
-/* Fontes de áudio e pills */
 .source-row,
 .lab-bands,
 .level-row {
@@ -379,7 +374,6 @@ body {
   color: #081217;
 }
 
-/* Player e A/B */
 .compare-controls {
   display: flex;
   flex-wrap: wrap;
@@ -437,7 +431,6 @@ body {
   box-shadow: inset 0 0 0 1px rgba(94, 194, 183, 0.35);
 }
 
-/* Passos de resposta e 10 bandas ISO */
 .step-block {
   margin-top: 16px;
   padding-top: 16px;
@@ -540,7 +533,6 @@ body {
   display: block;
 }
 
-/* Botões e estatísticas da Home */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -591,7 +583,6 @@ body {
 .stat-value { font-size: 1.65rem; font-weight: 800; color: var(--accent); margin: 4px 0; }
 .stat-sub { font-size: 0.82rem; color: var(--text-muted); }
 
-/* Ergonomia mobile: mantém navegação utilizável e empurra o apoio para o fim */
 @media (max-width: 860px) {
   .app-shell {
     display: flex;
@@ -617,35 +608,12 @@ body {
     border-top: 1px solid var(--border);
   }
 
-  .sidebar .brand {
-    order: 1;
-  }
-
-  .side-nav {
-    order: 2;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .nav-group-label {
-    display: none;
-  }
-
-  .nav-item {
-    white-space: nowrap;
-    padding: 8px 11px;
-    font-size: 0.86rem;
-  }
-
-  .sidebar-footer {
-    order: 3;
-  }
-
-  .sidebar-support {
-    order: 4;
-    margin-top: 6px;
-  }
+  .sidebar .brand { order: 1; }
+  .side-nav { order: 2; display: flex; flex-wrap: wrap; gap: 6px; }
+  .nav-group-label { display: none; }
+  .nav-item { white-space: nowrap; padding: 8px 11px; font-size: 0.86rem; }
+  .sidebar-footer { order: 3; }
+  .sidebar-support { order: 4; margin-top: 6px; }
 
   .hero {
     grid-template-columns: 1fr;
@@ -659,47 +627,13 @@ body {
 }
 
 @media (max-width: 768px) {
-  .mode-tabs {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .mode-tab[style*="grid-column:span 2"] {
-    grid-column: auto !important;
-  }
-
-  .mode-toggle {
-    grid-template-columns: 1fr;
-    flex: 1 1 100%;
-  }
-
-  .mode-btn {
-    flex-direction: row;
-    justify-content: space-between;
-    min-height: 48px;
-    padding: 8px 12px;
-  }
-
-  .ab-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .bands-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .card {
-    margin-top: 10px;
-    padding: 14px 14px;
-  }
-
-  .vu-card {
-    padding: 10px 12px;
-    gap: 10px;
-  }
-
-  .vu-svg {
-    width: 94px;
-    height: 50px;
-  }
+  .mode-tabs { grid-template-columns: 1fr; gap: 8px; }
+  .mode-tab[style*="grid-column:span 2"] { grid-column: auto !important; }
+  .mode-toggle { grid-template-columns: 1fr; flex: 1 1 100%; }
+  .mode-btn { flex-direction: row; justify-content: space-between; min-height: 48px; padding: 8px 12px; }
+  .ab-grid { grid-template-columns: 1fr; }
+  .bands-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card { margin-top: 10px; padding: 14px 14px; }
+  .vu-card { padding: 10px 12px; gap: 10px; }
+  .vu-svg { width: 94px; height: 50px; }
 }
