@@ -74,6 +74,65 @@
     </svg>
   `;
 
+  function renderRegionFrSvg(mode) {
+    const configs = {
+      full: {
+        color: '#c9b8ff',
+        fillId: 'frGradFull',
+        path: 'M 10 24 L 210 24',
+        area: 'M 10 24 L 210 24 L 210 42 L 10 42 Z',
+        badge: '0 dB · Flat',
+        ticks: ['20', '100', '500', '2k', '10k', '20k']
+      },
+      low: {
+        color: '#f59e0b',
+        fillId: 'frGradLow',
+        path: 'M 10 13 L 78 13 Q 108 15 134 37 L 210 40',
+        area: 'M 10 13 L 78 13 Q 108 15 134 37 L 210 40 L 210 42 L 10 42 Z',
+        badge: 'LPF · Corte acima',
+        ticks: ['20', '63', '250', '1k', '4k', '20k']
+      },
+      mid: {
+        color: '#5ec2b7',
+        fillId: 'frGradMid',
+        path: 'M 10 40 Q 48 39 74 14 L 138 14 Q 168 36 210 40',
+        area: 'M 10 40 Q 48 39 74 14 L 138 14 Q 168 36 210 40 L 210 42 L 10 42 Z',
+        badge: 'BPF · Miolo ativo',
+        ticks: ['20', '250', '500', '1k', '3k', '20k']
+      },
+      high: {
+        color: '#a78bfa',
+        fillId: 'frGradHigh',
+        path: 'M 10 40 L 94 37 Q 120 15 152 13 L 210 13',
+        area: 'M 10 40 L 94 37 Q 120 15 152 13 L 210 13 L 210 42 L 10 42 Z',
+        badge: 'HPF · Corte abaixo',
+        ticks: ['20', '250', '1k', '3k', '8k', '20k']
+      }
+    };
+
+    const cfg = configs[mode] || configs.full;
+    const tickX = [10, 50, 90, 130, 170, 210];
+
+    return `
+      <svg width="100%" height="58" viewBox="0 0 222 58" fill="none" style="display:block;margin:6px 0 10px" aria-hidden="true">
+        <defs>
+          <linearGradient id="${cfg.fillId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${cfg.color}" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="218" height="42" rx="7" fill="rgba(14,10,26,0.88)" stroke="rgba(176,148,255,0.25)" stroke-width="1"/>
+        <line x1="8" y1="24" x2="214" y2="24" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="3 3"/>
+        <path d="${cfg.area}" fill="url(#${cfg.fillId})"/>
+        <path d="${cfg.path}" stroke="${cfg.color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="212" y="13" fill="${cfg.color}" font-size="8.5" font-weight="700" font-family="monospace" text-anchor="end">${cfg.badge}</text>
+        ${cfg.ticks.map((t, i) => `
+          <text x="${tickX[i]}" y="55" fill="#b7aad8" font-size="8" font-family="monospace" text-anchor="middle">${t}</text>
+        `).join('')}
+      </svg>
+    `;
+  }
+
   function scrollTopNow() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }
@@ -299,8 +358,8 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
           <input type="file" class="audio-file-input" accept="audio/*" hidden />
         </label>
       </div>
-      ${state.loadingSource ? `<p style="font-size:.9rem;color:#5ec2b7;margin:10px 0 0">Carregando faixa...</p>` : ''}
-      ${state.fileName && state.source === 'file' ? `<p style="font-size:.9rem;color:#5ec2b7;margin:10px 0 0">Arquivo local: ${state.fileName}</p>` : ''}
+      ${state.loadingSource ? `<p style="font-size:.95rem;color:#5ec2b7;margin:10px 0 0">Carregando faixa...</p>` : ''}
+      ${state.fileName && state.source === 'file' ? `<p style="font-size:.95rem;color:#5ec2b7;margin:10px 0 0">Arquivo local: ${state.fileName}</p>` : ''}
     `;
   }
 
@@ -388,7 +447,7 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
           <p class="nav-group-label" style="color:#5ec2b7">Ouvidos Surdos do Ruba v2.8</p>
           <h1 style="margin:6px 0 8px;font-size:2.15rem;line-height:1.15">Treine o ouvido para enxergar frequências.</h1>
           <p style="margin:0 0 14px;font-size:1.18rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
-          <p style="color:#e2daf7;line-height:1.6;font-size:1.02rem">Explore as regiões do som no <strong>Laboratório</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
+          <p style="color:#e2daf7;line-height:1.6;font-size:1.05rem">Explore as regiões do som no <strong>Laboratório</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#/percepcao">Abrir Percepção Auditiva →</a>
             <a class="btn btn-secondary" href="#/equalizacao">Equalização &amp; Alvos</a>
@@ -414,9 +473,9 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
             </svg>
             O que são frequências sonoras?
           </h3>
-          <span style="font-size:.86rem;color:#b2a4d8">20 Hz (grave) → 20.000 Hz (agudo)</span>
+          <span style="font-size:.9rem;color:#b2a4d8">20 Hz (grave) → 20.000 Hz (agudo)</span>
         </div>
-        <p style="color:#dfd6f5;line-height:1.65;margin:0 0 18px;font-size:1rem">
+        <p style="color:#dfd6f5;line-height:1.65;margin:0 0 18px;font-size:1.06rem">
           Todo som é uma vibração no ar. A <strong>frequência</strong> (medida em <strong>Hz</strong>) é simplesmente a velocidade dessa vibração: quanto mais lenta, mais <strong>grave</strong>; quanto mais rápida, mais <strong>aguda</strong>. Uma música inteira acontece ao mesmo tempo em três grandes faixas:
         </p>
         ${renderFrequencyGuideCards()}
@@ -468,26 +527,43 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
       </div>
 
       <div class="card">
-        <h3>Degrau 1 — Isolar faixas (filtros de corte)</h3>
-        <p style="margin:0 0 12px">Aqui a música é dividida para você descobrir <strong>o que mora</strong> em cada pedaço do som (cortando o restante):</p>
+        <h3>Degrau 1 — Isolar regiões (filtros de faixa)</h3>
+        <p style="margin:0 0 12px;font-size:1.08rem;line-height:1.62">
+          Aqui não é um ajuste em <em>uma frequência isolada</em>, e sim uma <strong>peneira por região inteira</strong>: o que está autorizado <strong>passa</strong>, e as outras duas regiões ficam <strong>abafadas/cortadas</strong>.
+        </p>
         <div class="lab-bands">
-          <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Completo (sem corte)</button>
-          <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">Passa-graves (Low Pass)</button>
-          <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Passa-médios (Band Pass)</button>
-          <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Passa-agudos (High Pass)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Flat (sem filtro)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">Região Grave (LPF)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Região Média (BPF)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Região Aguda (HPF)</button>
         </div>
+        <p style="margin:10px 0 0;font-size:.96rem;color:#c9bedf">
+          <strong>Flat (0 dB):</strong> sinal original sem equalização nem corte — nem para cima, nem para baixo.
+        </p>
         <div class="lab-info-grid">
-          <div class="lab-info-card">
+          <div class="lab-info-card ${state.labBand === 'low' ? 'is-active-band' : ''}">
+            <div class="freq-guide-eyebrow" style="color:#f59e0b">Autorizado · Graves e subgraves</div>
             <strong>Passa-graves (Low Pass)</strong>
-            Deixa passar só os graves. É como ouvir uma <em>festa do lado de fora com a porta fechada</em> — só o bum-bum atravessa.
+            ${renderRegionFrSvg('low')}
+            Passa a região grave inteira; <strong>médios e agudos ficam abafados</strong>. Como ouvir uma festa do lado de fora com a porta fechada.
           </div>
-          <div class="lab-info-card">
+          <div class="lab-info-card ${state.labBand === 'mid' ? 'is-active-band' : ''}">
+            <div class="freq-guide-eyebrow" style="color:#5ec2b7">Autorizado · Corpo e presença</div>
             <strong>Passa-médios (Band Pass)</strong>
-            Deixa passar só o meio. É como ouvir música pelo <em>telefone antigo ou megafone</em> — sobra o "miolo" da voz.
+            ${renderRegionFrSvg('mid')}
+            Passa o miolo inteiro; <strong>extremos graves e agudos ficam abafados</strong>. Como ouvir num telefone antigo ou megafone.
           </div>
-          <div class="lab-info-card">
+          <div class="lab-info-card ${state.labBand === 'high' ? 'is-active-band' : ''}">
+            <div class="freq-guide-eyebrow" style="color:#a78bfa">Autorizado · Ar e ataque</div>
             <strong>Passa-agudos (High Pass)</strong>
-            Deixa passar só os agudos. É como ouvir um <em>fone fraquinho de longe</em> — some o corpo e sobra o brilho dos pratos.
+            ${renderRegionFrSvg('high')}
+            Passa o brilho inteiro; <strong>graves e médios-graves ficam abafados</strong>. Como um fone distante focado em pratos e chiado.
+          </div>
+        </div>
+        <div class="info-callout" style="margin-top:16px;margin-bottom:0">
+          <strong>E para subir a faixa inteira sem abafar o resto?</strong> Na equalização, isso é um <strong>Shelf (prateleira)</strong> — <em>Low Shelf</em> eleva toda a base de graves e <em>High Shelf</em> eleva todo o brilho de agudos, mantendo o restante do espectro presente (em médios, o efeito largo costuma vir de um <em>Bell/Peaking</em> aberto).
+          <div style="font-size:.94rem;opacity:.88;margin-top:8px">
+            <em>Nota (Fator Q):</em> mede a largura da curva — <strong>Q baixo</strong> pega uma região ampla; <strong>Q alto</strong> atua num ponto estreito.
           </div>
         </div>
       </div>
