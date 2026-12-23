@@ -306,21 +306,21 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
 
   function renderFrequencyGuideCards() {
     return `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
-        <div style="padding:18px;border-radius:14px;background:rgba(23,16,44,.9);border:1px solid rgba(176,148,255,.22)">
-          <div style="font-size:.78rem;font-weight:700;color:#5ec2b7;text-transform:uppercase;letter-spacing:.06em">Esquerda · 20 – 250 Hz</div>
-          <strong style="display:block;font-size:1.12rem;margin:6px 0;color:#f6f3ff">Graves &amp; Sub-graves</strong>
-          <p style="margin:0;font-size:.94rem;color:#c9bedf;line-height:1.5">O peso e o impacto que você sente no peito. É onde moram o bumbo da bateria e o contrabaixo.</p>
+      <div class="freq-guide-grid">
+        <div class="freq-guide-card">
+          <div class="freq-guide-eyebrow">Esquerda · 20 – 250 Hz</div>
+          <strong>Graves &amp; Sub-graves</strong>
+          <p>O peso e o impacto que você sente no peito. É onde moram o bumbo da bateria e o contrabaixo.</p>
         </div>
-        <div style="padding:18px;border-radius:14px;background:rgba(23,16,44,.9);border:1px solid rgba(176,148,255,.22)">
-          <div style="font-size:.78rem;font-weight:700;color:#5ec2b7;text-transform:uppercase;letter-spacing:.06em">Meio · 250 Hz – 3 kHz</div>
-          <strong style="display:block;font-size:1.12rem;margin:6px 0;color:#f6f3ff">Médios</strong>
-          <p style="margin:0;font-size:.94rem;color:#c9bedf;line-height:1.5">O corpo e a clareza da música. Vozes, violão, guitarra, piano e quase toda a melodia vivem aqui.</p>
+        <div class="freq-guide-card">
+          <div class="freq-guide-eyebrow">Meio · 250 Hz – 3 kHz</div>
+          <strong>Médios</strong>
+          <p>O corpo e a clareza da música. Vozes, violão, guitarra, piano e quase toda a melodia vivem aqui.</p>
         </div>
-        <div style="padding:18px;border-radius:14px;background:rgba(23,16,44,.9);border:1px solid rgba(176,148,255,.22)">
-          <div style="font-size:.78rem;font-weight:700;color:#5ec2b7;text-transform:uppercase;letter-spacing:.06em">Direita · 3 – 20 kHz</div>
-          <strong style="display:block;font-size:1.12rem;margin:6px 0;color:#f6f3ff">Agudos &amp; Brilho</strong>
-          <p style="margin:0;font-size:.94rem;color:#c9bedf;line-height:1.5">O detalhe, o "ar" e a definição. Pratos da bateria, chimbal, respiração da voz e brilho geral.</p>
+        <div class="freq-guide-card">
+          <div class="freq-guide-eyebrow">Direita · 3 – 20 kHz</div>
+          <strong>Agudos &amp; Brilho</strong>
+          <p>O detalhe, o "ar" e a definição. Pratos da bateria, chimbal, respiração da voz e brilho geral.</p>
         </div>
       </div>
     `;
@@ -394,10 +394,10 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
             <a class="btn btn-secondary" href="#/equalizacao">Equalização &amp; Alvos</a>
           </div>
         </div>
-        <div class="hero-visual" style="min-height:240px">
-          <div class="vinyl" style="width:205px;height:205px">
-            <div class="vinyl-center" style="width:60%;height:60%;border-radius:999px;overflow:hidden;border:3px solid rgba(94,194,183,.92);box-shadow:0 0 22px rgba(94,194,183,.45);background:#140d29">
-              <img src="./ruba-orelhudo.jpg" alt="Ruba" style="width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block" />
+        <div class="hero-visual">
+          <div class="vinyl">
+            <div class="vinyl-center">
+              <img src="./ruba-orelhudo.jpg" alt="Ruba" />
             </div>
           </div>
           <span class="vinyl-chip chip-top">10 Bandas ISO</span>
@@ -469,12 +469,26 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
 
       <div class="card">
         <h3>Degrau 1 — Isolar faixas (filtros de corte)</h3>
-        <p style="color:#d2c8ec;margin:0 0 12px">Aqui a música é dividida para você descobrir <strong>o que mora</strong> em cada pedaço do som (cortando o restante):</p>
+        <p style="margin:0 0 12px">Aqui a música é dividida para você descobrir <strong>o que mora</strong> em cada pedaço do som (cortando o restante):</p>
         <div class="lab-bands">
           <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Completo (sem corte)</button>
           <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">Passa-graves (Low Pass)</button>
           <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Passa-médios (Band Pass)</button>
           <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Passa-agudos (High Pass)</button>
+        </div>
+        <div class="lab-info-grid">
+          <div class="lab-info-card">
+            <strong>Passa-graves (Low Pass)</strong>
+            Deixa passar só os graves. É como ouvir uma <em>festa do lado de fora com a porta fechada</em> — só o bum-bum atravessa.
+          </div>
+          <div class="lab-info-card">
+            <strong>Passa-médios (Band Pass)</strong>
+            Deixa passar só o meio. É como ouvir música pelo <em>telefone antigo ou megafone</em> — sobra o "miolo" da voz.
+          </div>
+          <div class="lab-info-card">
+            <strong>Passa-agudos (High Pass)</strong>
+            Deixa passar só os agudos. É como ouvir um <em>fone fraquinho de longe</em> — some o corpo e sobra o brilho dos pratos.
+          </div>
         </div>
       </div>
 
@@ -518,7 +532,6 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
     const guessBand = ISO_BANDS.find((b) => b.freq === state.guessFreq);
     const regionOk = state.guessRegion === state.target.region;
     const dirOk = state.guessDir === state.target.dir;
-    const freqOk = state.guessFreq === state.target.freq;
 
     const getRegionCls = (r) => {
       if (!state.answered) return state.guessRegion === r ? 'is-selected' : '';
@@ -912,7 +925,7 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
       ${renderHud({ showModeToggle: false })}
       <div class="card">
         <h3>Equalização &amp; Alvos — Curva de Fletcher-Munson</h3>
-        <p style="color:#d2c8ec;line-height:1.65">As curvas isofônicas mostram que o ouvido exige mais energia em graves e agudos em volumes baixos. <strong>Peaking</strong> atua em um pico pontual; <strong>Shelf</strong> levanta ou corta uma ponta inteira.</p>
+        <p style="line-height:1.65">As curvas isofônicas mostram que o ouvido exige mais energia em graves e agudos em volumes baixos. <strong>Peaking</strong> atua em um pico pontual; <strong>Shelf</strong> levanta ou corta uma ponta inteira.</p>
       </div>
     `;
   }
@@ -920,7 +933,7 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
   function renderPlaceholder(root, title) {
     root.innerHTML = `
       ${renderHud({ showModeToggle: false })}
-      <div class="card"><h3>${title}</h3><p style="color:#c1b5e0">Módulo em construção.</p></div>
+      <div class="card"><h3>${title}</h3><p>Módulo em construção.</p></div>
     `;
   }
 
