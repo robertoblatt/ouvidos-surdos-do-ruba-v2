@@ -561,7 +561,7 @@
       </div>
 
       <div class="card card-hero">
-        <h3>2. Compare (A = Original · B = Colorido)</h3>
+        <h3>2. Compare (A = Original · B = Colorido) — subiu ou desceu?</h3>
         <div class="compare-controls">
           <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
           <div class="vol-wrap">
@@ -577,7 +577,7 @@
           </button>
           <button type="button" class="ab-card ${state.compare === 'B' ? 'is-active' : ''}" data-ab="B">
             <strong>B · Colorido (com pico Peaking)</strong>
-            <small>Tem um pico para cima ou para baixo</small>
+            <small>A faixa ganhou presença/brilho ou recuou/escureceu? Subiu ou desceu?</small>
           </button>
         </div>
       </div>
