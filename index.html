@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ouvidos Surdos do Ruba v2.8</title>
-  <link rel="stylesheet" href="./style.css?v=8" />
+  <link rel="stylesheet" href="./style.css?v=9" />
   <style>
     :root{
       --cyan:#5ec2b7;
@@ -20,10 +20,10 @@
     .hero-actions .btn-primary{background:#fff;color:#1c1333;box-shadow:0 8px 20px rgba(0,0,0,.22)}
     .hero-actions .btn-secondary{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28)}
     .hero-actions .btn:hover{transform:translateY(-1px)}
-    .hero-visual{position:relative;display:grid;place-items:center;min-height:280px}
-    .vinyl{position:relative;width:260px;height:260px;border-radius:50%;background:repeating-radial-gradient(circle at center,#111 0px,#111 3px,#1c1c24 4px,#111 6px);box-shadow:0 20px 50px rgba(0,0,0,.55),inset 0 0 0 6px rgba(255,255,255,.08);display:grid;place-items:center;animation:spinVinyl 14s linear infinite}
-    .vinyl-center{position:relative;width:62%;height:62%;border-radius:50%;overflow:hidden;border:4px solid rgba(255,255,255,.85);box-shadow:0 0 24px rgba(154,116,255,.5);background:#17102c}
-    .vinyl-center img{width:100%;height:100%;object-fit:cover;object-position:center 25%;display:block}
+    .hero-visual{position:relative;display:grid;place-items:center;min-height:240px}
+    .vinyl{position:relative;width:220px !important;height:220px !important;border-radius:50%;background:repeating-radial-gradient(circle at center,#111 0px,#111 3px,#1c1c24 4px,#111 6px);box-shadow:0 20px 50px rgba(0,0,0,.55),inset 0 0 0 6px rgba(255,255,255,.08);display:grid;place-items:center;animation:spinVinyl 14s linear infinite}
+    .vinyl-center{position:relative;width:66% !important;height:66% !important;border-radius:50%;overflow:hidden;border:3px solid rgba(94,194,183,.9);box-shadow:0 0 24px rgba(154,116,255,.5);background:#140d29;padding:0}
+    .vinyl-center img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
     .vinyl-chip{position:absolute;padding:6px 13px;border-radius:999px;background:rgba(15,10,29,.85);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:.78rem;font-weight:700;backdrop-filter:blur(8px);white-space:nowrap}
     .chip-top{top:8px;left:4px}.chip-bottom-left{bottom:14px;left:0}.chip-bottom-right{bottom:26px;right:0}
 
@@ -113,7 +113,6 @@
     .pix-copy-btn:hover{background:var(--cyan);color:var(--cyan-text)}
     @keyframes spinVinyl{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 
-    /* Correção Mobile: mantém o layout e empurra o bloco de apoio para o rodapé */
     @media (max-width:960px){
       .app-shell{display:flex !important;flex-direction:column !important;width:100% !important;min-height:100vh !important}
       .main{order:1 !important;width:100% !important;min-width:0 !important;max-width:100% !important;margin-left:0 !important;padding:16px 12px 24px !important;box-sizing:border-box !important;overflow-x:hidden !important}
@@ -206,7 +205,7 @@
       </div>
     </aside>
 
-    <main id="app-root" class="main"></main>
+    <main id="app-root" class="main main-area"></main>
   </div>
 
   <script>
