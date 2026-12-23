@@ -653,7 +653,7 @@
         badge: 'Ativo',
         badgeBg: 'rgba(94,194,183,0.18)',
         badgeColor: '#6ee7b7',
-        desc: 'Otimização de frequências em 3 degraus (Isolar, Boost/Cut e Pico Peaking) e Teste de Percepção de Frequências Sonoras em 3 passos com comparação A/B.'
+        desc: 'Aprendizagem inicial de frequências em 3 degraus (Isolar, Boost/Cut e Pico Peaking) e Teste de Percepção de Frequências Sonoras em 3 passos com comparação A/B.'
       },
       {
         title: 'Equalização & Alvos',
@@ -711,13 +711,13 @@
           <p class="nav-group-label" style="color:#5ec2b7;font-size:.92rem;letter-spacing:.1em">Ouvido Surdos do Ruba · v2.8</p>
           <h1 style="margin:8px 0 12px;font-size:2.55rem;line-height:1.1">Treine o ouvido para enxergar frequências.</h1>
           <p style="margin:0 0 14px;font-size:1.3rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
-          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Explore as regiões do som em <strong>Otimização de frequências</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
+          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Explore as regiões do som em <strong>Aprendizagem inicial de frequências</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
         </div>
         <div class="ruba-hero-stage">
           <div class="ruba-vinyl-frame">
             <div class="vinyl">
               <div class="vinyl-center">
-                <img src="./ruba-orelhudo.jpg" alt="Mestre Ruba" />
+                <img src="./ruba-orelhudo.jpg" alt="Mestre Ruva" />
               </div>
             </div>
           </div>
@@ -747,7 +747,7 @@
         </p>
         ${renderFrequencyGuideCards()}
         <div class="hero-actions" style="margin-top:20px;justify-content:flex-start">
-          <a class="btn btn-primary" href="#/percepcao" id="openOptHomeBtn">Abrir Otimização de frequências →</a>
+          <a class="btn btn-primary" href="#/percepcao" id="openLearnHomeBtn">Abrir Aprendizagem inicial de frequências →</a>
           <a class="btn btn-secondary" href="#/percepcao?mode=teste" id="openTestHomeBtn">Abrir Teste</a>
         </div>
       </section>
@@ -776,7 +776,7 @@
       </div>
     `;
 
-    root.querySelector('#openOptHomeBtn')?.addEventListener('click', () => {
+    root.querySelector('#openLearnHomeBtn')?.addEventListener('click', () => {
       state.mode = 'aprender';
     });
     root.querySelector('#openTestHomeBtn')?.addEventListener('click', (e) => {
@@ -795,7 +795,7 @@
     const isPolarity = state.trainMode === 'polarity';
     const isRegion = state.trainMode === 'region';
 
-    const optView = `
+    const learnView = `
       <div class="card">
         <h3>Fonte de áudio &amp; Player</h3>
         ${renderSourceRow()}
@@ -1126,7 +1126,7 @@
       ${renderHud({ showModeToggle: true })}
       <div class="mode-tabs">
         <button type="button" class="mode-tab ${state.mode === 'aprender' ? 'is-active' : ''}" data-mode="aprender">
-          1. Otimização de frequências
+          1. Aprendizagem inicial de frequências
           <small>3 degraus: Isolar, Boost/Cut e Pico Peaking</small>
         </button>
         <button type="button" class="mode-tab ${state.mode === 'teste' ? 'is-active' : ''}" data-mode="teste">
@@ -1134,7 +1134,7 @@
           <small>Escada: 1. Pico ↑/↓ → 2. Pico+Região → 3. Completo</small>
         </button>
       </div>
-      ${state.mode === 'aprender' ? optView : testView}
+      ${state.mode === 'aprender' ? learnView : testView}
     `;
 
     root.querySelector('#goToTestBtn')?.addEventListener('click', () => {
