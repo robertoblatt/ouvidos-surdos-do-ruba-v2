@@ -230,7 +230,7 @@
     const angle = -55 + (clamped / 10) * 107;
     const isLocked = activeBucket.streak >= 3;
 
-    let subText = `Sessão: ${TRAIN_MODE_LABELS[activeMode] || '1. Pico (↑ / ↓)'}`;
+    let subText = `Modo: ${TRAIN_MODE_LABELS[activeMode] || '1. Pico (↑ / ↓)'}`;
     if (state.lastCorrect === true) {
       subText = isLocked ? 'Lock de precisão ativo' : 'Sinal alinhado';
     } else if (state.lastCorrect === false) {
@@ -259,7 +259,7 @@
             </div>
             <div class="vu-sub">${subText}</div>
             <div class="vu-sub" style="font-size:.74rem;opacity:.82;margin-top:2px">
-1. Pico ↑/↓: ${polBucket.streak}/${polBucket.best} · 2. Região+Pico: ${regBucket.streak}/${regBucket.best} · 3. Completo: ${fullBucket.streak}/${fullBucket.best}
+Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.streak}/${polBucket.best} · Região+Pico: ${regBucket.streak}/${regBucket.best}
             </div>
           </div>
         </div>
@@ -388,12 +388,16 @@
           <p class="nav-group-label" style="color:#5ec2b7">Ouvidos Surdos do Ruba v2.8</p>
           <h1 style="margin:6px 0 8px;font-size:2.15rem;line-height:1.15">Treine o ouvido para enxergar frequências.</h1>
           <p style="margin:0 0 14px;font-size:1.18rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
-          <p style="color:#e2daf7;line-height:1.6;font-size:1.02rem">Explore as regiões do som no <strong>Laboratório</strong> (em 3 degraus práticos) e depois avance pelos 3 testes: <strong>1. Pico ↑/↓</strong>, <strong>2. Região + Pico</strong> e <strong>3. Completo</strong>.</p>
+          <p style="color:#e2daf7;line-height:1.6;font-size:1.02rem">Explore as regiões do som no <strong>Laboratório</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#/percepcao">Abrir Percepção Auditiva →</a>
+            <a class="btn btn-secondary" href="#/equalizacao">Equalização &amp; Alvos</a>
+          </div>
         </div>
-        <div class="hero-visual">
-          <div class="vinyl">
-            <div class="vinyl-center" style="width:78%;height:78%;border-radius:999px;overflow:hidden;border:3px solid rgba(94,194,183,.85);background:#140d29;padding:4px">
-              <img src="./ruba-orelhudo.jpg" alt="Ruba" style="width:100%;height:100%;object-fit:contain;object-position:center;border-radius:999px;display:block" />
+        <div class="hero-visual" style="min-height:240px">
+          <div class="vinyl" style="width:205px;height:205px">
+            <div class="vinyl-center" style="width:60%;height:60%;border-radius:999px;overflow:hidden;border:3px solid rgba(94,194,183,.92);box-shadow:0 0 22px rgba(94,194,183,.45);background:#140d29">
+              <img src="./ruba-orelhudo.jpg" alt="Ruba" style="width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block" />
             </div>
           </div>
           <span class="vinyl-chip chip-top">10 Bandas ISO</span>
@@ -440,10 +444,6 @@
           <div class="stat-sub">Recorde: ${activeBucket.best}</div>
         </div>
       </div>
-
-      <div style="display:flex;justify-content:flex-end;margin-top:20px">
-        <a class="btn btn-primary" href="#/percepcao" style="padding:14px 26px;font-size:1rem">Abrir Percepção Auditiva →</a>
-      </div>
     `;
   }
 
@@ -476,40 +476,24 @@
           <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Passa-médios (Band Pass)</button>
           <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Passa-agudos (High Pass)</button>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px">
-          <div style="padding:14px 16px;border-radius:12px;background:rgba(15,10,29,.65);border:1px solid rgba(176,148,255,.18);font-size:.92rem;color:#dfd6f5;line-height:1.5">
-            <strong style="color:#5ec2b7">Passa-graves (Low Pass):</strong> deixa passar só os graves. É como ouvir uma <em>festa do lado de fora com a porta fechada</em> — só o bum-bum atravessa.
-          </div>
-          <div style="padding:14px 16px;border-radius:12px;background:rgba(15,10,29,.65);border:1px solid rgba(176,148,255,.18);font-size:.92rem;color:#dfd6f5;line-height:1.5">
-            <strong style="color:#5ec2b7">Passa-médios (Band Pass):</strong> deixa passar só o meio. É como ouvir música pelo <em>telefone antigo ou megafone</em> — sobra o "miolo" da voz.
-          </div>
-          <div style="padding:14px 16px;border-radius:12px;background:rgba(15,10,29,.65);border:1px solid rgba(176,148,255,.18);font-size:.92rem;color:#dfd6f5;line-height:1.5">
-            <strong style="color:#5ec2b7">Passa-agudos (High Pass):</strong> deixa passar só os agudos. É como ouvir um <em>fone fraquinho de longe</em> — some o corpo e sobra o brilho dos pratos.
-          </div>
-        </div>
       </div>
 
       <div class="card">
         <h3>Degrau 2 — Subir ou descer a região inteira (Boost &amp; Cut)</h3>
-        <p style="color:#d2c8ec;margin:0 0 12px">Agora a <strong>música inteira continua tocando</strong> (nada é abafado!). Pense no palco de uma banda: <strong>Boost (Reforço)</strong> é pedir para aquela faixa dar <em>um passo à frente e aumentar o volume</em>; <strong>Cut (Corte)</strong> é dar <em>um passo para trás e abrir espaço</em>.</p>
         <div class="lab-bands">
           <button type="button" class="pill-btn ${state.labRegion === 'low' ? 'is-active' : ''}" data-lab-region="low">Grave (até 250 Hz)</button>
           <button type="button" class="pill-btn ${state.labRegion === 'mid' ? 'is-active' : ''}" data-lab-region="mid">Médio (250 Hz – 3 kHz)</button>
           <button type="button" class="pill-btn ${state.labRegion === 'high' ? 'is-active' : ''}" data-lab-region="high">Agudo (acima de 3 kHz)</button>
         </div>
         <div class="lab-bands" style="margin-top:12px">
-          <button type="button" class="pill-btn ${state.labRegionGain === 6 ? 'is-active' : ''}" data-lab-gain="6">Reforço / Boost (+6 dB · pra cima)</button>
+          <button type="button" class="pill-btn ${state.labRegionGain === 6 ? 'is-active' : ''}" data-lab-gain="6">Reforço / Boost (+6 dB)</button>
           <button type="button" class="pill-btn ${state.labRegionGain === 0 ? 'is-active' : ''}" data-lab-gain="0">Normal (0 dB)</button>
-          <button type="button" class="pill-btn ${state.labRegionGain === -6 ? 'is-active' : ''}" data-lab-gain="-6">Corte / Cut (-6 dB · pra baixo)</button>
-        </div>
-        <div class="info-callout" style="margin-top:16px;margin-bottom:0">
-          <strong>Por que o grave pode parecer mais baixo?</strong> Pela <em>curva de Fletcher-Munson</em>, o ouvido humano é menos sensível aos graves em volumes baixos ou médios (e alto-falantes de celular cortam frequências abaixo de 150–200 Hz). Use fones se possível!
+          <button type="button" class="pill-btn ${state.labRegionGain === -6 ? 'is-active' : ''}" data-lab-gain="-6">Corte / Cut (-6 dB)</button>
         </div>
       </div>
 
       <div class="card card-hero">
         <h3>Degrau 3 — Prévia do pico pontual (Peaking)</h3>
-        <p style="margin:0 0 14px">No teste ao lado, não mexemos na faixa inteira — usamos um filtro <strong>Peaking (pico)</strong> em <strong>apenas uma</strong> das 10 bandas ISO, para cima (<em>Boost</em>) ou para baixo (<em>Cut</em>). Experimente antes de encarar o teste:</p>
         <div class="bands-grid">
           ${ISO_BANDS.map((b) => {
             const mastery = getBandMastery(state.source, b.freq);
@@ -522,9 +506,9 @@
           }).join('')}
         </div>
         <div class="lab-bands" style="margin-top:14px">
-          <button type="button" class="pill-btn ${state.previewGain === 6 ? 'is-active' : ''}" data-preview-gain="6">Pico para cima (+6 dB · Boost)</button>
+          <button type="button" class="pill-btn ${state.previewGain === 6 ? 'is-active' : ''}" data-preview-gain="6">Pico para cima (+6 dB)</button>
           <button type="button" class="pill-btn ${state.previewGain === 0 ? 'is-active' : ''}" data-preview-gain="0">Desligado (0 dB)</button>
-          <button type="button" class="pill-btn ${state.previewGain === -6 ? 'is-active' : ''}" data-preview-gain="-6">Pico para baixo (-6 dB · Cut)</button>
+          <button type="button" class="pill-btn ${state.previewGain === -6 ? 'is-active' : ''}" data-preview-gain="-6">Pico para baixo (-6 dB)</button>
         </div>
         <canvas class="eq-canvas" id="labPreviewCanvas"></canvas>
       </div>
@@ -582,23 +566,15 @@
     const testAnswerBlock = isPolarity ? `
       <div class="card">
         <h3>1. Pico: subida ou descida? ${SVG_PEAK_ARROWS}</h3>
-        <div class="step-block" style="margin-top:0;padding-top:0;border-top:none">
-          <h4>Em ${formatFreq(state.target.freq)}, o pico foi de subida ou de descida?</h4>
-          <div class="step-grid">
-            <button type="button" class="dir-option ${getDirCls('boost')}" data-guess-dir="boost">
-              <strong>Subida (Reforço · Boost)${markTag('boost', state.target.dir, state.guessDir)}</strong>
-              <small>+${state.levelDb} dB · pico para cima</small>
-            </button>
-            <button type="button" class="dir-option ${getDirCls('cut')}" data-guess-dir="cut">
-              <strong>Descida (Corte · Cut)${markTag('cut', state.target.dir, state.guessDir)}</strong>
-              <small>-${state.levelDb} dB · pico para baixo</small>
-            </button>
-          </div>
-          ${state.answered ? (
-            dirOk
-              ? `<p class="step-msg is-ok">✓ Acertou! Em ${formatFreq(state.target.freq)} foi ${DIR_LABELS[state.target.dir]}.</p>`
-              : `<p class="step-msg is-err">× Não foi ${DIR_LABELS[state.guessDir]} — era ${DIR_LABELS[state.target.dir]}.</p>`
-          ) : ''}
+        <div class="step-grid">
+          <button type="button" class="dir-option ${getDirCls('boost')}" data-guess-dir="boost">
+            <strong>Subida (Boost)${markTag('boost', state.target.dir, state.guessDir)}</strong>
+            <small>+${state.levelDb} dB</small>
+          </button>
+          <button type="button" class="dir-option ${getDirCls('cut')}" data-guess-dir="cut">
+            <strong>Descida (Cut)${markTag('cut', state.target.dir, state.guessDir)}</strong>
+            <small>-${state.levelDb} dB</small>
+          </button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px">
           <button type="button" class="btn btn-secondary" id="checkAnswerBtn">Verificar resposta</button>
@@ -608,44 +584,27 @@
       </div>
     ` : isRegion ? `
       <div class="card">
-        <h3>2. Região + Pico (2 passos)</h3>
+        <h3>2. Região + Pico</h3>
         ${SVG_REGION_SPECTRUM}
-        <div class="step-block" style="margin-top:12px;padding-top:0;border-top:none">
-          <h4>Passo 1 — Em qual das 3 grandes regiões está o pico?</h4>
+        <div class="step-block">
+          <h4>Passo 1 — Região</h4>
           <div class="step-grid">
             ${['low', 'mid', 'high'].map((r) => `
               <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}">
                 <strong>${REGION_LABELS[r]}${markTag(r, state.target.region, state.guessRegion)}</strong>
-                <small>${r === 'low' ? 'Esquerda (31–125 Hz)' : r === 'mid' ? 'Meio (250 Hz–2 kHz)' : 'Direita (4–16 kHz)'}</small>
               </button>
             `).join('')}
           </div>
-          ${state.answered ? (
-            regionOk
-              ? `<p class="step-msg is-ok">✓ Acertou! A região era ${REGION_LABELS[state.target.region]}.</p>`
-              : `<p class="step-msg is-err">× Você marcou ${REGION_LABELS[state.guessRegion]}, mas era ${REGION_LABELS[state.target.region]}.</p>`
-          ) : ''}
+          ${state.answered ? (regionOk ? `<p class="step-msg is-ok">✓ ${REGION_LABELS[state.target.region]}</p>` : `<p class="step-msg is-err">× Era ${REGION_LABELS[state.target.region]}</p>`) : ''}
         </div>
-
         <div class="step-block">
-          <h4>Passo 2 — O pico foi de subida ou de descida?</h4>
+          <h4>Passo 2 — Direção</h4>
           <div class="step-grid">
-            <button type="button" class="dir-option ${getDirCls('boost')}" data-guess-dir="boost">
-              <strong>Subida (Reforço · Boost)${markTag('boost', state.target.dir, state.guessDir)}</strong>
-              <small>+${state.levelDb} dB · pico para cima</small>
-            </button>
-            <button type="button" class="dir-option ${getDirCls('cut')}" data-guess-dir="cut">
-              <strong>Descida (Corte · Cut)${markTag('cut', state.target.dir, state.guessDir)}</strong>
-              <small>-${state.levelDb} dB · pico para baixo</small>
-            </button>
+            <button type="button" class="dir-option ${getDirCls('boost')}" data-guess-dir="boost"><strong>Subida (Boost)</strong></button>
+            <button type="button" class="dir-option ${getDirCls('cut')}" data-guess-dir="cut"><strong>Descida (Cut)</strong></button>
           </div>
-          ${state.answered ? (
-            dirOk
-              ? `<p class="step-msg is-ok">✓ Acertou! Foi ${DIR_LABELS[state.target.dir]}.</p>`
-              : `<p class="step-msg is-err">× Não foi ${DIR_LABELS[state.guessDir]} — era ${DIR_LABELS[state.target.dir]}.</p>`
-          ) : ''}
+          ${state.answered ? (dirOk ? `<p class="step-msg is-ok">✓ ${DIR_LABELS[state.target.dir]}</p>` : `<p class="step-msg is-err">× Era ${DIR_LABELS[state.target.dir]}</p>`) : ''}
         </div>
-
         <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px">
           <button type="button" class="btn btn-secondary" id="checkAnswerBtn">Verificar resposta</button>
           <button type="button" class="btn btn-ghost" id="newRoundBtn">Nova rodada</button>
@@ -655,68 +614,39 @@
     ` : `
       <div class="card">
         <h3>3. Teste completo (Região + Pico + 10 bandas ISO)</h3>
-
-        <div class="step-block" style="margin-top:0;padding-top:0;border-top:none">
-          <h4>Passo 1 — Em qual região geral você sentiu a mudança?</h4>
+        <div class="step-block">
+          <h4>Passo 1 — Região</h4>
           <div class="step-grid">
             ${['low', 'mid', 'high'].map((r) => `
               <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}">
                 <strong>${REGION_LABELS[r]}${markTag(r, state.target.region, state.guessRegion)}</strong>
-                <small>${r === 'low' ? 'Esquerda (31–125 Hz)' : r === 'mid' ? 'Meio (250 Hz–2 kHz)' : 'Direita (4–16 kHz)'}</small>
               </button>
             `).join('')}
           </div>
-          ${state.answered ? (
-            regionOk
-              ? `<p class="step-msg is-ok">✓ Acertou! A mudança estava em ${REGION_LABELS[state.target.region]}.</p>`
-              : `<p class="step-msg is-err">× Quase — você marcou ${REGION_LABELS[state.guessRegion]}, mas era ${REGION_LABELS[state.target.region]}.</p>`
-          ) : ''}
         </div>
-
         <div class="step-block">
-          <h4>Passo 2 — O pico foi para cima ou para baixo?</h4>
+          <h4>Passo 2 — Direção</h4>
           <div class="step-grid">
-            <button type="button" class="dir-option ${getDirCls('boost')}" data-guess-dir="boost">
-              <strong>Reforço (aumentou · Boost)${markTag('boost', state.target.dir, state.guessDir)}</strong>
-              <small>+${state.levelDb} dB · pico para cima</small>
-            </button>
-            <button type="button" class="dir-option ${getDirCls('cut')}" data-guess-dir="cut">
-              <strong>Corte (diminuiu · Cut)${markTag('cut', state.target.dir, state.guessDir)}</strong>
-              <small>-${state.levelDb} dB · pico para baixo</small>
-            </button>
+            <button type="button" class="dir-option ${getDirCls('boost')}" data-guess-dir="boost"><strong>Boost</strong></button>
+            <button type="button" class="dir-option ${getDirCls('cut')}" data-guess-dir="cut"><strong>Cut</strong></button>
           </div>
-          ${state.answered ? (
-            dirOk
-              ? `<p class="step-msg is-ok">✓ Acertou! Foi ${DIR_LABELS[state.target.dir]}.</p>`
-              : `<p class="step-msg is-err">× Não foi ${DIR_LABELS[state.guessDir]} — era ${DIR_LABELS[state.target.dir]}.</p>`
-          ) : ''}
         </div>
-
         <div class="step-block">
-          <h4>Passo 3 — (Opcional) Qual das 10 bandas ISO exatas?</h4>
+          <h4>Passo 3 — Banda ISO</h4>
           <div class="bands-grid">
-            ${ISO_BANDS.map((b) => {
-              const mastery = getBandMastery(state.source, b.freq);
-              return `
-                <button type="button" class="band-option ${getFreqCls(b.freq)}" data-guess-freq="${b.freq}">
-                  <strong>${b.label}${markTag(b.freq, state.target.freq, state.guessFreq)}<span class="freq-mastery-dot ${mastery.cls}" title="Domínio: ${Math.round(mastery.ratio * 100)}%"></span></strong>
-                  <small>${b.name}</small>
-                </button>
-              `;
-            }).join('')}
+            ${ISO_BANDS.map((b) => `
+              <button type="button" class="band-option ${getFreqCls(b.freq)}" data-guess-freq="${b.freq}">
+                <strong>${b.label}${markTag(b.freq, state.target.freq, state.guessFreq)}</strong>
+                <small>${b.name}</small>
+              </button>
+            `).join('')}
           </div>
-          ${state.answered && state.guessFreq ? (
-            freqOk
-              ? `<p class="step-msg is-ok">✓ Acerto cheio! Banda exata: ${targetBand.label}.</p>`
-              : `<p class="step-msg is-err">× Você marcou ${guessBand?.label || ''}, mas a banda exata era ${targetBand.label}.</p>`
-          ) : (state.answered ? `<p class="step-msg is-ok">A banda exata era ${targetBand.label}.</p>` : '')}
+          ${state.answered ? `<p class="step-msg is-ok">Alvo: ${targetBand.label} (${DIR_LABELS[state.target.dir]}) · Seu palpite: ${guessBand?.label || '—'}</p>` : ''}
         </div>
-
         <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px">
           <button type="button" class="btn btn-secondary" id="checkAnswerBtn">Verificar resposta</button>
           <button type="button" class="btn btn-ghost" id="newRoundBtn">Nova rodada</button>
         </div>
-
         ${resultCanvasBlock}
       </div>
     `;
@@ -731,11 +661,9 @@
           <button type="button" class="pill-btn ${state.levelDb === 1.5 ? 'is-active' : ''}" data-level="1.5">Avançado (±1,5 dB)</button>
         </div>
       </div>
-
       ${polarityBanner}
-
       <div class="card card-hero" style="margin-top:0">
-        <h3>Compare (A = Original · B = Colorido) — subiu ou desceu?</h3>
+        <h3>Compare (A = Original · B = Colorido)</h3>
         <div class="compare-controls">
           <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
           <div class="vol-wrap">
@@ -750,28 +678,12 @@
             <small>Sem alteração de equalização</small>
           </button>
           <button type="button" class="ab-card ${state.compare === 'B' ? 'is-active' : ''}" data-ab="B">
-            <strong>B · Colorido (com pico Peaking)</strong>
-            <small>
-              A faixa ganhou presença/brilho
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="#5ec2b7" stroke="#5ec2b7" stroke-width="1.6" style="vertical-align:-2px;margin:0 2px;filter:drop-shadow(0 0 5px rgba(94,194,183,.75))" aria-hidden="true">
-                <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/>
-              </svg>
-              ou recuou/escureceu
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="#c9b8ff" stroke="#c9b8ff" stroke-width="1.6" style="vertical-align:-2px;margin:0 2px;filter:drop-shadow(0 0 5px rgba(154,116,255,.65))" aria-hidden="true">
-                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
-              </svg>?
-              Subiu ou desceu?
-            </small>
+            <strong>B · Colorido</strong>
+            <small>Com pico Peaking</small>
           </button>
         </div>
       </div>
-
       ${testAnswerBlock}
-
-      <div class="info-callout">
-        <strong>Como ouvir este teste:</strong> o filtro usado aqui é sempre <strong>Peaking (pico/sino)</strong> — ele cria um <strong>pico pontual</strong> em apenas uma frequência específica do espectro, podendo ser <strong>para cima</strong> (<em>Reforço / Boost</em>) ou <strong>para baixo</strong> (<em>Corte / Cut</em>).<br><br>
-        <strong>Mapa visual:</strong> esquerda = graves · meio = médios · direita = agudos.
-      </div>
     `;
 
     root.innerHTML = `
@@ -780,13 +692,13 @@
         <h1 style="margin:4px 0 6px;font-size:1.85rem">Percepção auditiva</h1>
       </header>
       ${renderHud({ showModeToggle: true })}
-      <div class="mode-tabs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
+      <div class="mode-tabs">
         <button type="button" class="mode-tab ${state.mode === 'aprender' ? 'is-active' : ''}" data-mode="aprender">
-1. Aprender (Laboratório)
+          1. Aprender (Laboratório)
           <small>3 degraus: Isolar, Boost/Cut e Pico Peaking</small>
         </button>
-        <button type="button" class="mode-tab ${state.mode === 'teste' ? 'is-active' : ''}" data-mode="teste" style="grid-column:span 2">
-2. Teste de Percepção de Frequências Sonoras
+        <button type="button" class="mode-tab ${state.mode === 'teste' ? 'is-active' : ''}" data-mode="teste">
+          2. Teste de Percepção de Frequências Sonoras
           <small>Escada: 1. Pico ↑/↓ → 2. Região+Pico → 3. Completo</small>
         </button>
       </div>
@@ -814,13 +726,6 @@
           const gainDb = state.target.dir === 'boost' ? state.levelDb : -state.levelDb;
           audio.setTestEQ(state.target.freq, gainDb);
           audio.applyCompareMode(state.compare);
-        } else {
-          audio.applyLabBand(state.labBand);
-          audio.applyRegionEQ(state.labRegion, state.labRegionGain);
-          if (state.previewGain !== 0) {
-            audio.setTestEQ(state.previewFreq, state.previewGain);
-            audio.applyCompareMode('B');
-          }
         }
         renderPercepcao(root);
         scrollTopNow();
@@ -846,7 +751,7 @@
           await audio.loadUrl(found.url);
           pickNewRound();
         } catch {
-          alert('Não foi possível carregar ' + found.label + ' (' + found.url + ').');
+          alert('Não foi possível carregar ' + found.label);
         }
         state.loadingSource = false;
         renderPercepcao(root);
@@ -865,33 +770,23 @@
       });
     });
 
-    const playBtn = root.querySelector('#playToggleBtn');
-    if (playBtn) {
-      playBtn.addEventListener('click', () => {
-        if (audio.isPlaying) audio.stop();
-        else audio.start();
-        renderPercepcao(root);
-      });
-    }
+    root.querySelector('#playToggleBtn')?.addEventListener('click', () => {
+      if (audio.isPlaying) audio.stop();
+      else audio.start();
+      renderPercepcao(root);
+    });
 
-    const volSlider = root.querySelector('#volSlider');
-    const volLabel = root.querySelector('#volLabel');
-    if (volSlider) {
-      volSlider.addEventListener('input', (e) => {
-        state.volume = Number(e.target.value);
-        localStorage.setItem('ruba_vol', String(state.volume));
-        audio.setVolume(state.volume);
-        if (volLabel) volLabel.textContent = `${state.volume}%`;
-      });
-    }
+    root.querySelector('#volSlider')?.addEventListener('input', (e) => {
+      state.volume = Number(e.target.value);
+      localStorage.setItem('ruba_vol', String(state.volume));
+      audio.setVolume(state.volume);
+      const lbl = root.querySelector('#volLabel');
+      if (lbl) lbl.textContent = `${state.volume}%`;
+    });
 
     root.querySelectorAll('[data-lab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.labBand = btn.dataset.lab;
-        state.labRegionGain = 0;
-        state.previewGain = 0;
-        audio.applyRegionEQ('none', 0);
-        audio.applyCompareMode('A');
         audio.applyLabBand(state.labBand);
         renderPercepcao(root);
       });
@@ -900,10 +795,6 @@
     root.querySelectorAll('[data-lab-region]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.labRegion = btn.dataset.labRegion;
-        state.labBand = 'full';
-        state.previewGain = 0;
-        audio.applyLabBand('full');
-        audio.applyCompareMode('A');
         audio.applyRegionEQ(state.labRegion, state.labRegionGain);
         renderPercepcao(root);
       });
@@ -912,10 +803,6 @@
     root.querySelectorAll('[data-lab-gain]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.labRegionGain = Number(btn.dataset.labGain);
-        state.labBand = 'full';
-        state.previewGain = 0;
-        audio.applyLabBand('full');
-        audio.applyCompareMode('A');
         audio.applyRegionEQ(state.labRegion, state.labRegionGain);
         renderPercepcao(root);
       });
@@ -925,10 +812,6 @@
       btn.addEventListener('click', () => {
         state.previewFreq = Number(btn.dataset.previewFreq);
         if (state.previewGain === 0) state.previewGain = 6;
-        state.labBand = 'full';
-        state.labRegionGain = 0;
-        audio.applyLabBand('full');
-        audio.applyRegionEQ('none', 0);
         audio.setTestEQ(state.previewFreq, state.previewGain);
         audio.applyCompareMode('B');
         renderPercepcao(root);
@@ -938,13 +821,8 @@
     root.querySelectorAll('[data-preview-gain]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.previewGain = Number(btn.dataset.previewGain);
-        state.labBand = 'full';
-        state.labRegionGain = 0;
-        audio.applyLabBand('full');
-        audio.applyRegionEQ('none', 0);
-        if (state.previewGain === 0) {
-          audio.applyCompareMode('A');
-        } else {
+        if (state.previewGain === 0) audio.applyCompareMode('A');
+        else {
           audio.setTestEQ(state.previewFreq, state.previewGain);
           audio.applyCompareMode('B');
         }
@@ -964,8 +842,6 @@
     root.querySelectorAll('[data-ab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.compare = btn.dataset.ab;
-        audio.applyLabBand('full');
-        audio.applyRegionEQ('none', 0);
         audio.applyCompareMode(state.compare);
         renderPercepcao(root);
       });
@@ -993,67 +869,38 @@
       });
     });
 
-    const checkBtn = root.querySelector('#checkAnswerBtn');
-    if (checkBtn) {
-      checkBtn.addEventListener('click', () => {
-        if (state.trainMode === 'polarity') {
-          if (!state.guessDir) {
-            alert('Escolha Subida (Boost) ou Descida (Cut).');
-            return;
-          }
-          const isCorrect = state.guessDir === state.target.dir;
-          state.answered = true;
-          state.rounds += 1;
-          if (isCorrect) state.score += 1;
-          recordBandResult(state.source, state.target.freq, isCorrect);
-          renderPercepcao(root);
-          return;
-        }
-
-        if (state.trainMode === 'region') {
-          if (!state.guessRegion || !state.guessDir) {
-            alert('Escolha a região geral e se o pico foi subida ou descida.');
-            return;
-          }
-          const isCorrect = state.guessRegion === state.target.region && state.guessDir === state.target.dir;
-          state.answered = true;
-          state.rounds += 1;
-          if (state.guessRegion === state.target.region) state.score += 1;
-          if (state.guessDir === state.target.dir) state.score += 1;
-          recordBandResult(state.source, state.target.freq, isCorrect);
-          renderPercepcao(root);
-          return;
-        }
-
-        if (!state.guessRegion || !state.guessDir) {
-          alert('Escolha pelo menos o Passo 1 (região geral) e o Passo 2 (para cima ou para baixo).');
-          return;
-        }
-        const rOk = state.guessRegion === state.target.region;
-        const dOk = state.guessDir === state.target.dir;
-        const fOk = state.guessFreq === state.target.freq;
+    root.querySelector('#checkAnswerBtn')?.addEventListener('click', () => {
+      if (state.trainMode === 'polarity') {
+        if (!state.guessDir) return alert('Escolha Subida ou Descida.');
+        const ok = state.guessDir === state.target.dir;
         state.answered = true;
-        state.rounds += 1;
-        if (rOk) state.score += 1;
-        if (dOk) state.score += 1;
-        if (state.guessFreq && fOk) state.score += 2;
-        recordBandResult(state.source, state.target.freq, rOk && dOk);
+        recordBandResult(state.source, state.target.freq, ok);
         renderPercepcao(root);
-      });
-    }
+        return;
+      }
+      if (state.trainMode === 'region') {
+        if (!state.guessRegion || !state.guessDir) return alert('Escolha região e direção.');
+        const ok = state.guessRegion === state.target.region && state.guessDir === state.target.dir;
+        state.answered = true;
+        recordBandResult(state.source, state.target.freq, ok);
+        renderPercepcao(root);
+        return;
+      }
+      if (!state.guessRegion || !state.guessDir) return alert('Escolha região e direção.');
+      const ok = state.guessRegion === state.target.region && state.guessDir === state.target.dir;
+      state.answered = true;
+      recordBandResult(state.source, state.target.freq, ok);
+      renderPercepcao(root);
+    });
 
-    const newBtn = root.querySelector('#newRoundBtn');
-    if (newBtn) {
-      newBtn.addEventListener('click', () => {
-        pickNewRound();
-        renderPercepcao(root);
-      });
-    }
+    root.querySelector('#newRoundBtn')?.addEventListener('click', () => {
+      pickNewRound();
+      renderPercepcao(root);
+    });
 
     if (state.mode === 'aprender') {
       drawEqGraph(root.querySelector('#labPreviewCanvas'), state.previewFreq, state.previewGain);
     }
-
     if (state.answered && state.mode === 'teste') {
       const gainDb = state.target.dir === 'boost' ? state.levelDb : -state.levelDb;
       drawEqGraph(root.querySelector('#resultEqCanvas'), state.target.freq, gainDb);
@@ -1065,8 +912,7 @@
       ${renderHud({ showModeToggle: false })}
       <div class="card">
         <h3>Equalização &amp; Alvos — Curva de Fletcher-Munson</h3>
-        <p style="color:#d2c8ec;line-height:1.65">As <strong>curvas isofônicas</strong> (Fletcher-Munson / ISO 226) mostram que o nosso ouvido não escuta todas as frequências com a mesma sensibilidade. Em <strong>volumes baixos</strong>, precisamos de muito mais energia nos <strong>graves</strong> (e um pouco nos agudos) para que eles pareçam ter o mesmo volume dos médios (1 kHz – 4 kHz).</p>
-        <p style="color:#d2c8ec;line-height:1.65"><strong>Peaking (pico) vs. Shelf (prateleira):</strong> o <em>Peaking</em> cria um pico para cima ou para baixo em apenas uma frequência específica; já o <em>Low Shelf</em> e o <em>High Shelf</em> levantam ou abaixam toda uma ponta (todos os graves abaixo ou todos os agudos acima de um ponto).</p>
+        <p style="color:#d2c8ec;line-height:1.65">As curvas isofônicas mostram que o ouvido exige mais energia em graves e agudos em volumes baixos. <strong>Peaking</strong> atua em um pico pontual; <strong>Shelf</strong> levanta ou corta uma ponta inteira.</p>
       </div>
     `;
   }
@@ -1074,7 +920,7 @@
   function renderPlaceholder(root, title) {
     root.innerHTML = `
       ${renderHud({ showModeToggle: false })}
-      <div class="card"><h3>${title}</h3><p style="color:#c1b5e0">Módulo em construção para as próximas versões do Ouvidos Surdos do Ruba.</p></div>
+      <div class="card"><h3>${title}</h3><p style="color:#c1b5e0">Módulo em construção.</p></div>
     `;
   }
 
