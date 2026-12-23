@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ouvidos Surdos do Ruba v2.8</title>
-  <link rel="stylesheet" href="./style.css?v=10" />
+  <link rel="stylesheet" href="./style.css?v=11" />
   <style>
     :root{
       --cyan:#5ec2b7;
@@ -65,20 +65,7 @@
       transform:scale(1.06);
       display:block;
     }
-    .vinyl-center::after{
-      content:"";
-      position:absolute;
-      left:50%;
-      top:50%;
-      width:12px;
-      height:12px;
-      transform:translate(-50%,-50%);
-      border-radius:50%;
-      background:#0b0714;
-      border:2px solid rgba(255,255,255,.65);
-      box-shadow:0 0 0 2px rgba(11,7,20,.85);
-      pointer-events:none;
-    }
+    /* Sem furo central sobre o rosto */
     .vinyl-chip{position:absolute;padding:6px 12px;border-radius:999px;background:rgba(14,9,27,.92);border:1px solid rgba(94,194,183,.42);color:#f5f2ff;font-size:.76rem;font-weight:700;backdrop-filter:blur(8px);white-space:nowrap;box-shadow:0 8px 18px rgba(0,0,0,.35)}
     .chip-top{top:0;right:2px}.chip-bottom-left{bottom:4px;left:-6px}.chip-bottom-right{bottom:10px;right:-6px}
 
@@ -159,6 +146,10 @@
     .freq-mastery-dot.is-mid{background:#f59e0b}
     .freq-mastery-dot.is-high{background:var(--cyan)}
 
+    .sidebar-footer{margin-top:auto;padding-top:8px}
+    .theme-toggle{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(176,148,255,.28);background:rgba(23,16,44,.9);color:#f5f2ff;font-size:.9rem !important;font-weight:700;cursor:pointer}
+    .theme-toggle:hover{border-color:var(--cyan)}
+
     .sidebar-support{margin-top:auto;margin-bottom:12px;padding:14px;border-radius:14px;background:rgba(154,116,255,.08);border:1px solid rgba(176,148,255,.18);font-size:.78rem;line-height:1.45;color:#c1b5e0}
     .sidebar-support-title{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:.82rem;font-weight:700;color:#f3efff}
     .sidebar-support p{margin:0 0 8px}
@@ -167,6 +158,70 @@
     .pix-copy-btn{width:100%;padding:7px 10px;border-radius:8px;border:1px solid var(--cyan-border);background:var(--cyan-dim);color:var(--cyan);font-size:.76rem;font-weight:700;cursor:pointer}
     .pix-copy-btn:hover{background:var(--cyan);color:var(--cyan-text)}
     @keyframes spinVinyl{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+    /* Tema claro */
+    html[data-theme="light"] body{
+      background:
+        radial-gradient(circle at 18% 0%, rgba(28,140,128,.12), transparent 45%),
+        radial-gradient(circle at 85% 12%, rgba(92,66,184,.12), transparent 50%),
+        #f3f1fa !important;
+      color:#1b152b !important;
+    }
+    html[data-theme="light"] .sidebar{
+      background:#ffffff !important;
+      border-right-color:rgba(60,44,104,.16) !important;
+    }
+    html[data-theme="light"] .nav-item{color:#463b66 !important}
+    html[data-theme="light"] .nav-item.is-active{
+      background:rgba(28,140,128,.14) !important;
+      border-color:#1c8c80 !important;
+      color:#113632 !important;
+    }
+    html[data-theme="light"] .ruba-hud,
+    html[data-theme="light"] .vu-card,
+    html[data-theme="light"] .mode-toggle,
+    html[data-theme="light"] .card,
+    html[data-theme="light"] .stat-card,
+    html[data-theme="light"] .mode-tab,
+    html[data-theme="light"] .band-option,
+    html[data-theme="light"] .dir-option,
+    html[data-theme="light"] .sidebar-support,
+    html[data-theme="light"] .theme-toggle{
+      background:#ffffff !important;
+      border-color:rgba(60,44,104,.18) !important;
+      color:#1b152b !important;
+      box-shadow:0 8px 22px rgba(34,22,68,.08) !important;
+    }
+    html[data-theme="light"] .card h3,
+    html[data-theme="light"] .stat-value,
+    html[data-theme="light"] .step-block h4,
+    html[data-theme="light"] .vu-stats strong{color:#181229 !important}
+    html[data-theme="light"] .card p,
+    html[data-theme="light"] .stat-label,
+    html[data-theme="light"] .vu-sub,
+    html[data-theme="light"] .mode-tab small,
+    html[data-theme="light"] .sidebar-support{color:#4b4168 !important}
+    html[data-theme="light"] .pill-btn{
+      background:#ece8f7 !important;
+      border-color:rgba(60,44,104,.22) !important;
+      color:#1b152b !important;
+    }
+    html[data-theme="light"] .pill-btn.is-active,
+    html[data-theme="light"] .mode-tab.is-active{
+      background:#1c8c80 !important;
+      color:#ffffff !important;
+      border-color:#1c8c80 !important;
+    }
+    html[data-theme="light"] .info-callout,
+    html[data-theme="light"] .feedback-box{
+      background:#e7f4f2 !important;
+      border-color:rgba(28,140,128,.35) !important;
+      color:#143834 !important;
+    }
+    html[data-theme="light"] .pix-key{
+      background:#f3f1fa !important;
+      color:#14685f !important;
+    }
 
     @media (max-width:960px){
       .app-shell{display:flex !important;flex-direction:column !important;width:100% !important;min-height:100vh !important}
@@ -267,24 +322,43 @@
     (function () {
       const btn = document.getElementById('copyPixBtn');
       const key = document.getElementById('pixKeyText');
-      if (!btn || !key) return;
-      btn.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(key.textContent.trim());
-          btn.textContent = '✓ Chave copiada!';
-          setTimeout(() => { btn.textContent = 'Copiar chave Pix'; }, 2000);
-        } catch (e) {
-          const range = document.createRange();
-          range.selectNodeContents(key);
-          const sel = window.getSelection();
-          sel.removeAllRanges();
-          sel.addRange(range);
-          document.execCommand('copy');
-          sel.removeAllRanges();
-          btn.textContent = '✓ Chave copiada!';
-          setTimeout(() => { btn.textContent = 'Copiar chave Pix'; }, 2000);
+      if (btn && key) {
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(key.textContent.trim());
+            btn.textContent = '✓ Chave copiada!';
+            setTimeout(() => { btn.textContent = 'Copiar chave Pix'; }, 2000);
+          } catch (e) {
+            const range = document.createRange();
+            range.selectNodeContents(key);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+            document.execCommand('copy');
+            sel.removeAllRanges();
+            btn.textContent = '✓ Chave copiada!';
+            setTimeout(() => { btn.textContent = 'Copiar chave Pix'; }, 2000);
+          }
+        });
+      }
+
+      const themeBtn = document.getElementById('themeToggle');
+      const THEME_KEY = 'ruba_theme';
+      function applyTheme(theme) {
+        const isLight = theme === 'light';
+        document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+        if (themeBtn) {
+          themeBtn.textContent = isLight ? '🌙 Tema escuro' : '☀️ Tema claro';
         }
-      });
+      }
+      applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+          localStorage.setItem(THEME_KEY, next);
+          applyTheme(next);
+        });
+      }
     })();
   </script>
 
