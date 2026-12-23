@@ -259,8 +259,8 @@ body {
 }
 
 .hero-visual .vinyl {
-  width: 232px;
-  height: 232px;
+  width: 220px;
+  height: 220px;
   border-radius: 999px;
   background:
     conic-gradient(from 35deg, rgba(255, 255, 255, 0.14) 0deg, transparent 55deg, rgba(255, 255, 255, 0.08) 180deg, transparent 255deg, rgba(255, 255, 255, 0.14) 360deg),
@@ -283,7 +283,7 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 22%;
+  object-position: 50% 25%;
 }
 
 .vinyl-chip {
