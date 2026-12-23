@@ -31,29 +31,46 @@
   const STATS_KEY = 'ruba_eq_stats_v2';
 
   const SVG_PEAK_ARROWS = `
-    <svg width="78" height="24" viewBox="0 0 88 28" fill="none" style="vertical-align:middle;margin-left:6px" aria-hidden="true">
-      <rect x="4" y="3" width="54" height="22" rx="3" fill="rgba(14,10,26,0.75)" stroke="rgba(176,148,255,0.28)" stroke-width="0.9"/>
-      <line x1="6" y1="15" x2="56" y2="15" stroke="rgba(255,255,255,0.32)" stroke-width="0.9" stroke-dasharray="2 2"/>
-      <path d="M 8 15 Q 23 15 31 6 T 54 15" fill="rgba(94,194,183,0.16)" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round"/>
-      <text x="8" y="23.5" fill="#a89cc8" font-size="5.5" font-family="monospace">0dB</text>
-      <path d="M 68 20 V 6 M 64 10 L 68 6 L 72 10" stroke="#5ec2b7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 80 7 V 21 M 76 17 L 80 21 L 84 17" stroke="#c9b8ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <svg width="100%" height="36" viewBox="0 0 148 36" fill="none" style="display:block;margin:6px auto 0" aria-hidden="true">
+      <rect x="2" y="3" width="98" height="24" rx="5" fill="rgba(14,10,26,0.82)" stroke="rgba(176,148,255,0.3)" stroke-width="1"/>
+      <line x1="8" y1="18" x2="94" y2="18" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="2.5 2.5"/>
+      <path d="M 10 18 Q 30 18 51 7 T 92 18" fill="rgba(94,194,183,0.16)" stroke="#5ec2b7" stroke-width="2.2" stroke-linecap="round"/>
+      <text x="10" y="34" fill="#a89cc8" font-size="7" font-family="monospace">0 dB · FR</text>
+      <path d="M 116 26 V 8 M 111 13 L 116 8 L 121 13" stroke="#5ec2b7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 134 8 V 26 M 129 21 L 134 26 L 139 21" stroke="#c9b8ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   `;
 
   const SVG_REGION_SPECTRUM = `
-    <svg width="142" height="34" viewBox="0 0 144 36" fill="none" style="display:block;margin:4px auto 0" aria-hidden="true">
-      <rect x="4" y="3" width="136" height="20" rx="3" fill="rgba(14,10,26,0.78)" stroke="rgba(176,148,255,0.28)" stroke-width="0.9"/>
-      <line x1="49" y1="3" x2="49" y2="23" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>
-      <line x1="95" y1="3" x2="95" y2="23" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>
-      <line x1="6" y1="15" x2="138" y2="15" stroke="rgba(255,255,255,0.32)" stroke-width="0.9" stroke-dasharray="2 2"/>
-      <path d="M 8 15 Q 27 15 27 15 M 51 15 Q 72 15 72 6.5 T 93 15 M 97 15 L 138 15" fill="rgba(94,194,183,0.14)" stroke="#5ec2b7" stroke-width="1.9" stroke-linecap="round"/>
-      <path d="M 8 26.5 H 46 M 12 24.5 L 8 26.5 L 12 28.5 M 42 24.5 L 46 26.5 L 42 28.5" stroke="#c9b8ff" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 52 26.5 H 92 M 56 24.5 L 52 26.5 L 56 28.5 M 88 24.5 L 92 26.5 L 88 28.5" stroke="#c9b8ff" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 98 26.5 H 136 M 102 24.5 L 98 26.5 L 102 28.5 M 132 24.5 L 136 26.5 L 132 28.5" stroke="#c9b8ff" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="27" y="34.5" fill="#d8cff0" font-size="6" text-anchor="middle" font-family="sans-serif">GRAVE</text>
-      <text x="72" y="34.5" fill="#d8cff0" font-size="6" text-anchor="middle" font-family="sans-serif">MÉDIO</text>
-      <text x="117" y="34.5" fill="#d8cff0" font-size="6" text-anchor="middle" font-family="sans-serif">AGUDO</text>
+    <svg width="100%" height="44" viewBox="0 0 220 44" fill="none" style="display:block;margin:6px auto 0" aria-hidden="true">
+      <rect x="2" y="3" width="216" height="24" rx="5" fill="rgba(14,10,26,0.82)" stroke="rgba(176,148,255,0.3)" stroke-width="1"/>
+      <line x1="74" y1="3" x2="74" y2="27" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
+      <line x1="146" y1="3" x2="146" y2="27" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
+      <line x1="6" y1="17" x2="214" y2="17" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="2.5 2.5"/>
+      <path d="M 10 17 Q 38 17 42 10 T 70 17 M 78 17 Q 110 17 110 7.5 T 142 17 M 150 17 Q 180 17 186 11 T 212 17" fill="rgba(94,194,183,0.14)" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round"/>
+      <text x="38" y="39" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">GRAVE</text>
+      <text x="110" y="39" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">MÉDIO</text>
+      <text x="182" y="39" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">AGUDO</text>
+    </svg>
+  `;
+
+  const SVG_FULL_ISO = `
+    <svg width="100%" height="44" viewBox="0 0 220 44" fill="none" style="display:block;margin:6px auto 0" aria-hidden="true">
+      <rect x="2" y="3" width="216" height="24" rx="5" fill="rgba(14,10,26,0.82)" stroke="rgba(176,148,255,0.3)" stroke-width="1"/>
+      <line x1="6" y1="17" x2="214" y2="17" stroke="rgba(255,255,255,0.26)" stroke-width="1" stroke-dasharray="2 2"/>
+      <path d="M 10 17 Q 30 17 46 8 T 84 17 T 136 17 T 182 10 T 212 17" fill="rgba(94,194,183,0.14)" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round"/>
+      <g fill="#c9b8ff" font-size="6.5" font-family="monospace" text-anchor="middle">
+        <text x="18" y="38">31</text>
+        <text x="40" y="38">63</text>
+        <text x="62" y="38">125</text>
+        <text x="84" y="38">250</text>
+        <text x="106" y="38">500</text>
+        <text x="128" y="38">1k</text>
+        <text x="150" y="38">2k</text>
+        <text x="172" y="38">4k</text>
+        <text x="194" y="38">8k</text>
+        <text x="212" y="38">16k</text>
+      </g>
     </svg>
   `;
 
@@ -255,7 +272,7 @@
               <span>2. Região + Pico</span>${SVG_REGION_SPECTRUM}
             </button>
             <button type="button" class="mode-btn ${state.trainMode === 'full' ? 'is-active' : ''}" data-train-mode="full">
-              <span>3. Completo</span>
+              <span>3. Completo</span>${SVG_FULL_ISO}
             </button>
           </div>
         ` : ''}
@@ -375,8 +392,8 @@
         </div>
         <div class="hero-visual">
           <div class="vinyl">
-            <div class="vinyl-center">
-              <img src="./ruba-orelhudo.jpg" alt="Ruba" />
+            <div class="vinyl-center" style="width:78%;height:78%;border-radius:999px;overflow:hidden;border:3px solid rgba(94,194,183,.85);background:#140d29;padding:4px">
+              <img src="./ruba-orelhudo.jpg" alt="Ruba" style="width:100%;height:100%;object-fit:contain;object-position:center;border-radius:999px;display:block" />
             </div>
           </div>
           <span class="vinyl-chip chip-top">10 Bandas ISO</span>
@@ -402,9 +419,21 @@
       </section>
 
       <div class="stats-grid">
-        <div class="stat-card"><div class="stat-label">Teste 1</div><div class="stat-value">↑ / ↓</div><div class="stat-sub">Pico / polaridade</div></div>
-        <div class="stat-card"><div class="stat-label">Teste 2</div><div class="stat-value">3 + ↑↓</div><div class="stat-sub">Regiões + pico</div></div>
-        <div class="stat-card"><div class="stat-label">Teste 3</div><div class="stat-value">10</div><div class="stat-sub">Completo (ISO Hz)</div></div>
+        <div class="stat-card">
+          <div class="stat-label">Teste 1 · Pico ↑ / ↓</div>
+          ${SVG_PEAK_ARROWS}
+          <div class="stat-sub" style="margin-top:6px">Resposta FR · polaridade</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Teste 2 · Região + Pico</div>
+          ${SVG_REGION_SPECTRUM}
+          <div class="stat-sub" style="margin-top:6px">3 regiões + subida/descida</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Teste 3 · Completo</div>
+          ${SVG_FULL_ISO}
+          <div class="stat-sub" style="margin-top:6px">Pico + polaridade + regiões + 10 ISO</div>
+        </div>
         <div class="stat-card">
           <div class="stat-label">Sequência (${activeLabel})</div>
           <div class="stat-value">${activeBucket.streak}</div>
