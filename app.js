@@ -1,4 +1,7 @@
 (function () {
+  /* =========================================================================
+     1. DADOS E CONSTANTES
+     ========================================================================= */
   const AUDIO_SOURCES = [
     { id: 'pink', label: 'Ruído Rosa', url: null },
     { id: 'jazz', label: 'Jazz', url: './jazz.mp3' },
@@ -30,19 +33,46 @@
   };
   const STATS_KEY = 'ruba_eq_stats_v2';
 
+  /* =========================================================================
+     2. GRÁFICOS SVG E CANVAS
+     ========================================================================= */
   const SVG_PEAK_ARROWS = `
-    <svg width="100%" height="36" viewBox="0 0 148 36" fill="none" style="display:block;margin:6px auto 0" aria-hidden="true">
-      <rect x="2" y="3" width="98" height="24" rx="5" fill="rgba(14,10,26,0.82)" stroke="rgba(176,148,255,0.3)" stroke-width="1"/>
-      <line x1="8" y1="18" x2="94" y2="18" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="2.5 2.5"/>
-      <path d="M 10 18 Q 30 18 51 7 T 92 18" fill="rgba(94,194,183,0.16)" stroke="#5ec2b7" stroke-width="2.2" stroke-linecap="round"/>
-      <text x="10" y="34" fill="#a89cc8" font-size="7" font-family="monospace">0 dB · FR</text>
-      <path d="M 116 26 V 8 M 111 13 L 116 8 L 121 13" stroke="#5ec2b7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 134 8 V 26 M 129 21 L 134 26 L 139 21" stroke="#c9b8ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <svg width="100%" height="44" viewBox="0 0 220 44" fill="none" style="display:block" aria-hidden="true">
+      <rect x="2" y="3" width="144" height="30" rx="6" fill="rgba(14,10,26,0.88)" stroke="rgba(176,148,255,0.3)" stroke-width="1"/>
+      <line x1="8" y1="19" x2="140" y2="19" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="3 3"/>
+      <path d="M 14 19 Q 42 19 74 7 T 134 19" fill="rgba(94,194,183,0.18)" stroke="#5ec2b7" stroke-width="2.3" stroke-linecap="round"/>
+      <text x="10" y="42" fill="#a89cc8" font-size="7.5" font-family="monospace">0 dB · FR</text>
+      <path d="M 172 32 V 8 M 165 15 L 172 8 L 179 15" stroke="#5ec2b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 198 8 V 32 M 191 25 L 198 32 L 205 25" stroke="#c9b8ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   `;
 
+  function renderDirCardSvg(dir) {
+    const isBoost = dir === 'boost';
+    const color = isBoost ? '#5ec2b7' : '#f59e0b';
+    const fill = isBoost ? 'rgba(94,194,183,0.22)' : 'rgba(245,158,11,0.20)';
+    const curve = isBoost
+      ? 'M 10 34 Q 44 34 76 11 T 142 34'
+      : 'M 10 14 Q 44 14 76 37 T 142 14';
+    const arrow = isBoost
+      ? 'M 182 38 V 10 M 174 18 L 182 10 L 190 18'
+      : 'M 182 10 V 38 M 174 30 L 182 38 L 190 30';
+    const tag = isBoost ? '↑ BOOST' : '↓ CUT';
+
+    return `
+      <svg width="100%" height="52" viewBox="0 0 212 52" fill="none" style="display:block;margin-top:4px" aria-hidden="true">
+        <rect x="2" y="2" width="148" height="48" rx="7" fill="rgba(14,10,26,0.9)" stroke="rgba(176,148,255,0.26)" stroke-width="1"/>
+        <line x1="8" y1="24" x2="144" y2="24" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="3 3"/>
+        <path d="${curve}" fill="${fill}" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/>
+        <rect x="158" y="2" width="52" height="48" rx="7" fill="rgba(14,10,26,0.9)" stroke="rgba(176,148,255,0.26)" stroke-width="1"/>
+        <path d="${arrow}" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="184" y="47" fill="${color}" font-size="7.5" font-weight="700" font-family="monospace" text-anchor="middle">${tag}</text>
+      </svg>
+    `;
+  }
+
   const SVG_REGION_SPECTRUM = `
-    <svg width="100%" height="44" viewBox="0 0 220 44" fill="none" style="display:block;margin:6px auto 0" aria-hidden="true">
+    <svg width="100%" height="44" viewBox="0 0 220 44" fill="none" style="display:block" aria-hidden="true">
       <rect x="2" y="3" width="216" height="24" rx="5" fill="rgba(14,10,26,0.82)" stroke="rgba(176,148,255,0.3)" stroke-width="1"/>
       <line x1="74" y1="3" x2="74" y2="27" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
       <line x1="146" y1="3" x2="146" y2="27" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
@@ -55,7 +85,7 @@
   `;
 
   const SVG_FULL_ISO = `
-    <svg width="100%" height="44" viewBox="0 0 220 44" fill="none" style="display:block;margin:6px auto 0" aria-hidden="true">
+    <svg width="100%" height="44" viewBox="0 0 220 44" fill="none" style="display:block" aria-hidden="true">
       <rect x="2" y="3" width="216" height="24" rx="5" fill="rgba(14,10,26,0.82)" stroke="rgba(176,148,255,0.3)" stroke-width="1"/>
       <line x1="6" y1="17" x2="214" y2="17" stroke="rgba(255,255,255,0.26)" stroke-width="1" stroke-dasharray="2 2"/>
       <path d="M 10 17 Q 30 17 46 8 T 84 17 T 136 17 T 182 10 T 212 17" fill="rgba(94,194,183,0.14)" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round"/>
@@ -183,6 +213,60 @@
     `;
   }
 
+  function drawEqGraph(canvas, freq, gainDb) {
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(300, rect.width || 600);
+    const h = 195;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    ctx.fillStyle = '#0e0a1a';
+    ctx.fillRect(0, 0, w, h);
+
+    const midY = h / 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, midY);
+    ctx.lineTo(w, midY);
+    ctx.stroke();
+
+    const minLog = Math.log10(20);
+    const maxLog = Math.log10(20000);
+    ctx.fillStyle = 'rgba(195,185,222,0.8)';
+    ctx.font = '12px sans-serif';
+    [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach((f) => {
+      const x = ((Math.log10(f) - minLog) / (maxLog - minLog)) * w;
+      ctx.strokeStyle = 'rgba(176,148,255,0.12)';
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+      ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x - 11, h - 8);
+    });
+
+    const targetLog = Math.log10(freq);
+    ctx.strokeStyle = '#5ec2b7';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x++) {
+      const logF = minLog + (x / w) * (maxLog - minLog);
+      const dist = (logF - targetLog) / 0.24;
+      const db = gainDb * Math.exp(-(dist * dist));
+      const y = midY - (db / 9) * (h * 0.42);
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  /* =========================================================================
+     3. ESTADO E PERSISTÊNCIA
+     ========================================================================= */
   function scrollTopNow() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }
@@ -327,6 +411,9 @@
     }
   }
 
+  /* =========================================================================
+     4. TELAS E COMPONENTES
+     ========================================================================= */
   function renderHud(options = {}) {
     const showModeToggle = Boolean(options.showModeToggle);
     const activeMode = showModeToggle ? state.trainMode : stats.lastMode;
@@ -433,57 +520,6 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
         </div>
       </div>
     `;
-  }
-
-  function drawEqGraph(canvas, freq, gainDb) {
-    if (!canvas) return;
-    const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    const w = Math.max(300, rect.width || 600);
-    const h = 195;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
-
-    ctx.fillStyle = '#0e0a1a';
-    ctx.fillRect(0, 0, w, h);
-
-    const midY = h / 2;
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, midY);
-    ctx.lineTo(w, midY);
-    ctx.stroke();
-
-    const minLog = Math.log10(20);
-    const maxLog = Math.log10(20000);
-    ctx.fillStyle = 'rgba(195,185,222,0.8)';
-    ctx.font = '12px sans-serif';
-    [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach((f) => {
-      const x = ((Math.log10(f) - minLog) / (maxLog - minLog)) * w;
-      ctx.strokeStyle = 'rgba(176,148,255,0.12)';
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-      ctx.stroke();
-      ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x - 11, h - 8);
-    });
-
-    const targetLog = Math.log10(freq);
-    ctx.strokeStyle = '#5ec2b7';
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    for (let x = 0; x <= w; x++) {
-      const logF = minLog + (x / w) * (maxLog - minLog);
-      const dist = (logF - targetLog) / 0.24;
-      const db = gainDb * Math.exp(-(dist * dist));
-      const y = midY - (db / 9) * (h * 0.42);
-      if (x === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
   }
 
   function renderHome(root) {
@@ -661,22 +697,25 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
 
     const getRegionCls = (r) => {
       if (!state.answered) return state.guessRegion === r ? 'is-selected' : '';
-      if (r === state.target.region) return 'is-correct';
-      if (r === state.guessRegion) return 'is-wrong';
+      const base = state.guessRegion === r ? 'is-selected ' : '';
+      if (r === state.target.region) return `${base}is-correct`;
+      if (r === state.guessRegion) return `${base}is-wrong`;
       return '';
     };
 
     const getDirCls = (d) => {
       if (!state.answered) return state.guessDir === d ? 'is-selected' : '';
-      if (d === state.target.dir) return 'is-correct';
-      if (d === state.guessDir) return 'is-wrong';
+      const base = state.guessDir === d ? 'is-selected ' : '';
+      if (d === state.target.dir) return `${base}is-correct`;
+      if (d === state.guessDir) return `${base}is-wrong`;
       return '';
     };
 
     const getFreqCls = (f) => {
       if (!state.answered) return state.guessFreq === f ? 'is-selected' : '';
-      if (f === state.target.freq) return 'is-correct';
-      if (f === state.guessFreq) return 'is-wrong';
+      const base = state.guessFreq === f ? 'is-selected ' : '';
+      if (f === state.target.freq) return `${base}is-correct`;
+      if (f === state.guessFreq) return `${base}is-wrong`;
       return '';
     };
 
@@ -695,6 +734,19 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
       </div>
     ` : '';
 
+    const liveSelectionText = [
+      !isPolarity ? `Região: <strong>${state.guessRegion ? REGION_LABELS[state.guessRegion] : '—'}</strong>` : null,
+      `Direção: <strong>${state.guessDir ? DIR_LABELS[state.guessDir] : '—'}</strong>`,
+      state.trainMode === 'full' ? `Banda: <strong>${guessBand ? guessBand.label : '—'}</strong>` : null
+    ].filter(Boolean).join(' · ');
+
+    const liveGuessBar = `
+      <div class="live-guess-bar">
+        <span>Seu palpite atual: ${liveSelectionText}</span>
+        <span style="color:#5ec2b7">${state.answered ? (state.lastCorrect ? '✓ Conferido' : '× Conferido') : 'Clique para acender e depois conferir'}</span>
+      </div>
+    `;
+
     const resultCanvasBlock = state.answered ? `
       <div class="feedback-box">
         <strong>Resumo da curva aplicada (${targetBand.label} · ${DIR_LABELS[state.target.dir]}):</strong>
@@ -703,19 +755,30 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
     ` : '';
 
     const testAnswerBlock = isPolarity ? `
-      <div class="card">
-        <h3>1. Pico: subida ou descida? ${SVG_PEAK_ARROWS}</h3>
-        <div class="step-grid">
-          <button type="button" class="dir-option ${getDirCls('boost')}" data-guess-dir="boost">
+      <div class="card card-hero">
+        <div class="exercise-head">
+          <div>
+            <h3 style="margin:0 0 4px">1. Pico: subida ou descida?</h3>
+            <p style="margin:0;color:#cfc5e6;font-size:.98rem">
+              Clique no card para acender a seleção — depois confira em <strong>Verificar resposta</strong>.
+            </p>
+          </div>
+          <div class="exercise-head-svg">${SVG_PEAK_ARROWS}</div>
+        </div>
+        <div class="step-grid-equal">
+          <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost">
             <strong>Subida (Boost)${markTag('boost', state.target.dir, state.guessDir)}</strong>
-            <small>+${state.levelDb} dB</small>
+            <small>+${state.levelDb} dB · pico para cima</small>
+            ${renderDirCardSvg('boost')}
           </button>
-          <button type="button" class="dir-option ${getDirCls('cut')}" data-guess-dir="cut">
+          <button type="button" class="dir-option dir-option-visual ${getDirCls('cut')}" data-guess-dir="cut">
             <strong>Descida (Cut)${markTag('cut', state.target.dir, state.guessDir)}</strong>
-            <small>-${state.levelDb} dB</small>
+            <small>-${state.levelDb} dB · corte para baixo</small>
+            ${renderDirCardSvg('cut')}
           </button>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px">
+        ${liveGuessBar}
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px">
           <button type="button" class="btn btn-secondary" id="checkAnswerBtn">Verificar resposta</button>
           <button type="button" class="btn btn-ghost" id="newRoundBtn">Nova rodada</button>
         </div>
@@ -723,11 +786,16 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
       </div>
     ` : isRegion ? `
       <div class="card">
-        <h3>2. Região + Pico</h3>
-        ${SVG_REGION_SPECTRUM}
+        <div class="exercise-head">
+          <div>
+            <h3 style="margin:0 0 4px">2. Região + Pico</h3>
+            <p style="margin:0;color:#cfc5e6;font-size:.98rem">Marque a região e a direção antes de verificar.</p>
+          </div>
+          <div class="exercise-head-svg">${SVG_REGION_SPECTRUM}</div>
+        </div>
         <div class="step-block">
           <h4>Passo 1 — Região</h4>
-          <div class="step-grid">
+          <div class="step-grid-equal">
             ${['low', 'mid', 'high'].map((r) => `
               <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}">
                 <strong>${REGION_LABELS[r]}${markTag(r, state.target.region, state.guessRegion)}</strong>
@@ -738,13 +806,20 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
         </div>
         <div class="step-block">
           <h4>Passo 2 — Direção</h4>
-          <div class="step-grid">
-            <button type="button" class="dir-option ${getDirCls('boost')}" data-guess-dir="boost"><strong>Subida (Boost)</strong></button>
-            <button type="button" class="dir-option ${getDirCls('cut')}" data-guess-dir="cut"><strong>Descida (Cut)</strong></button>
+          <div class="step-grid-equal">
+            <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost">
+              <strong>Subida (Boost)${markTag('boost', state.target.dir, state.guessDir)}</strong>
+              ${renderDirCardSvg('boost')}
+            </button>
+            <button type="button" class="dir-option dir-option-visual ${getDirCls('cut')}" data-guess-dir="cut">
+              <strong>Descida (Cut)${markTag('cut', state.target.dir, state.guessDir)}</strong>
+              ${renderDirCardSvg('cut')}
+            </button>
           </div>
           ${state.answered ? (dirOk ? `<p class="step-msg is-ok">✓ ${DIR_LABELS[state.target.dir]}</p>` : `<p class="step-msg is-err">× Era ${DIR_LABELS[state.target.dir]}</p>`) : ''}
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px">
+        ${liveGuessBar}
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px">
           <button type="button" class="btn btn-secondary" id="checkAnswerBtn">Verificar resposta</button>
           <button type="button" class="btn btn-ghost" id="newRoundBtn">Nova rodada</button>
         </div>
@@ -752,10 +827,16 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
       </div>
     ` : `
       <div class="card">
-        <h3>3. Teste completo (Região + Pico + 10 bandas ISO)</h3>
+        <div class="exercise-head">
+          <div>
+            <h3 style="margin:0 0 4px">3. Teste completo (Região + Pico + 10 bandas ISO)</h3>
+            <p style="margin:0;color:#cfc5e6;font-size:.98rem">Combine região, direção e banda ISO.</p>
+          </div>
+          <div class="exercise-head-svg">${SVG_FULL_ISO}</div>
+        </div>
         <div class="step-block">
           <h4>Passo 1 — Região</h4>
-          <div class="step-grid">
+          <div class="step-grid-equal">
             ${['low', 'mid', 'high'].map((r) => `
               <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}">
                 <strong>${REGION_LABELS[r]}${markTag(r, state.target.region, state.guessRegion)}</strong>
@@ -765,9 +846,15 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
         </div>
         <div class="step-block">
           <h4>Passo 2 — Direção</h4>
-          <div class="step-grid">
-            <button type="button" class="dir-option ${getDirCls('boost')}" data-guess-dir="boost"><strong>Boost</strong></button>
-            <button type="button" class="dir-option ${getDirCls('cut')}" data-guess-dir="cut"><strong>Cut</strong></button>
+          <div class="step-grid-equal">
+            <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost">
+              <strong>Boost${markTag('boost', state.target.dir, state.guessDir)}</strong>
+              ${renderDirCardSvg('boost')}
+            </button>
+            <button type="button" class="dir-option dir-option-visual ${getDirCls('cut')}" data-guess-dir="cut">
+              <strong>Cut${markTag('cut', state.target.dir, state.guessDir)}</strong>
+              ${renderDirCardSvg('cut')}
+            </button>
           </div>
         </div>
         <div class="step-block">
@@ -782,7 +869,8 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
           </div>
           ${state.answered ? `<p class="step-msg is-ok">Alvo: ${targetBand.label} (${DIR_LABELS[state.target.dir]}) · Seu palpite: ${guessBand?.label || '—'}</p>` : ''}
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:20px">
+        ${liveGuessBar}
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px">
           <button type="button" class="btn btn-secondary" id="checkAnswerBtn">Verificar resposta</button>
           <button type="button" class="btn btn-ghost" id="newRoundBtn">Nova rodada</button>
         </div>
@@ -1063,6 +1151,9 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
     `;
   }
 
+  /* =========================================================================
+     5. ROTEADOR E INICIALIZAÇÃO
+     ========================================================================= */
   function router() {
     const hash = window.location.hash || '#/inicio';
     const root = document.getElementById('app-root');
