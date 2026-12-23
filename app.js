@@ -33,6 +33,15 @@
   };
   const STATS_KEY = 'ruba_eq_stats_v2';
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function ensureHeroResponsiveStyle() {
     if (document.getElementById('ruba-hero-responsive')) return;
     const style = document.createElement('style');
@@ -454,6 +463,7 @@
     trainMode: stats.lastMode,
     source: 'pink',
     loadingSource: false,
+    audioError: '',
     fileName: '',
     volume: Number(localStorage.getItem('ruba_vol') || 50),
     labBand: 'full',
@@ -477,6 +487,7 @@
     const key = `${source}:${freq}`;
     if (!stats.bands[key]) stats.bands[key] = { hits: 0, tries: 0 };
     stats.bands[key].tries += 1;
+    state.rounds += 1;
 
     const modeKey = ['polarity', 'region', 'full'].includes(state.trainMode)
       ? state.trainMode
@@ -487,6 +498,7 @@
     if (isCorrect) {
       stats.bands[key].hits += 1;
       bucket.streak += 1;
+      state.score += 1;
       if (bucket.streak > bucket.best) bucket.best = bucket.streak;
     } else {
       bucket.streak = 0;
@@ -519,7 +531,9 @@
     const gainDb = dir === 'boost' ? state.levelDb : -state.levelDb;
     if (window.rubaAudio) {
       window.rubaAudio.setTestEQ(band.freq, gainDb);
-      window.rubaAudio.applyCompareMode('A');
+      if (state.mode === 'teste') {
+        window.rubaAudio.applyCompareMode('A');
+      }
     }
   }
 
@@ -622,7 +636,8 @@
         </label>
       </div>
       ${state.loadingSource ? `<p style="font-size:.95rem;color:#5ec2b7;margin:10px 0 0">Carregando faixa...</p>` : ''}
-      ${state.fileName && state.source === 'file' ? `<p style="font-size:.95rem;color:#5ec2b7;margin:10px 0 0">Arquivo local: ${state.fileName}</p>` : ''}
+      ${state.audioError ? `<p style="font-size:.95rem;color:#f59e0b;margin:10px 0 0">${escapeHtml(state.audioError)}</p>` : ''}
+      ${state.fileName && state.source === 'file' ? `<p style="font-size:.95rem;color:#5ec2b7;margin:10px 0 0">Arquivo local: ${escapeHtml(state.fileName)}</p>` : ''}
     `;
   }
 
@@ -908,6 +923,7 @@
     const guessBand = ISO_BANDS.find((b) => b.freq === state.guessFreq);
     const regionOk = state.guessRegion === state.target.region;
     const dirOk = state.guessDir === state.target.dir;
+    const freqOk = state.guessFreq === state.target.freq;
 
     const getRegionCls = (r) => {
       if (!state.answered) return state.guessRegion === r ? 'is-selected' : '';
@@ -1081,7 +1097,7 @@
               </button>
             `).join('')}
           </div>
-          ${state.answered ? `<p class="step-msg is-ok">Alvo: ${targetBand.label} (${DIR_LABELS[state.target.dir]}) · Seu palpite: ${guessBand?.label || '—'}</p>` : ''}
+          ${state.answered ? `<p class="step-msg ${freqOk && regionOk && dirOk ? 'is-ok' : 'is-err'}">Alvo: ${targetBand.label} (${DIR_LABELS[state.target.dir]}) · Seu palpite: ${guessBand?.label || '—'}</p>` : ''}
         </div>
         ${liveGuessBar}
         <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px">
@@ -1219,9 +1235,10 @@
         const found = AUDIO_SOURCES.find((s) => s.id === srcId);
         if (!found) return;
         state.source = srcId;
+        state.audioError = '';
         if (!found.url) {
           audio.sourceType = 'pink';
-          if (audio.isPlaying) audio.start();
+          if (audio.isPlaying) await audio.start();
           pickNewRound();
           renderPercepcao(root);
           return;
@@ -1232,7 +1249,7 @@
           await audio.loadUrl(found.url);
           pickNewRound();
         } catch {
-          alert('Não foi possível carregar ' + found.label);
+          state.audioError = 'Não foi possível carregar ' + found.label + '.';
         }
         state.loadingSource = false;
         renderPercepcao(root);
@@ -1245,15 +1262,28 @@
         if (!file) return;
         state.fileName = file.name;
         state.source = 'file';
-        await audio.loadFile(file);
-        pickNewRound();
+        state.audioError = '';
+        state.loadingSource = true;
+        renderPercepcao(root);
+        try {
+          await audio.loadFile(file);
+          pickNewRound();
+        } catch {
+          state.audioError = 'Não foi possível decodificar o arquivo local.';
+        }
+        state.loadingSource = false;
         renderPercepcao(root);
       });
     });
 
-    root.querySelector('#playToggleBtn')?.addEventListener('click', () => {
-      if (audio.isPlaying) audio.stop();
-      else audio.start();
+    root.querySelector('#playToggleBtn')?.addEventListener('click', async () => {
+      state.audioError = '';
+      if (audio.isPlaying) {
+        audio.stop();
+      } else {
+        const ok = await audio.start();
+        if (!ok) state.audioError = 'Não foi possível iniciar o áudio neste navegador.';
+      }
       renderPercepcao(root);
     });
 
@@ -1367,8 +1397,13 @@
         renderPercepcao(root);
         return;
       }
-      if (!state.guessRegion || !state.guessDir) return alert('Escolha região e direção.');
-      const ok = state.guessRegion === state.target.region && state.guessDir === state.target.dir;
+      if (!state.guessRegion || !state.guessDir || !state.guessFreq) {
+        return alert('Escolha região, direção e banda ISO.');
+      }
+      const ok =
+        state.guessRegion === state.target.region &&
+        state.guessDir === state.target.dir &&
+        state.guessFreq === state.target.freq;
       state.answered = true;
       recordBandResult(state.source, state.target.freq, ok);
       renderPercepcao(root);
