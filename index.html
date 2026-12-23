@@ -37,7 +37,6 @@
     .card h3{margin:0 0 12px;font-size:1.22rem;font-weight:700;color:#f6f3ff}
     .card p{font-size:.98rem;line-height:1.6}
 
-    /* Card de destaque em azulão para as abas de Percepção */
     .card-hero{background:var(--hero-grad) !important;border:1px solid rgba(255,255,255,.2) !important;box-shadow:0 20px 48px rgba(0,0,0,.34) !important}
     .card-hero h3{color:#fff !important}
     .card-hero p{color:#e6e0fb !important}
@@ -83,7 +82,6 @@
     .feedback-box{margin-top:18px;padding:18px;border-radius:14px;background:rgba(15,10,29,.75);border:1px solid rgba(176,148,255,.26);line-height:1.6;font-size:.96rem}
     .eq-canvas{width:100%;height:195px;display:block;border-radius:12px;background:#0e0a1a;border:1px solid rgba(255,255,255,.16);margin-top:14px}
 
-    /* === VU METER ANALÓGICO, MODO POLARIDADE & DOMÍNIO === */
     .ruba-hud{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:14px 0 18px;padding:14px 18px;border-radius:18px;background:rgba(23,16,44,.92);border:1px solid rgba(176,148,255,.26);box-shadow:0 12px 28px rgba(0,0,0,.24)}
     .vu-card{display:flex;align-items:center;gap:14px}
     .vu-svg{width:136px;height:auto;overflow:visible}
@@ -115,103 +113,44 @@
     .pix-copy-btn:hover{background:var(--cyan);color:var(--cyan-text)}
     @keyframes spinVinyl{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 
-    /* Correção Mobile */
+    /* Correção Mobile: mantém o layout e empurra o bloco de apoio para o rodapé */
     @media (max-width:960px){
       .app-shell{display:flex !important;flex-direction:column !important;width:100% !important;min-height:100vh !important}
-      .sidebar{position:static !important;width:100% !important;min-width:0 !important;max-width:100% !important;height:auto !important;border-right:none !important;border-bottom:1px solid rgba(176,148,255,.18) !important;padding:16px !important;box-sizing:border-box !important}
-      .main{width:100% !important;min-width:0 !important;max-width:100% !important;margin-left:0 !important;padding:16px 12px 28px !important;box-sizing:border-box !important;overflow-x:hidden !important}
-      .side-nav{display:flex !important;flex-wrap:wrap !important;gap:6px !important;margin:10px 0 !important}
+      .main{order:1 !important;width:100% !important;min-width:0 !important;max-width:100% !important;margin-left:0 !important;padding:16px 12px 24px !important;box-sizing:border-box !important;overflow-x:hidden !important}
+      .sidebar{order:2 !important;display:flex !important;flex-direction:column !important;position:static !important;width:100% !important;min-width:0 !important;max-width:100% !important;height:auto !important;border-right:none !important;border-top:1px solid rgba(176,148,255,.18) !important;padding:16px !important;box-sizing:border-box !important}
+      .sidebar .brand{order:1 !important}
+      .side-nav{order:2 !important;display:flex !important;flex-wrap:wrap !important;gap:6px !important;margin:10px 0 !important}
       .side-nav .nav-group-label{width:100% !important;margin:6px 0 2px !important}
       .side-nav .nav-item{padding:7px 11px !important;font-size:.86rem !important}
-      .sidebar-support{margin-top:10px !important;margin-bottom:10px !important}
+      .sidebar-footer{order:3 !important;margin-top:8px !important}
+      .sidebar-support{order:4 !important;margin-top:14px !important;margin-bottom:8px !important}
       .mode-tabs,.ab-grid,.hero{grid-template-columns:1fr !important}
       .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
       .card{padding:18px !important}
     }
-    /* === MELHORIA DE LEGIBILIDADE (ESTILO LIMPO / FONTE MAIS GORDA) === */
+
     body, button, input {
       font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif !important;
       font-size: 17px !important;
       line-height: 1.62 !important;
     }
 
-    .info-callout {
-      font-size: 1.08rem !important;
-      font-weight: 500 !important;
-      line-height: 1.68 !important;
-      padding: 20px 22px !important;
-    }
-    .info-callout strong {
-      font-weight: 800 !important;
-    }
+    .info-callout {font-size: 1.08rem !important;font-weight: 500 !important;line-height: 1.68 !important;padding: 20px 22px !important}
+    .info-callout strong {font-weight: 800 !important}
+    .card h3 {font-size: 1.32rem !important;font-weight: 800 !important;margin-bottom: 14px !important}
+    .card p {font-size: 1.05rem !important;font-weight: 500 !important;line-height: 1.65 !important}
+    .mode-tab {font-size: 1.06rem !important;font-weight: 800 !important}
+    .mode-tab small {font-size: 0.92rem !important;font-weight: 500 !important}
+    .pill-btn {font-size: 1rem !important;font-weight: 700 !important;padding: 12px 20px !important}
+    .step-block h4 {font-size: 1.12rem !important;font-weight: 800 !important}
+    .band-option, .dir-option {font-size: 1rem !important;font-weight: 700 !important}
+    .band-option small, .dir-option small {font-size: 0.88rem !important;font-weight: 500 !important}
+    .ab-card strong {font-size: 1.18rem !important;font-weight: 800 !important}
+    .ab-card small {font-size: 0.94rem !important;font-weight: 500 !important}
 
-    .card h3 {
-      font-size: 1.32rem !important;
-      font-weight: 800 !important;
-      margin-bottom: 14px !important;
-    }
-    .card p {
-      font-size: 1.05rem !important;
-      font-weight: 500 !important;
-      line-height: 1.65 !important;
-    }
-
-    .mode-tab {
-      font-size: 1.06rem !important;
-      font-weight: 800 !important;
-    }
-    .mode-tab small {
-      font-size: 0.92rem !important;
-      font-weight: 500 !important;
-    }
-
-    .pill-btn {
-      font-size: 1rem !important;
-      font-weight: 700 !important;
-      padding: 12px 20px !important;
-    }
-
-    .step-block h4 {
-      font-size: 1.12rem !important;
-      font-weight: 800 !important;
-    }
-
-    .band-option, .dir-option {
-      font-size: 1rem !important;
-      font-weight: 700 !important;
-    }
-    .band-option small, .dir-option small {
-      font-size: 0.88rem !important;
-      font-weight: 500 !important;
-    }
-
-    .ab-card strong {
-      font-size: 1.18rem !important;
-      font-weight: 800 !important;
-    }
-    .ab-card small {
-      font-size: 0.94rem !important;
-      font-weight: 500 !important;
-    }
-    /* === FEEDBACK DISCRETO DE CERTO / ERRADO NOS BOTÕES === */
-    .dir-option.is-wrong,
-    .band-option.is-wrong {
-      border-color: rgba(232, 113, 122, 0.72) !important;
-      background: rgba(232, 113, 122, 0.14) !important;
-      color: #ffdce0 !important;
-    }
-    .dir-option.is-correct,
-    .band-option.is-correct {
-      border-color: #5ec2b7 !important;
-      background: rgba(94, 194, 183, 0.22) !important;
-      color: #e8fbf9 !important;
-    }
-    .step-msg {
-      margin: 10px 0 0;
-      font-size: 0.94rem;
-      font-weight: 700;
-      line-height: 1.45;
-    }
+    .dir-option.is-wrong,.band-option.is-wrong {border-color: rgba(232, 113, 122, 0.72) !important;background: rgba(232, 113, 122, 0.14) !important;color: #ffdce0 !important}
+    .dir-option.is-correct,.band-option.is-correct {border-color: #5ec2b7 !important;background: rgba(94, 194, 183, 0.22) !important;color: #e8fbf9 !important}
+    .step-msg {margin: 10px 0 0;font-size: 0.94rem;font-weight: 700;line-height: 1.45}
     .step-msg.is-ok { color: #5ec2b7; }
     .step-msg.is-err { color: #f0959d; }
   </style>
