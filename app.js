@@ -129,7 +129,7 @@
 
   const state = {
     mode: 'aprender',
-    trainMode: stats.lastMode, // 'polarity' | 'region' | 'full'
+    trainMode: stats.lastMode,
     source: 'pink',
     loadingSource: false,
     fileName: '',
@@ -192,10 +192,13 @@
     state.guessDir = null;
     state.guessFreq = null;
     state.answered = false;
+    state.lastCorrect = null;
     state.compare = 'A';
     const gainDb = dir === 'boost' ? state.levelDb : -state.levelDb;
-    window.rubaAudio.setTestEQ(band.freq, gainDb);
-    window.rubaAudio.applyCompareMode('A');
+    if (window.rubaAudio) {
+      window.rubaAudio.setTestEQ(band.freq, gainDb);
+      window.rubaAudio.applyCompareMode('A');
+    }
   }
 
   function renderHud(options = {}) {
@@ -239,7 +242,7 @@
             </div>
             <div class="vu-sub">${subText}</div>
             <div class="vu-sub" style="font-size:.74rem;opacity:.82;margin-top:2px">
-              1. Pico ↑/↓: ${polBucket.streak}/${polBucket.best} · 2. Região+Pico: ${regBucket.streak}/${regBucket.best} · 3. Completo: ${fullBucket.streak}/${fullBucket.best}
+1. Pico ↑/↓: ${polBucket.streak}/${polBucket.best} · 2. Região+Pico: ${regBucket.streak}/${regBucket.best} · 3. Completo: ${fullBucket.streak}/${fullBucket.best}
             </div>
           </div>
         </div>
@@ -498,7 +501,7 @@
       </div>
     `;
 
-    const targetBand = ISO_BANDS.find((b) => b.freq === state.target.freq);
+    const targetBand = ISO_BANDS.find((b) => b.freq === state.target.freq) || ISO_BANDS[5];
     const guessBand = ISO_BANDS.find((b) => b.freq === state.guessFreq);
     const regionOk = state.guessRegion === state.target.region;
     const dirOk = state.guessDir === state.target.dir;
@@ -676,7 +679,7 @@
           ${state.answered && state.guessFreq ? (
             freqOk
               ? `<p class="step-msg is-ok">✓ Acerto cheio! Banda exata: ${targetBand.label}.</p>`
-              : `<p class="step-msg is-err">× Você marcou ${guessBand.label}, mas a banda exata era ${targetBand.label}.</p>`
+              : `<p class="step-msg is-err">× Você marcou ${guessBand?.label || ''}, mas a banda exata era ${targetBand.label}.</p>`
           ) : (state.answered ? `<p class="step-msg is-ok">A banda exata era ${targetBand.label}.</p>` : '')}
         </div>
 
@@ -750,11 +753,11 @@
       ${renderHud({ showModeToggle: true })}
       <div class="mode-tabs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
         <button type="button" class="mode-tab ${state.mode === 'aprender' ? 'is-active' : ''}" data-mode="aprender">
-          1. Aprender (Laboratório)
+1. Aprender (Laboratório)
           <small>3 degraus: Isolar, Boost/Cut e Pico Peaking</small>
         </button>
         <button type="button" class="mode-tab ${state.mode === 'teste' ? 'is-active' : ''}" data-mode="teste" style="grid-column:span 2">
-          2. Teste de Percepção de Frequências Sonoras
+2. Teste de Percepção de Frequências Sonoras
           <small>Escada: 1. Pico ↑/↓ → 2. Região+Pico → 3. Completo</small>
         </button>
       </div>
@@ -813,7 +816,7 @@
         try {
           await audio.loadUrl(found.url);
           pickNewRound();
-        } catch (err) {
+        } catch {
           alert('Não foi possível carregar ' + found.label + ' (' + found.url + ').');
         }
         state.loadingSource = false;
@@ -1049,6 +1052,7 @@
   function router() {
     const hash = window.location.hash || '#/inicio';
     const root = document.getElementById('app-root');
+    if (!root) return;
     updateActiveNav(hash);
     if (hash === '#/percepcao') renderPercepcao(root);
     else if (hash === '#/equalizacao') renderEqualizacao(root);
