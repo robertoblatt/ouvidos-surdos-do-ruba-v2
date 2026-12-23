@@ -28,7 +28,7 @@
   const DIR_LABELS = { boost: 'Reforço (Boost)', cut: 'Corte (Cut)' };
   const TRAIN_MODE_LABELS = {
     polarity: '1. Pico (↑ / ↓)',
-    region: '2. Região + Pico',
+    region: '2. Pico + Região',
     full: '3. Completo'
   };
   const STATS_KEY = 'ruba_eq_stats_v2';
@@ -42,8 +42,10 @@
       <line x1="8" y1="19" x2="140" y2="19" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="3 3"/>
       <path d="M 14 19 Q 42 19 74 7 T 134 19" fill="rgba(94,194,183,0.18)" stroke="#5ec2b7" stroke-width="2.3" stroke-linecap="round"/>
       <text x="10" y="42" fill="#a89cc8" font-size="7.5" font-family="monospace">0 dB · FR</text>
-      <path d="M 172 32 V 8 M 165 15 L 172 8 L 179 15" stroke="#5ec2b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 198 8 V 32 M 191 25 L 198 32 L 205 25" stroke="#c9b8ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Seta para cima: cor brilhante (claro/brilho) -->
+      <path d="M 172 32 V 8 M 165 15 L 172 8 L 179 15" stroke="#e0f2fe" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Seta para baixo: cor mais escura (grave/base) -->
+      <path d="M 198 8 V 32 M 191 25 L 198 32 L 205 25" stroke="#b45309" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   `;
 
@@ -72,15 +74,18 @@
   }
 
   const SVG_REGION_SPECTRUM = `
-    <svg width="100%" height="44" viewBox="0 0 220 44" fill="none" style="display:block" aria-hidden="true">
-      <rect x="2" y="3" width="216" height="24" rx="5" fill="rgba(14,10,26,0.82)" stroke="rgba(176,148,255,0.3)" stroke-width="1"/>
-      <line x1="74" y1="3" x2="74" y2="27" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
-      <line x1="146" y1="3" x2="146" y2="27" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
-      <line x1="6" y1="17" x2="214" y2="17" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="2.5 2.5"/>
-      <path d="M 10 17 Q 38 17 42 10 T 70 17 M 78 17 Q 110 17 110 7.5 T 142 17 M 150 17 Q 180 17 186 11 T 212 17" fill="rgba(94,194,183,0.14)" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round"/>
-      <text x="38" y="39" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">GRAVE</text>
-      <text x="110" y="39" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">MÉDIO</text>
-      <text x="182" y="39" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">AGUDO</text>
+    <svg width="100%" height="52" viewBox="0 0 220 52" fill="none" style="display:block" aria-hidden="true">
+      <rect x="2" y="3" width="216" height="22" rx="5" fill="rgba(14,10,26,0.82)" stroke="rgba(176,148,255,0.3)" stroke-width="1"/>
+      <line x1="74" y1="3" x2="74" y2="25" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
+      <line x1="146" y1="3" x2="146" y2="25" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
+      <line x1="6" y1="15" x2="214" y2="15" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="2.5 2.5"/>
+      <path d="M 10 15 Q 38 15 42 8 T 70 15 M 78 15 Q 110 15 110 6 T 142 15 M 150 15 Q 180 15 186 9 T 212 15" fill="rgba(94,194,183,0.14)" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round"/>
+      <!-- Setas horizontais: grave (esquerda, escura) e agudo (direita, clara) -->
+      <path d="M 96 34 H 14 M 21 29 L 14 34 L 21 39" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 124 34 H 206 M 199 29 L 206 34 L 199 39" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="38" y="49" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">GRAVE</text>
+      <text x="110" y="49" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">MÉDIO</text>
+      <text x="182" y="49" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">AGUDO</text>
     </svg>
   `;
 
@@ -416,6 +421,7 @@
      ========================================================================= */
   function renderHud(options = {}) {
     const showModeToggle = Boolean(options.showModeToggle);
+    const isTestActive = showModeToggle && state.mode === 'teste';
     const activeMode = showModeToggle ? state.trainMode : stats.lastMode;
     const activeBucket = stats.modes[activeMode] || stats.modes.polarity;
     const polBucket = stats.modes.polarity;
@@ -455,19 +461,19 @@
             </div>
             <div class="vu-sub">${subText}</div>
             <div class="vu-sub" style="font-size:.74rem;opacity:.82;margin-top:2px">
-Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.streak}/${polBucket.best} · Região+Pico: ${regBucket.streak}/${regBucket.best}
+Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.streak}/${polBucket.best} · Pico+Região: ${regBucket.streak}/${regBucket.best}
             </div>
           </div>
         </div>
         ${showModeToggle ? `
           <div class="mode-toggle" role="group" aria-label="Modo de treino">
-            <button type="button" class="mode-btn ${state.trainMode === 'polarity' ? 'is-active' : ''}" data-train-mode="polarity">
+            <button type="button" class="mode-btn ${isTestActive && state.trainMode === 'polarity' ? 'is-active' : ''}" data-train-mode="polarity">
               <span>1. Pico</span>${SVG_PEAK_ARROWS}
             </button>
-            <button type="button" class="mode-btn ${state.trainMode === 'region' ? 'is-active' : ''}" data-train-mode="region">
-              <span>2. Região + Pico</span>${SVG_REGION_SPECTRUM}
+            <button type="button" class="mode-btn ${isTestActive && state.trainMode === 'region' ? 'is-active' : ''}" data-train-mode="region">
+              <span>2. Pico + Região</span>${SVG_REGION_SPECTRUM}
             </button>
-            <button type="button" class="mode-btn ${state.trainMode === 'full' ? 'is-active' : ''}" data-train-mode="full">
+            <button type="button" class="mode-btn ${isTestActive && state.trainMode === 'full' ? 'is-active' : ''}" data-train-mode="full">
               <span>3. Completo</span>${SVG_FULL_ISO}
             </button>
           </div>
@@ -574,14 +580,14 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
           <div class="stat-sub" style="margin-top:6px">Resposta FR · polaridade</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Teste 2 · Região + Pico</div>
+          <div class="stat-label">Teste 2 · Pico + Região</div>
           ${SVG_REGION_SPECTRUM}
-          <div class="stat-sub" style="margin-top:6px">3 regiões + subida/descida</div>
+          <div class="stat-sub" style="margin-top:6px">Subida/descida + 3 regiões</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Teste 3 · Completo</div>
           ${SVG_FULL_ISO}
-          <div class="stat-sub" style="margin-top:6px">Pico + polaridade + regiões + 10 ISO</div>
+          <div class="stat-sub" style="margin-top:6px">Região + pico + bandas do gráfico FR</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Sequência (${activeLabel})</div>
@@ -788,24 +794,13 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
       <div class="card">
         <div class="exercise-head">
           <div>
-            <h3 style="margin:0 0 4px">2. Região + Pico</h3>
-            <p style="margin:0;color:#cfc5e6;font-size:.98rem">Marque a região e a direção antes de verificar.</p>
+            <h3 style="margin:0 0 4px">2. Pico + Região</h3>
+            <p style="margin:0;color:#cfc5e6;font-size:.98rem">Marque a direção do pico e a região antes de verificar.</p>
           </div>
           <div class="exercise-head-svg">${SVG_REGION_SPECTRUM}</div>
         </div>
         <div class="step-block">
-          <h4>Passo 1 — Região</h4>
-          <div class="step-grid-equal">
-            ${['low', 'mid', 'high'].map((r) => `
-              <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}">
-                <strong>${REGION_LABELS[r]}${markTag(r, state.target.region, state.guessRegion)}</strong>
-              </button>
-            `).join('')}
-          </div>
-          ${state.answered ? (regionOk ? `<p class="step-msg is-ok">✓ ${REGION_LABELS[state.target.region]}</p>` : `<p class="step-msg is-err">× Era ${REGION_LABELS[state.target.region]}</p>`) : ''}
-        </div>
-        <div class="step-block">
-          <h4>Passo 2 — Direção</h4>
+          <h4>Passo 1 — Direção (Pico)</h4>
           <div class="step-grid-equal">
             <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost">
               <strong>Subida (Boost)${markTag('boost', state.target.dir, state.guessDir)}</strong>
@@ -818,6 +813,17 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
           </div>
           ${state.answered ? (dirOk ? `<p class="step-msg is-ok">✓ ${DIR_LABELS[state.target.dir]}</p>` : `<p class="step-msg is-err">× Era ${DIR_LABELS[state.target.dir]}</p>`) : ''}
         </div>
+        <div class="step-block">
+          <h4>Passo 2 — Região</h4>
+          <div class="step-grid-equal">
+            ${['low', 'mid', 'high'].map((r) => `
+              <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}">
+                <strong>${REGION_LABELS[r]}${markTag(r, state.target.region, state.guessRegion)}</strong>
+              </button>
+            `).join('')}
+          </div>
+          ${state.answered ? (regionOk ? `<p class="step-msg is-ok">✓ ${REGION_LABELS[state.target.region]}</p>` : `<p class="step-msg is-err">× Era ${REGION_LABELS[state.target.region]}</p>`) : ''}
+        </div>
         ${liveGuessBar}
         <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px">
           <button type="button" class="btn btn-secondary" id="checkAnswerBtn">Verificar resposta</button>
@@ -829,7 +835,7 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
       <div class="card">
         <div class="exercise-head">
           <div>
-            <h3 style="margin:0 0 4px">3. Teste completo (Região + Pico + 10 bandas ISO)</h3>
+            <h3 style="margin:0 0 4px">3. Teste completo (Região + pico + bandas do gráfico FR)</h3>
             <p style="margin:0;color:#cfc5e6;font-size:.98rem">Combine região, direção e banda ISO.</p>
           </div>
           <div class="exercise-head-svg">${SVG_FULL_ISO}</div>
@@ -858,7 +864,7 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
           </div>
         </div>
         <div class="step-block">
-          <h4>Passo 3 — Banda ISO</h4>
+          <h4>Passo 3 — Banda do gráfico FR</h4>
           <div class="bands-grid">
             ${ISO_BANDS.map((b) => `
               <button type="button" class="band-option ${getFreqCls(b.freq)}" data-guess-freq="${b.freq}">
@@ -926,7 +932,7 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
         </button>
         <button type="button" class="mode-tab ${state.mode === 'teste' ? 'is-active' : ''}" data-mode="teste">
           2. Teste de Percepção de Frequências Sonoras
-          <small>Escada: 1. Pico ↑/↓ → 2. Região+Pico → 3. Completo</small>
+          <small>Escada: 1. Pico ↑/↓ → 2. Pico+Região → 3. Completo</small>
         </button>
       </div>
       ${state.mode === 'aprender' ? labView : testView}
