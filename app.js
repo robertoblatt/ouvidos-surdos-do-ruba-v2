@@ -33,6 +33,95 @@
   };
   const STATS_KEY = 'ruba_eq_stats_v2';
 
+  function ensureHeroResponsiveStyle() {
+    if (document.getElementById('ruba-hero-responsive')) return;
+    const style = document.createElement('style');
+    style.id = 'ruba-hero-responsive';
+    style.textContent = `
+      .ruba-hero-2col {
+        display: grid;
+        grid-template-columns: minmax(0, 1.12fr) minmax(260px, 370px);
+        align-items: center;
+        gap: 28px;
+        overflow: hidden;
+      }
+      .ruba-hero-copy {
+        text-align: left;
+        min-width: 0;
+      }
+      .ruba-hero-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        width: 100%;
+        min-width: 0;
+      }
+      .ruba-vinyl-frame {
+        position: relative;
+        width: clamp(220px, 28vw, 350px);
+        aspect-ratio: 1 / 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .ruba-vinyl-frame .vinyl {
+        width: 100%;
+        height: 100%;
+      }
+      .ruba-vinyl-frame .vinyl-center {
+        width: 48%;
+        height: 48%;
+      }
+      .ruba-vinyl-chips {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, auto));
+        justify-content: center;
+        gap: 8px 10px;
+        width: 100%;
+        max-width: 380px;
+      }
+      .ruba-vinyl-chip {
+        position: static !important;
+        transform: none !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 6px 11px;
+        border-radius: 999px;
+        font-size: .78rem;
+        font-weight: 600;
+        color: #ede7ff;
+        background: rgba(14, 10, 26, 0.84);
+        border: 1px solid rgba(176, 148, 255, 0.34);
+        white-space: nowrap;
+      }
+      @media (max-width: 860px) {
+        .ruba-hero-2col {
+          grid-template-columns: 1fr;
+          gap: 20px;
+          padding: 20px 16px;
+        }
+        .ruba-vinyl-frame {
+          width: min(275px, 74vw);
+        }
+        .ruba-vinyl-chips {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          max-width: 100%;
+        }
+        .ruba-vinyl-chip {
+          white-space: normal;
+          text-align: center;
+          font-size: .74rem;
+          padding: 6px 9px;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
   /* =========================================================================
      2. GRÁFICOS SVG E CANVAS
      ========================================================================= */
@@ -611,27 +700,33 @@
   }
 
   function renderHome(root) {
+    ensureHeroResponsiveStyle();
     const activeBucket = stats.modes[stats.lastMode] || stats.modes.polarity;
     const activeLabel = TRAIN_MODE_LABELS[stats.lastMode] || '1. Pico (↑ / ↓)';
 
     root.innerHTML = `
       ${renderHud({ showModeToggle: false })}
-      <section class="hero" style="grid-template-columns:1fr;justify-items:center;text-align:center;gap:22px">
-        <div style="max-width:680px">
+      <section class="hero ruba-hero-2col">
+        <div class="ruba-hero-copy">
           <p class="nav-group-label" style="color:#5ec2b7">Ouvido Surdos do Ruba · v2.8</p>
           <h1 style="margin:6px 0 8px;font-size:2.15rem;line-height:1.15">Treine o ouvido para enxergar frequências.</h1>
           <p style="margin:0 0 12px;font-size:1.18rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
           <p style="margin:0;color:#e2daf7;line-height:1.6;font-size:1.05rem">Explore as regiões do som no <strong>Laboratório</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
         </div>
-        <div class="hero-visual" style="width:min(340px,82vw);aspect-ratio:1/1;margin:0 auto">
-          <div class="vinyl" style="width:100%;height:100%">
-            <div class="vinyl-center" style="width:46%;height:46%">
-              <img src="./ruba-orelhudo.jpg" alt="Ruba" />
+        <div class="ruba-hero-stage">
+          <div class="ruba-vinyl-frame">
+            <div class="vinyl">
+              <div class="vinyl-center">
+                <img src="./ruba-orelhudo.jpg" alt="Ruba" />
+              </div>
             </div>
           </div>
-          <span class="vinyl-chip chip-top">10 Bandas ISO</span>
-          <span class="vinyl-chip chip-bottom-left">Peaking A/B</span>
-          <span class="vinyl-chip chip-bottom-right">5 faixas + Ruído</span>
+          <div class="ruba-vinyl-chips" aria-label="Recursos do aplicativo">
+            <span class="ruba-vinyl-chip">10 Bandas ISO</span>
+            <span class="ruba-vinyl-chip">Peaking A/B</span>
+            <span class="ruba-vinyl-chip">5 Faixas + Ruído</span>
+            <span class="ruba-vinyl-chip">Seu áudio local</span>
+          </div>
         </div>
       </section>
 
@@ -694,6 +789,7 @@
   }
 
   function renderPercepcao(root) {
+    ensureHeroResponsiveStyle();
     const audio = window.rubaAudio;
     audio.setVolume(state.volume);
     const isPolarity = state.trainMode === 'polarity';
