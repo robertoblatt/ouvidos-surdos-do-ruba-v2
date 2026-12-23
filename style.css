@@ -639,3 +639,9 @@ body {
   .vu-card { padding: 10px 12px; gap: 10px; }
   .vu-svg { width: 94px; height: 50px; }
 }
+html[data-theme="dark"] .lab-info-card.is-active-band,
+html[data-theme="light"] .lab-info-card.is-active-band,
+.lab-info-card.is-active-band {
+  border-color: #5ec2b7 !important;
+  box-shadow: 0 0 0 2px rgba(94, 194, 183, 0.45) !important;
+}
