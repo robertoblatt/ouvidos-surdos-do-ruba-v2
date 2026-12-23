@@ -1,70 +1,301 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ouvidos Surdos do Ruba v2.8</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./style.css?v=8" />
   <style>
-    @media (max-width: 768px) {
-      .support-banner,
-      .support-box,
-      .donate-card,
-      [data-support],
-      .support-disclosure {
-        order: 99 !important;
-        position: static !important;
-        top: auto !important;
-      }
+    :root{
+      --cyan:#5ec2b7;
+      --cyan-dim:rgba(94,194,183,.14);
+      --cyan-border:rgba(94,194,183,.38);
+      --cyan-text:#0b1a18;
+      --hero-grad:linear-gradient(135deg,#4b31b8 0%,#2a2485 52%,#194575 100%);
     }
+    body{font-size:16px !important;line-height:1.55 !important}
+    .hero{position:relative;display:grid;grid-template-columns:1.25fr .75fr;gap:28px;align-items:center;padding:38px 40px;border-radius:26px;background:var(--hero-grad);border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden}
+    .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+    .hero-actions .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:12px;font-size:.96rem;font-weight:700;text-decoration:none;transition:transform .15s ease,background .15s ease}
+    .hero-actions .btn-primary{background:#fff;color:#1c1333;box-shadow:0 8px 20px rgba(0,0,0,.22)}
+    .hero-actions .btn-secondary{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28)}
+    .hero-actions .btn:hover{transform:translateY(-1px)}
+    .hero-visual{position:relative;display:grid;place-items:center;min-height:280px}
+    .vinyl{position:relative;width:260px;height:260px;border-radius:50%;background:repeating-radial-gradient(circle at center,#111 0px,#111 3px,#1c1c24 4px,#111 6px);box-shadow:0 20px 50px rgba(0,0,0,.55),inset 0 0 0 6px rgba(255,255,255,.08);display:grid;place-items:center;animation:spinVinyl 14s linear infinite}
+    .vinyl-center{position:relative;width:62%;height:62%;border-radius:50%;overflow:hidden;border:4px solid rgba(255,255,255,.85);box-shadow:0 0 24px rgba(154,116,255,.5);background:#17102c}
+    .vinyl-center img{width:100%;height:100%;object-fit:cover;object-position:center 25%;display:block}
+    .vinyl-chip{position:absolute;padding:6px 13px;border-radius:999px;background:rgba(15,10,29,.85);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:.78rem;font-weight:700;backdrop-filter:blur(8px);white-space:nowrap}
+    .chip-top{top:8px;left:4px}.chip-bottom-left{bottom:14px;left:0}.chip-bottom-right{bottom:26px;right:0}
+
+    .stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:22px}
+    .stat-card{background:rgba(29,20,54,.88);border:1px solid rgba(176,148,255,.2);border-radius:18px;padding:22px 24px;box-shadow:0 12px 28px rgba(0,0,0,.24)}
+    .stat-label{font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;color:#a99ccf;font-weight:700}
+    .stat-value{font-size:2rem;font-weight:800;line-height:1.15;margin:8px 0 6px;color:#f6f3ff}
+    .stat-sub{font-size:.88rem;color:var(--cyan);font-weight:600}
+
+    .card{background:rgba(29,20,54,.88);border:1px solid rgba(176,148,255,.22);border-radius:20px;padding:26px 28px;box-shadow:0 14px 32px rgba(0,0,0,.26);margin-bottom:20px}
+    .card h3{margin:0 0 12px;font-size:1.22rem;font-weight:700;color:#f6f3ff}
+    .card p{font-size:.98rem;line-height:1.6}
+
+    /* Card de destaque em azulão para as abas de Percepção */
+    .card-hero{background:var(--hero-grad) !important;border:1px solid rgba(255,255,255,.2) !important;box-shadow:0 20px 48px rgba(0,0,0,.34) !important}
+    .card-hero h3{color:#fff !important}
+    .card-hero p{color:#e6e0fb !important}
+
+    .mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0 22px}
+    .mode-tab{padding:16px 20px;border-radius:16px;border:1px solid rgba(176,148,255,.28);background:rgba(23,16,44,.9);color:#e2daf7;font-size:1rem;font-weight:700;cursor:pointer;text-align:left;transition:all .15s ease}
+    .mode-tab small{display:block;font-size:.86rem;font-weight:500;color:#a99ccf;margin-top:5px}
+    .mode-tab.is-active{background:linear-gradient(135deg,#5ec2b7,#42a398);color:var(--cyan-text);border-color:var(--cyan)}
+    .mode-tab.is-active small{color:#102b28}
+
+    .info-callout{padding:16px 18px;border-radius:14px;background:rgba(94,194,183,.08);border:1px solid rgba(94,194,183,.26);color:#e4f7f4;font-size:.95rem;line-height:1.6;margin-bottom:18px}
+    .info-callout strong{color:var(--cyan)}
+
+    .pill-btn{padding:11px 19px;border-radius:999px;border:1px solid rgba(176,148,255,.34);background:rgba(154,116,255,.12);color:#eee8ff;font-size:.95rem;font-weight:600;cursor:pointer;transition:all .15s ease}
+    .pill-btn:hover{background:rgba(154,116,255,.26)}
+    .pill-btn.is-active{background:var(--cyan);color:var(--cyan-text);border-color:var(--cyan);font-weight:800}
+
+    .lab-bands,.source-row,.level-row,.step-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:12px;border:1px solid transparent;font-size:.95rem;font-weight:700;cursor:pointer;text-decoration:none;transition:transform .14s ease,background .15s ease}
+    .btn:hover{transform:translateY(-1px)}
+    .btn-primary{background:#fff;color:#1c1333}
+    .btn-secondary{background:linear-gradient(90deg,#5d4bff,#7c4dff);color:#fff}
+    .btn-ghost{background:rgba(154,116,255,.18);color:#f3efff;border-color:rgba(176,148,255,.3)}
+
+    .compare-controls{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:16px}
+    .vol-wrap{display:flex;align-items:center;gap:10px;background:rgba(15,10,29,.55);padding:8px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);font-size:.94rem}
+    .vol-wrap input[type="range"]{accent-color:var(--cyan)}
+
+    .ab-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .ab-card{padding:18px 20px;border-radius:14px;border:2px solid rgba(255,255,255,.2);background:rgba(15,10,29,.42);color:#f6f3ff;text-align:left;cursor:pointer;transition:all .15s ease}
+    .ab-card.is-active{border-color:var(--cyan);background:rgba(94,194,183,.2)}
+    .ab-card strong{display:block;font-size:1.12rem;margin-bottom:5px}
+    .ab-card small{color:#d5ccf0;font-size:.88rem}
+
+    .step-block{margin-top:18px;padding-top:16px;border-top:1px solid rgba(176,148,255,.18)}
+    .step-block h4{margin:0 0 10px;font-size:1.03rem;color:#f6f3ff}
+    .band-option,.dir-option{padding:13px 15px;border-radius:12px;border:1px solid rgba(176,148,255,.26);background:rgba(23,16,44,.9);color:#f3efff;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-size:.95rem}
+    .band-option.is-selected,.dir-option.is-selected{border-color:var(--cyan);background:rgba(94,194,183,.2)}
+    .band-option small,.dir-option small{color:#b7aad8;font-size:.82rem}
+    .bands-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:9px;margin-top:10px}
+
+    .feedback-box{margin-top:18px;padding:18px;border-radius:14px;background:rgba(15,10,29,.75);border:1px solid rgba(176,148,255,.26);line-height:1.6;font-size:.96rem}
+    .eq-canvas{width:100%;height:195px;display:block;border-radius:12px;background:#0e0a1a;border:1px solid rgba(255,255,255,.16);margin-top:14px}
+
+    /* === VU METER ANALÓGICO, MODO POLARIDADE & DOMÍNIO === */
+    .ruba-hud{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:14px 0 18px;padding:14px 18px;border-radius:18px;background:rgba(23,16,44,.92);border:1px solid rgba(176,148,255,.26);box-shadow:0 12px 28px rgba(0,0,0,.24)}
+    .vu-card{display:flex;align-items:center;gap:14px}
+    .vu-svg{width:136px;height:auto;overflow:visible}
+    .vu-stats{display:flex;align-items:center;gap:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.84rem;letter-spacing:.06em;color:#c9bedf}
+    .vu-stats strong{color:#f6f3ff;font-size:1.02rem}
+    .vu-led{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .25s ease,box-shadow .25s ease}
+    .vu-led.is-on{background:var(--cyan);box-shadow:0 0 10px rgba(94,194,183,.85)}
+    .vu-sub{margin-top:4px;font-size:.84rem;color:#b7aad8}
+
+    .mode-toggle{display:inline-flex;padding:3px;border-radius:10px;background:rgba(15,10,29,.75);border:1px solid rgba(176,148,255,.24)}
+    .mode-btn{border:0;background:transparent;color:#c9bedf;padding:7px 14px;border-radius:8px;font-size:.86rem;font-weight:700;cursor:pointer;transition:background .18s ease,color .18s ease}
+    .mode-btn.is-active{background:var(--cyan);color:var(--cyan-text);font-weight:800}
+
+    .polarity-prompt{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;border-left:4px solid var(--cyan);background:rgba(94,194,183,.11);border-radius:0 12px 12px 0;font-size:.96rem}
+    .polarity-prompt strong{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.1rem;color:#fff}
+    .polarity-prompt small{color:#d5ece9}
+
+    .freq-mastery-dot{display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;vertical-align:middle;background:rgba(255,255,255,.18)}
+    .freq-mastery-dot.is-low{background:#e8717a}
+    .freq-mastery-dot.is-mid{background:#f59e0b}
+    .freq-mastery-dot.is-high{background:var(--cyan)}
+
+    .sidebar-support{margin-top:auto;margin-bottom:12px;padding:14px;border-radius:14px;background:rgba(154,116,255,.08);border:1px solid rgba(176,148,255,.18);font-size:.78rem;line-height:1.45;color:#c1b5e0}
+    .sidebar-support-title{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:.82rem;font-weight:700;color:#f3efff}
+    .sidebar-support p{margin:0 0 8px}
+    .pix-row{display:flex;flex-direction:column;gap:6px}
+    .pix-key{display:block;padding:6px 8px;border-radius:8px;background:rgba(15,10,29,.65);border:1px solid rgba(176,148,255,.22);color:var(--cyan);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.74rem;font-weight:600;text-align:center;word-break:break-all}
+    .pix-copy-btn{width:100%;padding:7px 10px;border-radius:8px;border:1px solid var(--cyan-border);background:var(--cyan-dim);color:var(--cyan);font-size:.76rem;font-weight:700;cursor:pointer}
+    .pix-copy-btn:hover{background:var(--cyan);color:var(--cyan-text)}
+    @keyframes spinVinyl{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+    /* Correção Mobile */
+    @media (max-width:960px){
+      .app-shell{display:flex !important;flex-direction:column !important;width:100% !important;min-height:100vh !important}
+      .sidebar{position:static !important;width:100% !important;min-width:0 !important;max-width:100% !important;height:auto !important;border-right:none !important;border-bottom:1px solid rgba(176,148,255,.18) !important;padding:16px !important;box-sizing:border-box !important}
+      .main{width:100% !important;min-width:0 !important;max-width:100% !important;margin-left:0 !important;padding:16px 12px 28px !important;box-sizing:border-box !important;overflow-x:hidden !important}
+      .side-nav{display:flex !important;flex-wrap:wrap !important;gap:6px !important;margin:10px 0 !important}
+      .side-nav .nav-group-label{width:100% !important;margin:6px 0 2px !important}
+      .side-nav .nav-item{padding:7px 11px !important;font-size:.86rem !important}
+      .sidebar-support{margin-top:10px !important;margin-bottom:10px !important}
+      .mode-tabs,.ab-grid,.hero{grid-template-columns:1fr !important}
+      .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+      .card{padding:18px !important}
+    }
+    /* === MELHORIA DE LEGIBILIDADE (ESTILO LIMPO / FONTE MAIS GORDA) === */
+    body, button, input {
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif !important;
+      font-size: 17px !important;
+      line-height: 1.62 !important;
+    }
+
+    .info-callout {
+      font-size: 1.08rem !important;
+      font-weight: 500 !important;
+      line-height: 1.68 !important;
+      padding: 20px 22px !important;
+    }
+    .info-callout strong {
+      font-weight: 800 !important;
+    }
+
+    .card h3 {
+      font-size: 1.32rem !important;
+      font-weight: 800 !important;
+      margin-bottom: 14px !important;
+    }
+    .card p {
+      font-size: 1.05rem !important;
+      font-weight: 500 !important;
+      line-height: 1.65 !important;
+    }
+
+    .mode-tab {
+      font-size: 1.06rem !important;
+      font-weight: 800 !important;
+    }
+    .mode-tab small {
+      font-size: 0.92rem !important;
+      font-weight: 500 !important;
+    }
+
+    .pill-btn {
+      font-size: 1rem !important;
+      font-weight: 700 !important;
+      padding: 12px 20px !important;
+    }
+
+    .step-block h4 {
+      font-size: 1.12rem !important;
+      font-weight: 800 !important;
+    }
+
+    .band-option, .dir-option {
+      font-size: 1rem !important;
+      font-weight: 700 !important;
+    }
+    .band-option small, .dir-option small {
+      font-size: 0.88rem !important;
+      font-weight: 500 !important;
+    }
+
+    .ab-card strong {
+      font-size: 1.18rem !important;
+      font-weight: 800 !important;
+    }
+    .ab-card small {
+      font-size: 0.94rem !important;
+      font-weight: 500 !important;
+    }
+    /* === FEEDBACK DISCRETO DE CERTO / ERRADO NOS BOTÕES === */
+    .dir-option.is-wrong,
+    .band-option.is-wrong {
+      border-color: rgba(232, 113, 122, 0.72) !important;
+      background: rgba(232, 113, 122, 0.14) !important;
+      color: #ffdce0 !important;
+    }
+    .dir-option.is-correct,
+    .band-option.is-correct {
+      border-color: #5ec2b7 !important;
+      background: rgba(94, 194, 183, 0.22) !important;
+      color: #e8fbf9 !important;
+    }
+    .step-msg {
+      margin: 10px 0 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .step-msg.is-ok { color: #5ec2b7; }
+    .step-msg.is-err { color: #f0959d; }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar" aria-label="Navegação principal">
-      <div class="nav-group-label">Ouvidos Surdos</div>
-      <a class="nav-item" data-route="#/inicio" href="#/inicio">Início</a>
-      <a class="nav-item" data-route="#/percepcao" href="#/percepcao">Percepção</a>
-      <a class="nav-item" data-route="#/equalizacao" href="#/equalizacao">Equalização</a>
-      <a class="nav-item" data-route="#/teoria" href="#/teoria">Teoria</a>
-      <a class="nav-item" data-route="#/escuta-ativa" href="#/escuta-ativa">DJ &amp; Mix</a>
-      <a class="nav-item" data-route="#/biblioteca" href="#/biblioteca">Biblioteca</a>
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">OR</div>
+        <div>
+          <strong>Ouvidos Surdos do Ruba</strong>
+          <span>percepção · equalização · cabine</span>
+        </div>
+      </div>
+
+      <nav class="side-nav" aria-label="Navegação principal">
+        <a href="#/inicio" data-route="#/inicio" class="nav-item">Início</a>
+        <a href="#/percepcao" data-route="#/percepcao" class="nav-item">Percepção auditiva</a>
+        <a href="#/equalizacao" data-route="#/equalizacao" class="nav-item">Equalização &amp; Alvos</a>
+        <a href="#/teoria" data-route="#/teoria" class="nav-item">Teoria musical</a>
+
+        <p class="nav-group-label">Praticar</p>
+        <a href="#/escuta-ativa" data-route="#/escuta-ativa" class="nav-item">DJ &amp; mixagem</a>
+        <a href="#/biblioteca" data-route="#/biblioteca" class="nav-item">Biblioteca</a>
+      </nav>
+
+      <div class="sidebar-support" aria-label="Apoio ao projeto">
+        <div class="sidebar-support-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5ec2b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+          </svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5ec2b7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
+          </svg>
+          <span>Apoie o projeto!</span>
+        </div>
+        <p>
+          Não sou dev — sou um audiófilo ajustando milhares de linhas com <strong>IAs gratuitas</strong>. Se curtiu, qualquer Pix ajuda a usar <strong>IAs pagas</strong> nas próximas versões. O código é aberto para a comunidade! Abraços audiófilos.
+        </p>
+        <div class="pix-row">
+          <code class="pix-key" id="pixKeyText">audioruba@gmail.com</code>
+          <button type="button" class="pix-copy-btn" id="copyPixBtn" aria-label="Copiar chave Pix">Copiar chave Pix</button>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Alternar tema">
+          ☀️ Tema claro
+        </button>
+      </div>
     </aside>
 
-    <main class="main-area">
-      <div id="app-root"></div>
-
-      <footer id="app-footer-support" style="margin-top:28px">
-        <details class="support-disclosure">
-          <summary>Apoio ao projeto</summary>
-          <p>Se quiser apoiar o Ouvidos Surdos do Ruba, o espaço fica aqui no fim — sem atravessar o treino.</p>
-        </details>
-      </footer>
-    </main>
+    <main id="app-root" class="main"></main>
   </div>
 
-  <script src="./audio-engine.js"></script>
-  <script src="./app.js"></script>
   <script>
     (function () {
-      function demoteMobileSupport() {
-        if (window.innerWidth > 768) return;
-        const footer = document.getElementById('app-footer-support');
-        const main = document.querySelector('.main-area');
-        if (!footer || !main) return;
-        const candidates = main.querySelectorAll(
-          '[data-support], .support-banner, .support-box, .donate-card, .apoio-card'
-        );
-        candidates.forEach((el) => {
-          if (!footer.contains(el)) {
-            footer.prepend(el);
-          }
-        });
-      }
-      window.addEventListener('DOMContentLoaded', demoteMobileSupport);
-      window.addEventListener('hashchange', () => setTimeout(demoteMobileSupport, 0));
-      window.addEventListener('resize', demoteMobileSupport);
+      const btn = document.getElementById('copyPixBtn');
+      const key = document.getElementById('pixKeyText');
+      if (!btn || !key) return;
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(key.textContent.trim());
+          btn.textContent = '✓ Chave copiada!';
+          setTimeout(() => { btn.textContent = 'Copiar chave Pix'; }, 2000);
+        } catch (e) {
+          const range = document.createRange();
+          range.selectNodeContents(key);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          document.execCommand('copy');
+          sel.removeAllRanges();
+          btn.textContent = '✓ Chave copiada!';
+          setTimeout(() => { btn.textContent = 'Copiar chave Pix'; }, 2000);
+        }
+      });
     })();
   </script>
+
+  <script src="./audio-engine.js?v=2.9"></script>
+  <script src="./app.js?v=2.9"></script>
 </body>
 </html>
