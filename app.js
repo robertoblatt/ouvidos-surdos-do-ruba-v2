@@ -28,19 +28,41 @@
   const stats = (() => {
     try {
       const parsed = JSON.parse(localStorage.getItem(STATS_KEY));
+      const modes = parsed?.modes && typeof parsed.modes === 'object' ? parsed.modes : {};
+      const fullStreak = Number(modes.full?.streak ?? parsed?.streak) || 0;
+      const fullBest = Number(modes.full?.best ?? parsed?.best) || 0;
+      const polarityStreak = Number(modes.polarity?.streak) || 0;
+      const polarityBest = Number(modes.polarity?.best) || 0;
       return {
-        streak: Number(parsed?.streak) || 0,
-        best: Number(parsed?.best) || 0,
+        lastMode: parsed?.lastMode === 'polarity' ? 'polarity' : 'full',
+        modes: {
+          full: { streak: fullStreak, best: fullBest },
+          polarity: { streak: polarityStreak, best: polarityBest }
+        },
         bands: parsed?.bands && typeof parsed.bands === 'object' ? parsed.bands : {}
       };
     } catch {
-      return { streak: 0, best: 0, bands: {} };
+      return {
+        lastMode: 'full',
+        modes: {
+          full: { streak: 0, best: 0 },
+          polarity: { streak: 0, best: 0 }
+        },
+        bands: {}
+      };
     }
   })();
 
   function saveStats() {
     try {
-      localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+      const active = stats.modes[stats.lastMode] || stats.modes.full;
+      localStorage.setItem(STATS_KEY, JSON.stringify({
+        lastMode: stats.lastMode,
+        streak: active.streak,
+        best: active.best,
+        modes: stats.modes,
+        bands: stats.bands
+      }));
     } catch {
       // ignora erro de armazenamento
     }
@@ -61,7 +83,7 @@
 
   const state = {
     mode: 'aprender',
-    trainMode: 'full', // 'full' | 'polarity'
+    trainMode: stats.lastMode, // 'full' | 'polarity'
     source: 'pink',
     loadingSource: false,
     fileName: '',
@@ -87,12 +109,17 @@
     const key = `${source}:${freq}`;
     if (!stats.bands[key]) stats.bands[key] = { hits: 0, tries: 0 };
     stats.bands[key].tries += 1;
+
+    const modeKey = state.trainMode === 'polarity' ? 'polarity' : 'full';
+    const bucket = stats.modes[modeKey];
+    stats.lastMode = modeKey;
+
     if (isCorrect) {
       stats.bands[key].hits += 1;
-      stats.streak += 1;
-      if (stats.streak > stats.best) stats.best = stats.streak;
+      bucket.streak += 1;
+      if (bucket.streak > bucket.best) bucket.best = bucket.streak;
     } else {
-      stats.streak = 0;
+      bucket.streak = 0;
     }
     state.lastCorrect = isCorrect;
     saveStats();
@@ -117,11 +144,18 @@
 
   function renderHud(options = {}) {
     const showModeToggle = Boolean(options.showModeToggle);
-    const clamped = Math.min(stats.streak, 10);
-    const angle = -55 + (clamped / 10) * 107;
-    const isLocked = stats.streak >= 3;
+    const activeMode = showModeToggle ? state.trainMode : stats.lastMode;
+    const activeBucket = stats.modes[activeMode] || stats.modes.full;
+    const fullBucket = stats.modes.full;
+    const polarityBucket = stats.modes.polarity;
 
-    let subText = state.trainMode === 'polarity' ? 'Sessão: Polaridade (- / +)' : 'Modo: Teste completo';
+    const clamped = Math.min(activeBucket.streak, 10);
+    const angle = -55 + (clamped / 10) * 107;
+    const isLocked = activeBucket.streak >= 3;
+
+    let subText = activeMode === 'polarity'
+      ? 'Sessão: Pico (subida / descida)'
+      : 'Modo: Teste completo';
     if (state.lastCorrect === true) {
       subText = isLocked ? 'Lock de precisão ativo' : 'Sinal alinhado';
     } else if (state.lastCorrect === false) {
@@ -144,17 +178,20 @@
           </svg>
           <div class="vu-meta">
             <div class="vu-stats">
-              <span>SEQ <strong>${stats.streak}</strong></span>
-              <span>REC <strong>${stats.best}</strong></span>
+              <span>SEQ <strong>${activeBucket.streak}</strong></span>
+              <span>REC <strong>${activeBucket.best}</strong></span>
               <span class="vu-led ${isLocked ? 'is-on' : ''}" title="Lock de precisão"></span>
             </div>
             <div class="vu-sub">${subText}</div>
+            <div class="vu-sub" style="font-size:.76rem;opacity:.82;margin-top:2px">
+              Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polarityBucket.streak}/${polarityBucket.best}
+            </div>
           </div>
         </div>
         ${showModeToggle ? `
           <div class="mode-toggle" role="group" aria-label="Modo de treino">
             <button type="button" class="mode-btn ${state.trainMode === 'full' ? 'is-active' : ''}" data-train-mode="full">Completo</button>
-            <button type="button" class="mode-btn ${state.trainMode === 'polarity' ? 'is-active' : ''}" data-train-mode="polarity">Polaridade</button>
+            <button type="button" class="mode-btn ${state.trainMode === 'polarity' ? 'is-active' : ''}" data-train-mode="polarity">Pico (↑ / ↓)</button>
           </div>
         ` : ''}
       </div>
@@ -259,6 +296,9 @@
   }
 
   function renderHome(root) {
+    const activeBucket = stats.modes[stats.lastMode] || stats.modes.full;
+    const activeLabel = stats.lastMode === 'polarity' ? 'Pico ↑/↓' : 'Completo';
+
     root.innerHTML = `
       ${renderHud({ showModeToggle: false })}
       <section class="hero">
@@ -304,7 +344,11 @@
         <div class="stat-card"><div class="stat-label">Passo 1</div><div class="stat-value">3</div><div class="stat-sub">Regiões gerais</div></div>
         <div class="stat-card"><div class="stat-label">Passo 2</div><div class="stat-value">2</div><div class="stat-sub">Boost ou Cut</div></div>
         <div class="stat-card"><div class="stat-label">Passo 3</div><div class="stat-value">10</div><div class="stat-sub">Bandas ISO (Hz)</div></div>
-        <div class="stat-card"><div class="stat-label">Sequência</div><div class="stat-value">${stats.streak}</div><div class="stat-sub">Recorde: ${stats.best}</div></div>
+        <div class="stat-card">
+          <div class="stat-label">Sequência (${activeLabel})</div>
+          <div class="stat-value">${activeBucket.streak}</div>
+          <div class="stat-sub">Recorde: ${activeBucket.best}</div>
+        </div>
       </div>
 
       <div style="display:flex;justify-content:flex-end;margin-top:20px">
@@ -433,22 +477,22 @@
       <div class="polarity-prompt">
         <span>Alvo visível:</span>
         <strong>${formatFreq(state.target.freq)}</strong>
-        <small>Ouça A → B e diga apenas se houve corte (-) ou reforço (+).</small>
+        <small>Ouça A → B e diga apenas se foi subida (↑) ou descida (↓).</small>
       </div>
     ` : '';
 
     const testAnswerBlock = isPolarity ? `
       <div class="card">
-        <h3>3. Sessão de polaridade (só direção)</h3>
+        <h3>3. Pico: subida ou descida?</h3>
         <div class="step-block" style="margin-top:0;padding-top:0;border-top:none">
-          <h4>Em ${formatFreq(state.target.freq)}, o B subiu ou desceu?</h4>
+          <h4>Em ${formatFreq(state.target.freq)}, o pico foi de subida ou de descida?</h4>
           <div class="step-grid">
             <button type="button" class="dir-option ${getDirCls('boost')}" data-guess-dir="boost">
-              <strong>Reforço (aumentou · Boost)${markTag('boost', state.target.dir, state.guessDir)}</strong>
+              <strong>Subida (Reforço · Boost)${markTag('boost', state.target.dir, state.guessDir)}</strong>
               <small>+${state.levelDb} dB · pico para cima</small>
             </button>
             <button type="button" class="dir-option ${getDirCls('cut')}" data-guess-dir="cut">
-              <strong>Corte (diminuiu · Cut)${markTag('cut', state.target.dir, state.guessDir)}</strong>
+              <strong>Descida (Corte · Cut)${markTag('cut', state.target.dir, state.guessDir)}</strong>
               <small>-${state.levelDb} dB · pico para baixo</small>
             </button>
           </div>
@@ -617,6 +661,8 @@
     root.querySelectorAll('[data-train-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.trainMode = btn.dataset.trainMode;
+        stats.lastMode = state.trainMode;
+        saveStats();
         state.mode = 'teste';
         audio.resetAllFilters();
         pickNewRound();
@@ -816,7 +862,7 @@
       checkBtn.addEventListener('click', () => {
         if (state.trainMode === 'polarity') {
           if (!state.guessDir) {
-            alert('Escolha Reforço (Boost) ou Corte (Cut).');
+            alert('Escolha Subida (Boost) ou Descida (Cut).');
             return;
           }
           const isCorrect = state.guessDir === state.target.dir;
