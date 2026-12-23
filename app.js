@@ -42,9 +42,7 @@
       <line x1="8" y1="19" x2="140" y2="19" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="3 3"/>
       <path d="M 14 19 Q 42 19 74 7 T 134 19" fill="rgba(94,194,183,0.18)" stroke="#5ec2b7" stroke-width="2.3" stroke-linecap="round"/>
       <text x="10" y="42" fill="#a89cc8" font-size="7.5" font-family="monospace">0 dB · FR</text>
-      <!-- Seta para cima: cor brilhante (claro/brilho) -->
       <path d="M 172 32 V 8 M 165 15 L 172 8 L 179 15" stroke="#e0f2fe" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <!-- Seta para baixo: cor mais escura (grave/base) -->
       <path d="M 198 8 V 32 M 191 25 L 198 32 L 205 25" stroke="#b45309" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   `;
@@ -74,37 +72,48 @@
   }
 
   const SVG_REGION_SPECTRUM = `
-    <svg width="100%" height="52" viewBox="0 0 220 52" fill="none" style="display:block" aria-hidden="true">
+    <svg width="100%" height="54" viewBox="0 0 220 54" fill="none" style="display:block" aria-hidden="true">
       <rect x="2" y="3" width="216" height="22" rx="5" fill="rgba(14,10,26,0.82)" stroke="rgba(176,148,255,0.3)" stroke-width="1"/>
       <line x1="74" y1="3" x2="74" y2="25" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
       <line x1="146" y1="3" x2="146" y2="25" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
       <line x1="6" y1="15" x2="214" y2="15" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="2.5 2.5"/>
       <path d="M 10 15 Q 38 15 42 8 T 70 15 M 78 15 Q 110 15 110 6 T 142 15 M 150 15 Q 180 15 186 9 T 212 15" fill="rgba(94,194,183,0.14)" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round"/>
-      <!-- Setas horizontais: grave (esquerda, escura) e agudo (direita, clara) -->
-      <path d="M 96 34 H 14 M 21 29 L 14 34 L 21 39" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M 124 34 H 206 M 199 29 L 206 34 L 199 39" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="38" y="49" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">GRAVE</text>
-      <text x="110" y="49" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">MÉDIO</text>
-      <text x="182" y="49" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">AGUDO</text>
+      <path d="M 20 34 H 104 M 26 30 L 20 34 L 26 38 M 98 30 L 104 34 L 98 38" stroke="#b45309" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 116 34 H 200 M 122 30 L 116 34 L 122 38 M 194 30 L 200 34 L 194 38" stroke="#e0f2fe" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="38" y="50" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">GRAVE</text>
+      <text x="110" y="50" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">MÉDIO</text>
+      <text x="182" y="50" fill="#d8cff0" font-size="7.5" text-anchor="middle" font-family="sans-serif">AGUDO</text>
     </svg>
   `;
 
   const SVG_FULL_ISO = `
-    <svg width="100%" height="44" viewBox="0 0 220 44" fill="none" style="display:block" aria-hidden="true">
-      <rect x="2" y="3" width="216" height="24" rx="5" fill="rgba(14,10,26,0.82)" stroke="rgba(176,148,255,0.3)" stroke-width="1"/>
-      <line x1="6" y1="17" x2="214" y2="17" stroke="rgba(255,255,255,0.26)" stroke-width="1" stroke-dasharray="2 2"/>
-      <path d="M 10 17 Q 30 17 46 8 T 84 17 T 136 17 T 182 10 T 212 17" fill="rgba(94,194,183,0.14)" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round"/>
+    <svg width="100%" height="52" viewBox="0 0 220 52" fill="none" style="display:block" aria-hidden="true">
+      <rect x="2" y="3" width="216" height="22" rx="5" fill="rgba(14,10,26,0.82)" stroke="rgba(176,148,255,0.3)" stroke-width="1"/>
+      <line x1="6" y1="15" x2="214" y2="15" stroke="rgba(255,255,255,0.26)" stroke-width="1" stroke-dasharray="2 2"/>
+      <path d="M 10 15 Q 30 15 46 7 T 84 15 T 136 15 T 182 9 T 212 15" fill="rgba(94,194,183,0.14)" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round"/>
+      <path d="M 18 33 V 27 M 15 30 L 18 27 L 21 30" stroke="#e0f2fe" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 28 27 V 33 M 25 30 L 28 33 L 31 30" stroke="#b45309" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 40 30 H 64 M 44 27 L 40 30 L 44 33 M 60 27 L 64 30 L 60 33" stroke="#c9b8ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="#5ec2b7">
+        <circle cx="84" cy="30" r="2"/>
+        <circle cx="106" cy="30" r="2"/>
+        <circle cx="128" cy="30" r="2"/>
+        <circle cx="150" cy="30" r="2"/>
+        <circle cx="172" cy="30" r="2"/>
+        <circle cx="194" cy="30" r="2"/>
+        <circle cx="212" cy="30" r="2"/>
+      </g>
       <g fill="#c9b8ff" font-size="6.5" font-family="monospace" text-anchor="middle">
-        <text x="18" y="38">31</text>
-        <text x="40" y="38">63</text>
-        <text x="62" y="38">125</text>
-        <text x="84" y="38">250</text>
-        <text x="106" y="38">500</text>
-        <text x="128" y="38">1k</text>
-        <text x="150" y="38">2k</text>
-        <text x="172" y="38">4k</text>
-        <text x="194" y="38">8k</text>
-        <text x="212" y="38">16k</text>
+        <text x="18" y="47">31</text>
+        <text x="40" y="47">63</text>
+        <text x="62" y="47">125</text>
+        <text x="84" y="47">250</text>
+        <text x="106" y="47">500</text>
+        <text x="128" y="47">1k</text>
+        <text x="150" y="47">2k</text>
+        <text x="172" y="47">4k</text>
+        <text x="194" y="47">8k</text>
+        <text x="212" y="47">16k</text>
       </g>
     </svg>
   `;
@@ -419,6 +428,15 @@
   /* =========================================================================
      4. TELAS E COMPONENTES
      ========================================================================= */
+  function renderAppNote() {
+    return `
+      <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px;padding:0 2px">
+        <span style="font-size:.82rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#a89cc8">Ouvido Surdos do Ruba</span>
+        <span style="font-size:.78rem;color:#9d91bd">Feito por não-desenvolvedor · projeto independente para ajudar a comunidade audiófila brasileira e inspirar outros projetos</span>
+      </div>
+    `;
+  }
+
   function renderHud(options = {}) {
     const showModeToggle = Boolean(options.showModeToggle);
     const isTestActive = showModeToggle && state.mode === 'teste';
@@ -440,8 +458,9 @@
     }
 
     return `
+      ${renderAppNote()}
       <div class="ruba-hud">
-        <div class="vu-card" id="vuCard" title="Precisão e sequência atual">
+        <div class="vu-card" id="vuCard" title="Medidor do seu desempenho no curso (não é volume do áudio)">
           <svg class="vu-svg" viewBox="0 0 180 95" aria-label="Medidor VU de desempenho">
             <path d="M 20 82 A 70 70 0 0 1 160 82" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="6" stroke-linecap="round"/>
             <path d="M 125 22 A 70 70 0 0 1 160 82" fill="none" stroke="#ff6b35" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
@@ -457,11 +476,11 @@
             <div class="vu-stats">
               <span>SEQ <strong>${activeBucket.streak}</strong></span>
               <span>REC <strong>${activeBucket.best}</strong></span>
-              <span class="vu-led ${isLocked ? 'is-on' : ''}" title="Lock de precisão"></span>
+              <span class="vu-led ${isLocked ? 'is-on' : ''}" title="Lock de precisão (3 acertos seguidos)"></span>
             </div>
             <div class="vu-sub">${subText}</div>
-            <div class="vu-sub" style="font-size:.74rem;opacity:.82;margin-top:2px">
-Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.streak}/${polBucket.best} · Pico+Região: ${regBucket.streak}/${regBucket.best}
+            <div class="vu-sub" style="font-size:.73rem;opacity:.82;margin-top:2px">
+              Acertos seguidos · Lock em 3 · Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.streak}/${polBucket.best} · Pico+Região: ${regBucket.streak}/${regBucket.best}
             </div>
           </div>
         </div>
@@ -478,6 +497,9 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
             </button>
           </div>
         ` : ''}
+      </div>
+      <div style="font-size:.74rem;color:#9d91bd;margin:-4px 0 12px;padding:0 2px">
+        * Este medidor indica o seu desempenho no curso (sequência atual de acertos, recorde e lock em 3 seguidos).
       </div>
     `;
   }
@@ -528,26 +550,82 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
     `;
   }
 
+  function renderHomeIndexCard() {
+    const items = [
+      {
+        title: 'Frequências Essenciais',
+        badge: 'Base',
+        badgeBg: 'rgba(176,148,255,0.18)',
+        badgeColor: '#dcd2ff',
+        desc: 'O que é frequência (Hz) e como o espectro se divide em Graves, Médios e Agudos antes de qualquer ajuste.'
+      },
+      {
+        title: 'Percepção Auditiva',
+        badge: 'Ativo',
+        badgeBg: 'rgba(94,194,183,0.18)',
+        badgeColor: '#6ee7b7',
+        desc: 'Laboratório em 3 degraus (Isolar, Boost/Cut e Pico Peaking) e Teste de Percepção de Frequências Sonoras em 3 passos com comparação A/B.'
+      },
+      {
+        title: 'Equalização & Alvos',
+        badge: 'Em breve',
+        badgeBg: 'rgba(245,158,11,0.16)',
+        badgeColor: '#fbbf24',
+        desc: 'Curvas isofônicas (Fletcher-Munson), equalização corretiva, shelves e alvos de frequência.'
+      },
+      {
+        title: 'Teoria Musical',
+        badge: 'Em breve',
+        badgeBg: 'rgba(245,158,11,0.16)',
+        badgeColor: '#fbbf24',
+        desc: 'Campo harmônico, graus, ciclo das quintas e percepção de intervalos musicais.'
+      },
+      {
+        title: 'Escuta Ativa & Biblioteca',
+        badge: 'Em breve',
+        badgeBg: 'rgba(245,158,11,0.16)',
+        badgeColor: '#fbbf24',
+        desc: 'Análise de mixagem, escuta crítica de timbres e acervo de referências sonoras.'
+      }
+    ];
+
+    return `
+      <section class="card" style="margin-top:20px" aria-label="Índice do curso">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+          <h3 style="margin:0">O que você encontra aqui?</h3>
+          <span style="font-size:.82rem;color:#a89cc8">Mapa do curso (somente leitura)</span>
+        </div>
+        <div style="display:grid;gap:12px">
+          ${items.map((item) => `
+            <div style="padding:12px 14px;border-radius:10px;background:rgba(14,10,26,0.58);border:1px solid rgba(176,148,255,0.2)">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+                <strong style="font-size:1rem;color:#f3eeff">${item.title}</strong>
+                <span style="font-size:.74rem;font-weight:700;padding:2px 8px;border-radius:999px;background:${item.badgeBg};color:${item.badgeColor}">${item.badge}</span>
+              </div>
+              <p style="margin:0;font-size:.93rem;line-height:1.52;color:#cfc5e6">${item.desc}</p>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    `;
+  }
+
   function renderHome(root) {
     const activeBucket = stats.modes[stats.lastMode] || stats.modes.polarity;
     const activeLabel = TRAIN_MODE_LABELS[stats.lastMode] || '1. Pico (↑ / ↓)';
 
     root.innerHTML = `
       ${renderHud({ showModeToggle: false })}
-      <section class="hero">
-        <div>
-          <p class="nav-group-label" style="color:#5ec2b7">Ouvidos Surdos do Ruba v2.8</p>
+      <section class="hero" style="grid-template-columns:1fr;justify-items:center;text-align:center;gap:22px">
+        <div style="max-width:680px">
+          <p class="nav-group-label" style="color:#5ec2b7">Ouvido Surdos do Ruba · v2.8</p>
           <h1 style="margin:6px 0 8px;font-size:2.15rem;line-height:1.15">Treine o ouvido para enxergar frequências.</h1>
-          <p style="margin:0 0 14px;font-size:1.18rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
-          <p style="color:#e2daf7;line-height:1.6;font-size:1.05rem">Explore as regiões do som no <strong>Laboratório</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="#/percepcao">Abrir Percepção Auditiva →</a>
-            <a class="btn btn-secondary" href="#/equalizacao">Equalização &amp; Alvos</a>
-          </div>
+          <p style="margin:0 0 12px;font-size:1.18rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
+          <p style="margin:0;color:#e2daf7;line-height:1.6;font-size:1.05rem">Explore as regiões do som no <strong>Laboratório</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
         </div>
-        <div class="hero-visual">
-          <div class="vinyl">
-            <div class="vinyl-center">
+        <div class="hero-visual" style="width:min(340px,82vw);aspect-ratio:1/1;margin:0 auto">
+          <div class="vinyl" style="width:100%;height:100%">
+            <div class="vinyl-center" style="width:46%;height:46%">
               <img src="./ruba-orelhudo.jpg" alt="Ruba" />
             </div>
           </div>
@@ -556,6 +634,8 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
           <span class="vinyl-chip chip-bottom-right">5 faixas + Ruído</span>
         </div>
       </section>
+
+      ${renderHomeIndexCard()}
 
       <section class="card" style="margin-top:22px">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px">
@@ -571,6 +651,10 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
           Todo som é uma vibração no ar. A <strong>frequência</strong> (medida em <strong>Hz</strong>) é simplesmente a velocidade dessa vibração: quanto mais lenta, mais <strong>grave</strong>; quanto mais rápida, mais <strong>aguda</strong>. Uma música inteira acontece ao mesmo tempo em três grandes faixas:
         </p>
         ${renderFrequencyGuideCards()}
+        <div class="hero-actions" style="margin-top:20px;justify-content:flex-start">
+          <a class="btn btn-primary" href="#/percepcao" id="openLabHomeBtn">Abrir Laboratório →</a>
+          <a class="btn btn-secondary" href="#/percepcao?mode=teste" id="openTestHomeBtn">Abrir Teste</a>
+        </div>
       </section>
 
       <div class="stats-grid">
@@ -582,7 +666,7 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
         <div class="stat-card">
           <div class="stat-label">Teste 2 · Pico + Região</div>
           ${SVG_REGION_SPECTRUM}
-          <div class="stat-sub" style="margin-top:6px">Subida/descida + 3 regiões</div>
+          <div class="stat-sub" style="margin-top:6px">Andamento horizontal + 3 regiões</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Teste 3 · Completo</div>
@@ -596,6 +680,17 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
         </div>
       </div>
     `;
+
+    root.querySelector('#openLabHomeBtn')?.addEventListener('click', () => {
+      state.mode = 'aprender';
+    });
+    root.querySelector('#openTestHomeBtn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      state.mode = 'teste';
+      window.location.hash = '#/percepcao';
+      renderPercepcao(root);
+      scrollTopNow();
+    });
   }
 
   function renderPercepcao(root) {
@@ -921,7 +1016,7 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
 
     root.innerHTML = `
       <header style="margin-bottom:8px">
-        <p class="nav-group-label" style="color:#5ec2b7">Ouvidos Surdos do Ruba v2.8</p>
+        <p class="nav-group-label" style="color:#5ec2b7">Ouvido Surdos do Ruba · v2.8</p>
         <h1 style="margin:4px 0 6px;font-size:1.85rem">Percepção auditiva</h1>
       </header>
       ${renderHud({ showModeToggle: true })}
