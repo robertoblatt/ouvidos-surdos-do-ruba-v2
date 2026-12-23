@@ -93,6 +93,7 @@
         path: 'M 10 26 L 210 26',
         area: 'M 10 26 L 210 26 L 210 46 L 10 46 Z',
         badge: '0 dB · Flat',
+        rangeNote: '20 Hz – 20 kHz (sem corte)',
         ticks: ['20', '100', '500', '2k', '10k', '20k']
       },
       low: {
@@ -111,6 +112,7 @@
         path: 'M 10 14 L 78 14 Q 108 16 134 40 L 210 44',
         area: 'M 10 14 L 78 14 Q 108 16 134 40 L 210 44 L 210 46 L 10 46 Z',
         badge: 'LPF · FR',
+        rangeNote: '20 – 250 Hz (cai acima)',
         ticks: ['20', '63', '250', '1k', '4k', '20k']
       },
       mid: {
@@ -130,6 +132,7 @@
         path: 'M 10 44 Q 48 43 74 15 L 138 15 Q 168 39 210 44',
         area: 'M 10 44 Q 48 43 74 15 L 138 15 Q 168 39 210 44 L 210 46 L 10 46 Z',
         badge: 'BPF · FR',
+        rangeNote: '250 Hz – 3 kHz (miolo 500–1,5k)',
         ticks: ['20', '250', '500', '1k', '3k', '20k']
       },
       high: {
@@ -148,6 +151,7 @@
         path: 'M 10 44 L 94 40 Q 120 16 152 14 L 210 14',
         area: 'M 10 44 L 94 40 Q 120 16 152 14 L 210 14 L 210 46 L 10 46 Z',
         badge: 'HPF · FR',
+        rangeNote: '3 – 20 kHz (cai abaixo)',
         ticks: ['20', '250', '1k', '3k', '8k', '20k']
       }
     };
@@ -156,7 +160,7 @@
     const tickX = [10, 50, 90, 130, 170, 210];
 
     return `
-      <svg width="100%" height="62" viewBox="0 0 222 62" fill="none" style="display:block;margin:6px 0 10px" aria-hidden="true">
+      <svg width="100%" height="62" viewBox="0 0 222 62" fill="none" style="display:block;margin:6px 0 4px" aria-hidden="true">
         <defs>
           ${cfg.strokeDef}
           ${cfg.areaDef}
@@ -175,6 +179,7 @@
           <text x="${tickX[i]}" y="59" fill="#b7aad8" font-size="8" font-family="monospace" text-anchor="middle">${t}</text>
         `).join('')}
       </svg>
+      <div style="font-size:.82rem;color:#c9bedf;font-family:monospace;margin:0 0 10px">${cfg.rangeNote}</div>
     `;
   }
 
@@ -574,7 +579,7 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
       <div class="card">
         <h3>Degrau 1 — Isolar regiões (filtros de faixa)</h3>
         <p style="margin:0 0 12px;font-size:1.08rem;line-height:1.62">
-          Aqui não é um ajuste em <em>uma frequência isolada</em>, e sim uma <strong>peneira por região inteira</strong>: o que está autorizado <strong>passa</strong>, e as outras duas regiões ficam <strong>abafadas/cortadas</strong>.
+          Aqui não é um ajuste em <em>uma frequência isolada</em>, e sim uma <strong>peneira por região inteira</strong>: o que está liberado <strong>passa</strong>, e as outras duas regiões ficam <strong>abafadas/cortadas</strong>.
         </p>
         <div class="lab-bands">
           <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Flat (sem filtro)</button>
@@ -587,22 +592,22 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
         </p>
         <div class="lab-info-grid">
           <div class="lab-info-card ${state.labBand === 'low' ? 'is-active-band' : ''}">
-            <div class="freq-guide-eyebrow" style="color:#ea580c">Autorizado · Terra e sub-graves</div>
+            <div class="freq-guide-eyebrow" style="color:#ea580c">Liberado · Graves e sub-graves (terra / chão)</div>
             <strong style="color:#fb923c">Passa-graves (Low Pass)</strong>
             ${renderRegionFrSvg('low')}
             Passa a região grave inteira; <strong>médios e agudos ficam abafados</strong>. Como ouvir uma festa do lado de fora com a porta fechada.
           </div>
           <div class="lab-info-card ${state.labBand === 'mid' ? 'is-active-band' : ''}">
-            <div class="freq-guide-eyebrow" style="color:#34d399">Autorizado · Ponte e presença</div>
+            <div class="freq-guide-eyebrow" style="color:#34d399">Liberado · Médios (vozes, guitarras e presença)</div>
             <strong style="color:#6ee7b7">Passa-médios (Band Pass)</strong>
             ${renderRegionFrSvg('mid')}
             Passa o miolo inteiro; <strong>extremos graves e agudos ficam abafados</strong>. Como ouvir num telefone antigo ou megafone.
           </div>
           <div class="lab-info-card ${state.labBand === 'high' ? 'is-active-band' : ''}">
-            <div class="freq-guide-eyebrow" style="color:#e0f2fe">Autorizado · Diamante e ar</div>
+            <div class="freq-guide-eyebrow" style="color:#e0f2fe">Liberado · Agudos e médio-agudo (brilho e ar)</div>
             <strong style="color:#f0f9ff">Passa-agudos (High Pass)</strong>
             ${renderRegionFrSvg('high')}
-            Passa o brilho inteiro; <strong>graves e médios-graves ficam abafados</strong>. Como um fone distante focado em pratos e chiado.
+            Passa a região aguda e o médio-agudo (conforme o corte); <strong>graves e médios-graves ficam abafados</strong>. Como um fone distante focado em pratos e chiado.
           </div>
         </div>
         <div class="info-callout" style="margin-top:16px;margin-bottom:0">
