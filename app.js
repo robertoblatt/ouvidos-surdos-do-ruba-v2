@@ -40,27 +40,29 @@
     style.textContent = `
       .ruba-hero-2col {
         display: grid;
-        grid-template-columns: minmax(0, 1.12fr) minmax(260px, 370px);
-        align-items: center;
-        gap: 28px;
+        grid-template-columns: minmax(0, 0.92fr) minmax(320px, 1.18fr);
+        align-items: start;
+        gap: 32px;
         overflow: hidden;
+        padding: 28px 26px;
       }
       .ruba-hero-copy {
         text-align: left;
         min-width: 0;
+        padding-top: 4px;
       }
       .ruba-hero-stage {
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
-        gap: 14px;
+        justify-content: flex-start;
+        gap: 18px;
         width: 100%;
         min-width: 0;
       }
       .ruba-vinyl-frame {
         position: relative;
-        width: clamp(220px, 28vw, 350px);
+        width: clamp(270px, 34vw, 420px);
         aspect-ratio: 1 / 1;
         display: flex;
         align-items: center;
@@ -71,16 +73,15 @@
         height: 100%;
       }
       .ruba-vinyl-frame .vinyl-center {
-        width: 48%;
-        height: 48%;
+        width: 50%;
+        height: 50%;
       }
       .ruba-vinyl-chips {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, auto));
-        justify-content: center;
-        gap: 8px 10px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 12px;
         width: 100%;
-        max-width: 380px;
+        max-width: 440px;
       }
       .ruba-vinyl-chip {
         position: static !important;
@@ -89,33 +90,32 @@
         align-items: center;
         justify-content: center;
         gap: 6px;
-        padding: 6px 11px;
+        padding: 9px 14px;
         border-radius: 999px;
-        font-size: .78rem;
-        font-weight: 600;
-        color: #ede7ff;
-        background: rgba(14, 10, 26, 0.84);
-        border: 1px solid rgba(176, 148, 255, 0.34);
-        white-space: nowrap;
+        font-size: .9rem;
+        font-weight: 700;
+        color: #f4efff;
+        background: rgba(14, 10, 26, 0.88);
+        border: 1px solid rgba(176, 148, 255, 0.42);
+        text-align: center;
+        line-height: 1.25;
       }
-      @media (max-width: 860px) {
+      @media (max-width: 920px) {
         .ruba-hero-2col {
           grid-template-columns: 1fr;
-          gap: 20px;
+          gap: 22px;
           padding: 20px 16px;
         }
         .ruba-vinyl-frame {
-          width: min(275px, 74vw);
+          width: min(295px, 78vw);
         }
         .ruba-vinyl-chips {
           grid-template-columns: repeat(2, minmax(0, 1fr));
           max-width: 100%;
         }
         .ruba-vinyl-chip {
-          white-space: normal;
-          text-align: center;
-          font-size: .74rem;
-          padding: 6px 9px;
+          font-size: .82rem;
+          padding: 8px 10px;
         }
       }
     `;
@@ -608,8 +608,8 @@
           </button>
         `).join('')}
         <label class="pill-btn ${state.source === 'file' ? 'is-active' : ''}" style="display:inline-flex;align-items:center;cursor:pointer">
-          Carregar minha música
-          <input type="file" class="audio-file-input" accept="audio/*" hidden />
+          Carregar minha música (MP3 ou FLAC)
+          <input type="file" class="audio-file-input" accept="audio/*,.flac,.mp3" hidden />
         </label>
       </div>
       ${state.loadingSource ? `<p style="font-size:.95rem;color:#5ec2b7;margin:10px 0 0">Carregando faixa...</p>` : ''}
@@ -653,7 +653,7 @@
         badge: 'Ativo',
         badgeBg: 'rgba(94,194,183,0.18)',
         badgeColor: '#6ee7b7',
-        desc: 'Laboratório em 3 degraus (Isolar, Boost/Cut e Pico Peaking) e Teste de Percepção de Frequências Sonoras em 3 passos com comparação A/B.'
+        desc: 'Otimização de frequências em 3 degraus (Isolar, Boost/Cut e Pico Peaking) e Teste de Percepção de Frequências Sonoras em 3 passos com comparação A/B.'
       },
       {
         title: 'Equalização & Alvos',
@@ -708,24 +708,24 @@
       ${renderHud({ showModeToggle: false })}
       <section class="hero ruba-hero-2col">
         <div class="ruba-hero-copy">
-          <p class="nav-group-label" style="color:#5ec2b7">Ouvido Surdos do Ruba · v2.8</p>
-          <h1 style="margin:6px 0 8px;font-size:2.15rem;line-height:1.15">Treine o ouvido para enxergar frequências.</h1>
-          <p style="margin:0 0 12px;font-size:1.18rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
-          <p style="margin:0;color:#e2daf7;line-height:1.6;font-size:1.05rem">Explore as regiões do som no <strong>Laboratório</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
+          <p class="nav-group-label" style="color:#5ec2b7;font-size:.92rem;letter-spacing:.1em">Ouvido Surdos do Ruba · v2.8</p>
+          <h1 style="margin:8px 0 12px;font-size:2.55rem;line-height:1.1">Treine o ouvido para enxergar frequências.</h1>
+          <p style="margin:0 0 14px;font-size:1.3rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
+          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Explore as regiões do som em <strong>Otimização de frequências</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
         </div>
         <div class="ruba-hero-stage">
           <div class="ruba-vinyl-frame">
             <div class="vinyl">
               <div class="vinyl-center">
-                <img src="./ruba-orelhudo.jpg" alt="Ruba" />
+                <img src="./ruba-orelhudo.jpg" alt="Mestre Ruba" />
               </div>
             </div>
           </div>
           <div class="ruba-vinyl-chips" aria-label="Recursos do aplicativo">
             <span class="ruba-vinyl-chip">10 Bandas ISO</span>
-            <span class="ruba-vinyl-chip">Peaking A/B</span>
+            <span class="ruba-vinyl-chip">A/B (Peaking)</span>
             <span class="ruba-vinyl-chip">5 Faixas + Ruído</span>
-            <span class="ruba-vinyl-chip">Seu áudio local</span>
+            <span class="ruba-vinyl-chip">Seu áudio local (MP3 ou FLAC)</span>
           </div>
         </div>
       </section>
@@ -747,7 +747,7 @@
         </p>
         ${renderFrequencyGuideCards()}
         <div class="hero-actions" style="margin-top:20px;justify-content:flex-start">
-          <a class="btn btn-primary" href="#/percepcao" id="openLabHomeBtn">Abrir Laboratório →</a>
+          <a class="btn btn-primary" href="#/percepcao" id="openOptHomeBtn">Abrir Otimização de frequências →</a>
           <a class="btn btn-secondary" href="#/percepcao?mode=teste" id="openTestHomeBtn">Abrir Teste</a>
         </div>
       </section>
@@ -776,7 +776,7 @@
       </div>
     `;
 
-    root.querySelector('#openLabHomeBtn')?.addEventListener('click', () => {
+    root.querySelector('#openOptHomeBtn')?.addEventListener('click', () => {
       state.mode = 'aprender';
     });
     root.querySelector('#openTestHomeBtn')?.addEventListener('click', (e) => {
@@ -795,7 +795,7 @@
     const isPolarity = state.trainMode === 'polarity';
     const isRegion = state.trainMode === 'region';
 
-    const labView = `
+    const optView = `
       <div class="card">
         <h3>Fonte de áudio &amp; Player</h3>
         ${renderSourceRow()}
@@ -884,6 +884,14 @@
           <button type="button" class="pill-btn ${state.previewGain === -6 ? 'is-active' : ''}" data-preview-gain="-6">Pico para baixo (-6 dB)</button>
         </div>
         <canvas class="eq-canvas" id="labPreviewCanvas"></canvas>
+      </div>
+
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
+        <div>
+          <h3 style="margin:0 0 4px">Pronto para testar o ouvido?</h3>
+          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Depois de passar pelos 3 degraus, abra o Teste de Percepção de Frequências Sonoras.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="goToTestBtn">Abrir Teste →</button>
       </div>
     `;
 
@@ -1118,7 +1126,7 @@
       ${renderHud({ showModeToggle: true })}
       <div class="mode-tabs">
         <button type="button" class="mode-tab ${state.mode === 'aprender' ? 'is-active' : ''}" data-mode="aprender">
-          1. Aprender (Laboratório)
+          1. Otimização de frequências
           <small>3 degraus: Isolar, Boost/Cut e Pico Peaking</small>
         </button>
         <button type="button" class="mode-tab ${state.mode === 'teste' ? 'is-active' : ''}" data-mode="teste">
@@ -1126,8 +1134,18 @@
           <small>Escada: 1. Pico ↑/↓ → 2. Pico+Região → 3. Completo</small>
         </button>
       </div>
-      ${state.mode === 'aprender' ? labView : testView}
+      ${state.mode === 'aprender' ? optView : testView}
     `;
+
+    root.querySelector('#goToTestBtn')?.addEventListener('click', () => {
+      state.mode = 'teste';
+      audio.resetAllFilters();
+      const gainDb = state.target.dir === 'boost' ? state.levelDb : -state.levelDb;
+      audio.setTestEQ(state.target.freq, gainDb);
+      audio.applyCompareMode(state.compare);
+      renderPercepcao(root);
+      scrollTopNow();
+    });
 
     root.querySelectorAll('[data-train-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
