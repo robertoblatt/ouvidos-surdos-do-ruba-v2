@@ -40,48 +40,58 @@
     style.textContent = `
       .ruba-hero-2col {
         display: grid;
-        grid-template-columns: minmax(0, 0.92fr) minmax(320px, 1.18fr);
-        align-items: start;
-        gap: 32px;
+        grid-template-columns: minmax(0, 0.95fr) minmax(320px, 1.15fr);
+        align-items: center;
+        gap: 28px;
         overflow: hidden;
-        padding: 28px 26px;
+        padding: 26px 26px;
       }
       .ruba-hero-copy {
         text-align: left;
         min-width: 0;
-        padding-top: 4px;
+        align-self: center;
       }
       .ruba-hero-stage {
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: flex-start;
-        gap: 18px;
+        justify-content: center;
+        gap: 14px;
         width: 100%;
         min-width: 0;
       }
       .ruba-vinyl-frame {
         position: relative;
-        width: clamp(270px, 34vw, 420px);
+        width: clamp(270px, 34vw, 410px);
+        max-width: 100%;
         aspect-ratio: 1 / 1;
+        flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: center;
       }
       .ruba-vinyl-frame .vinyl {
-        width: 100%;
-        height: 100%;
+        width: 100% !important;
+        height: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
       }
       .ruba-vinyl-frame .vinyl-center {
-        width: 50%;
-        height: 50%;
+        width: 52% !important;
+        height: 52% !important;
+      }
+      .ruba-vinyl-frame .vinyl-chip,
+      .ruba-vinyl-frame .chip-top,
+      .ruba-vinyl-frame .chip-bottom-left,
+      .ruba-vinyl-frame .chip-bottom-right {
+        display: none !important;
       }
       .ruba-vinyl-chips {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px 12px;
+        gap: 9px 10px;
         width: 100%;
-        max-width: 440px;
+        max-width: 410px;
       }
       .ruba-vinyl-chip {
         position: static !important;
@@ -89,21 +99,20 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
-        padding: 9px 14px;
+        padding: 8px 12px;
         border-radius: 999px;
-        font-size: .9rem;
+        font-size: .86rem;
         font-weight: 700;
         color: #f4efff;
         background: rgba(14, 10, 26, 0.88);
         border: 1px solid rgba(176, 148, 255, 0.42);
         text-align: center;
-        line-height: 1.25;
+        line-height: 1.2;
       }
       @media (max-width: 920px) {
         .ruba-hero-2col {
           grid-template-columns: 1fr;
-          gap: 22px;
+          gap: 20px;
           padding: 20px 16px;
         }
         .ruba-vinyl-frame {
@@ -114,8 +123,8 @@
           max-width: 100%;
         }
         .ruba-vinyl-chip {
-          font-size: .82rem;
-          padding: 8px 10px;
+          font-size: .8rem;
+          padding: 7px 10px;
         }
       }
     `;
@@ -717,7 +726,7 @@
           <div class="ruba-vinyl-frame">
             <div class="vinyl">
               <div class="vinyl-center">
-                <img src="./ruba-orelhudo.jpg" alt="Mestre Ruva" />
+                <img src="./ruba-orelhudo.jpg" alt="Ruba" />
               </div>
             </div>
           </div>
@@ -1116,6 +1125,38 @@
         </div>
       </div>
       ${testAnswerBlock}
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
+        <div>
+          <h3 style="margin:0 0 4px">Quer rever os 3 degraus?</h3>
+          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Volte para a Aprendizagem inicial de frequências quando quiser.</p>
+        </div>
+        <button type="button" class="btn btn-ghost" id="backToLearnBtn">← Voltar para Aprendizagem inicial</button>
+      </div>
+    `;
+
+    const learnHeaderCard = `
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div>
+            <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Etapa 1</span>
+            <h2 style="margin:4px 0 4px;font-size:1.35rem">Aprendizagem inicial de frequências</h2>
+            <p style="margin:0;color:#cfc5e6;font-size:.96rem">3 degraus práticos: Isolar regiões, Boost/Cut e Pico Peaking — o Teste aparece no final.</p>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const testHeaderTabs = `
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab" data-mode="aprender">
+          1. Aprendizagem inicial de frequências
+          <small>3 degraus: Isolar, Boost/Cut e Pico Peaking</small>
+        </button>
+        <button type="button" class="mode-tab is-active" data-mode="teste">
+          2. Teste de Percepção de Frequências Sonoras
+          <small>Escada: 1. Pico ↑/↓ → 2. Pico+Região → 3. Completo</small>
+        </button>
+      </div>
     `;
 
     root.innerHTML = `
@@ -1124,16 +1165,7 @@
         <h1 style="margin:4px 0 6px;font-size:1.85rem">Percepção auditiva</h1>
       </header>
       ${renderHud({ showModeToggle: true })}
-      <div class="mode-tabs">
-        <button type="button" class="mode-tab ${state.mode === 'aprender' ? 'is-active' : ''}" data-mode="aprender">
-          1. Aprendizagem inicial de frequências
-          <small>3 degraus: Isolar, Boost/Cut e Pico Peaking</small>
-        </button>
-        <button type="button" class="mode-tab ${state.mode === 'teste' ? 'is-active' : ''}" data-mode="teste">
-          2. Teste de Percepção de Frequências Sonoras
-          <small>Escada: 1. Pico ↑/↓ → 2. Pico+Região → 3. Completo</small>
-        </button>
-      </div>
+      ${state.mode === 'aprender' ? learnHeaderCard : testHeaderTabs}
       ${state.mode === 'aprender' ? learnView : testView}
     `;
 
@@ -1143,6 +1175,13 @@
       const gainDb = state.target.dir === 'boost' ? state.levelDb : -state.levelDb;
       audio.setTestEQ(state.target.freq, gainDb);
       audio.applyCompareMode(state.compare);
+      renderPercepcao(root);
+      scrollTopNow();
+    });
+
+    root.querySelector('#backToLearnBtn')?.addEventListener('click', () => {
+      state.mode = 'aprender';
+      audio.resetAllFilters();
       renderPercepcao(root);
       scrollTopNow();
     });
