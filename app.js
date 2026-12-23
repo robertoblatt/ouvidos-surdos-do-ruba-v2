@@ -77,35 +77,77 @@
   function renderRegionFrSvg(mode) {
     const configs = {
       full: {
-        color: '#c9b8ff',
+        strokeId: 'frStrokeFull',
         fillId: 'frGradFull',
-        path: 'M 10 24 L 210 24',
-        area: 'M 10 24 L 210 24 L 210 42 L 10 42 Z',
+        color: '#c9b8ff',
+        strokeDef: `<linearGradient id="frStrokeFull" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#c2410c"/>
+          <stop offset="50%" stop-color="#34d399"/>
+          <stop offset="100%" stop-color="#e0f2fe"/>
+        </linearGradient>`,
+        areaDef: `<linearGradient id="frGradFull" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#c2410c" stop-opacity="0.22"/>
+          <stop offset="50%" stop-color="#34d399" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.20"/>
+        </linearGradient>`,
+        path: 'M 10 26 L 210 26',
+        area: 'M 10 26 L 210 26 L 210 46 L 10 46 Z',
         badge: '0 dB · Flat',
         ticks: ['20', '100', '500', '2k', '10k', '20k']
       },
       low: {
-        color: '#f59e0b',
+        strokeId: 'frStrokeLow',
         fillId: 'frGradLow',
-        path: 'M 10 13 L 78 13 Q 108 15 134 37 L 210 40',
-        area: 'M 10 13 L 78 13 Q 108 15 134 37 L 210 40 L 210 42 L 10 42 Z',
-        badge: 'LPF · Corte acima',
+        color: '#ea580c',
+        strokeDef: `<linearGradient id="frStrokeLow" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#c2410c"/>
+          <stop offset="55%" stop-color="#ea580c"/>
+          <stop offset="100%" stop-color="#9a3412"/>
+        </linearGradient>`,
+        areaDef: `<linearGradient id="frGradLow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#c2410c" stop-opacity="0.42"/>
+          <stop offset="100%" stop-color="#c2410c" stop-opacity="0.03"/>
+        </linearGradient>`,
+        path: 'M 10 14 L 78 14 Q 108 16 134 40 L 210 44',
+        area: 'M 10 14 L 78 14 Q 108 16 134 40 L 210 44 L 210 46 L 10 46 Z',
+        badge: 'LPF · FR',
         ticks: ['20', '63', '250', '1k', '4k', '20k']
       },
       mid: {
-        color: '#5ec2b7',
+        strokeId: 'frStrokeMid',
         fillId: 'frGradMid',
-        path: 'M 10 40 Q 48 39 74 14 L 138 14 Q 168 36 210 40',
-        area: 'M 10 40 Q 48 39 74 14 L 138 14 Q 168 36 210 40 L 210 42 L 10 42 Z',
-        badge: 'BPF · Miolo ativo',
+        color: '#34d399',
+        strokeDef: `<linearGradient id="frStrokeMid" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#c2410c"/>
+          <stop offset="50%" stop-color="#34d399"/>
+          <stop offset="100%" stop-color="#bae6fd"/>
+        </linearGradient>`,
+        areaDef: `<linearGradient id="frGradMid" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#c2410c" stop-opacity="0.18"/>
+          <stop offset="50%" stop-color="#34d399" stop-opacity="0.38"/>
+          <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.18"/>
+        </linearGradient>`,
+        path: 'M 10 44 Q 48 43 74 15 L 138 15 Q 168 39 210 44',
+        area: 'M 10 44 Q 48 43 74 15 L 138 15 Q 168 39 210 44 L 210 46 L 10 46 Z',
+        badge: 'BPF · FR',
         ticks: ['20', '250', '500', '1k', '3k', '20k']
       },
       high: {
-        color: '#a78bfa',
+        strokeId: 'frStrokeHigh',
         fillId: 'frGradHigh',
-        path: 'M 10 40 L 94 37 Q 120 15 152 13 L 210 13',
-        area: 'M 10 40 L 94 37 Q 120 15 152 13 L 210 13 L 210 42 L 10 42 Z',
-        badge: 'HPF · Corte abaixo',
+        color: '#e0f2fe',
+        strokeDef: `<linearGradient id="frStrokeHigh" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#64748b"/>
+          <stop offset="48%" stop-color="#7dd3fc"/>
+          <stop offset="100%" stop-color="#f0f9ff"/>
+        </linearGradient>`,
+        areaDef: `<linearGradient id="frGradHigh" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.40"/>
+          <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.03"/>
+        </linearGradient>`,
+        path: 'M 10 44 L 94 40 Q 120 16 152 14 L 210 14',
+        area: 'M 10 44 L 94 40 Q 120 16 152 14 L 210 14 L 210 46 L 10 46 Z',
+        badge: 'HPF · FR',
         ticks: ['20', '250', '1k', '3k', '8k', '20k']
       }
     };
@@ -114,20 +156,23 @@
     const tickX = [10, 50, 90, 130, 170, 210];
 
     return `
-      <svg width="100%" height="58" viewBox="0 0 222 58" fill="none" style="display:block;margin:6px 0 10px" aria-hidden="true">
+      <svg width="100%" height="62" viewBox="0 0 222 62" fill="none" style="display:block;margin:6px 0 10px" aria-hidden="true">
         <defs>
-          <linearGradient id="${cfg.fillId}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="${cfg.color}" stop-opacity="0.34"/>
-            <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0.02"/>
-          </linearGradient>
+          ${cfg.strokeDef}
+          ${cfg.areaDef}
         </defs>
-        <rect x="2" y="2" width="218" height="42" rx="7" fill="rgba(14,10,26,0.88)" stroke="rgba(176,148,255,0.25)" stroke-width="1"/>
-        <line x1="8" y1="24" x2="214" y2="24" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="3 3"/>
+        <rect x="2" y="2" width="218" height="45" rx="7" fill="rgba(14,10,26,0.92)" stroke="rgba(176,148,255,0.25)" stroke-width="1"/>
+        <line x1="8" y1="14" x2="214" y2="14" stroke="rgba(255,255,255,0.14)" stroke-width="0.9" stroke-dasharray="2 3"/>
+        <line x1="8" y1="26" x2="214" y2="26" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="3 3"/>
+        <line x1="8" y1="38" x2="214" y2="38" stroke="rgba(255,255,255,0.14)" stroke-width="0.9" stroke-dasharray="2 3"/>
+        <text x="8" y="12" fill="#9f92bf" font-size="6.5" font-family="monospace">+dB</text>
+        <text x="8" y="24" fill="#b7aad8" font-size="6.5" font-family="monospace">0</text>
+        <text x="8" y="44" fill="#9f92bf" font-size="6.5" font-family="monospace">-dB</text>
         <path d="${cfg.area}" fill="url(#${cfg.fillId})"/>
-        <path d="${cfg.path}" stroke="${cfg.color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="${cfg.path}" stroke="url(#${cfg.strokeId})" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
         <text x="212" y="13" fill="${cfg.color}" font-size="8.5" font-weight="700" font-family="monospace" text-anchor="end">${cfg.badge}</text>
         ${cfg.ticks.map((t, i) => `
-          <text x="${tickX[i]}" y="55" fill="#b7aad8" font-size="8" font-family="monospace" text-anchor="middle">${t}</text>
+          <text x="${tickX[i]}" y="59" fill="#b7aad8" font-size="8" font-family="monospace" text-anchor="middle">${t}</text>
         `).join('')}
       </svg>
     `;
@@ -367,17 +412,17 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
     return `
       <div class="freq-guide-grid">
         <div class="freq-guide-card">
-          <div class="freq-guide-eyebrow">Esquerda · 20 – 250 Hz</div>
+          <div class="freq-guide-eyebrow" style="color:#ea580c">Esquerda · 20 – 250 Hz</div>
           <strong>Graves &amp; Sub-graves</strong>
           <p>O peso e o impacto que você sente no peito. É onde moram o bumbo da bateria e o contrabaixo.</p>
         </div>
         <div class="freq-guide-card">
-          <div class="freq-guide-eyebrow">Meio · 250 Hz – 3 kHz</div>
+          <div class="freq-guide-eyebrow" style="color:#34d399">Meio · 250 Hz – 3 kHz</div>
           <strong>Médios</strong>
           <p>O corpo e a clareza da música. Vozes, violão, guitarra, piano e quase toda a melodia vivem aqui.</p>
         </div>
         <div class="freq-guide-card">
-          <div class="freq-guide-eyebrow">Direita · 3 – 20 kHz</div>
+          <div class="freq-guide-eyebrow" style="color:#e0f2fe">Direita · 3 – 20 kHz</div>
           <strong>Agudos &amp; Brilho</strong>
           <p>O detalhe, o "ar" e a definição. Pratos da bateria, chimbal, respiração da voz e brilho geral.</p>
         </div>
@@ -542,20 +587,20 @@ Completo: ${fullBucket.streak}/${fullBucket.best} · Pico ↑/↓: ${polBucket.s
         </p>
         <div class="lab-info-grid">
           <div class="lab-info-card ${state.labBand === 'low' ? 'is-active-band' : ''}">
-            <div class="freq-guide-eyebrow" style="color:#f59e0b">Autorizado · Graves e subgraves</div>
-            <strong>Passa-graves (Low Pass)</strong>
+            <div class="freq-guide-eyebrow" style="color:#ea580c">Autorizado · Terra e sub-graves</div>
+            <strong style="color:#fb923c">Passa-graves (Low Pass)</strong>
             ${renderRegionFrSvg('low')}
             Passa a região grave inteira; <strong>médios e agudos ficam abafados</strong>. Como ouvir uma festa do lado de fora com a porta fechada.
           </div>
           <div class="lab-info-card ${state.labBand === 'mid' ? 'is-active-band' : ''}">
-            <div class="freq-guide-eyebrow" style="color:#5ec2b7">Autorizado · Corpo e presença</div>
-            <strong>Passa-médios (Band Pass)</strong>
+            <div class="freq-guide-eyebrow" style="color:#34d399">Autorizado · Ponte e presença</div>
+            <strong style="color:#6ee7b7">Passa-médios (Band Pass)</strong>
             ${renderRegionFrSvg('mid')}
             Passa o miolo inteiro; <strong>extremos graves e agudos ficam abafados</strong>. Como ouvir num telefone antigo ou megafone.
           </div>
           <div class="lab-info-card ${state.labBand === 'high' ? 'is-active-band' : ''}">
-            <div class="freq-guide-eyebrow" style="color:#a78bfa">Autorizado · Ar e ataque</div>
-            <strong>Passa-agudos (High Pass)</strong>
+            <div class="freq-guide-eyebrow" style="color:#e0f2fe">Autorizado · Diamante e ar</div>
+            <strong style="color:#f0f9ff">Passa-agudos (High Pass)</strong>
             ${renderRegionFrSvg('high')}
             Passa o brilho inteiro; <strong>graves e médios-graves ficam abafados</strong>. Como um fone distante focado em pratos e chiado.
           </div>
