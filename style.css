@@ -356,7 +356,7 @@ html[data-theme="light"] .sidebar {
 /* Cards e Hero */
 .card {
   margin-top: 16px;
-  padding: 20px 22px;
+  padding: 22px 24px;
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -381,68 +381,60 @@ html[data-theme="light"] .sidebar {
   gap: 12px;
 }
 
-/* Banner e grade da Trilha (Carnaval de Frequências) */
-.ruba-carnival-banner {
-  margin: 0 0 16px;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  background: rgba(14, 10, 26, 0.78);
-}
-
-.ruba-carnival-banner img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.ruba-carnival-caption {
-  padding: 9px 14px;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  border-top: 1px solid var(--border-subtle);
-}
-
-.ruba-carnival-grid {
+/* Cards de mídia por etapa (Carnaval de Frequências) */
+.ruba-step-media-card {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 14px;
-}
-
-.ruba-carnival-card {
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: minmax(240px, 360px) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  margin: 14px 0 18px;
+  padding: 14px;
   border-radius: var(--radius-md);
-  overflow: hidden;
-  background: rgba(14, 10, 26, 0.72);
-  border: 1px solid var(--border-subtle);
+  background: rgba(14, 10, 26, 0.76);
+  border: 1px solid var(--border-strong);
   min-width: 0;
 }
 
-.ruba-carnival-card img {
+.ruba-step-media-card img {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
+  height: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
 }
 
-.ruba-carnival-card-body {
-  padding: 12px 14px;
-}
-
-.ruba-carnival-card-body strong {
+.ruba-step-media-body strong {
   display: block;
-  font-size: 0.96rem;
+  font-size: 1rem;
   color: var(--accent-teal);
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
-.ruba-carnival-card-body p {
+.ruba-step-media-body p {
   margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.48;
+  font-size: 0.95rem;
+  line-height: 1.58;
   color: var(--text-muted);
+}
+
+.ruba-ctx-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+
+.ruba-ctx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: rgba(14, 10, 26, 0.72);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
 }
 
 .ruba-section-spaced {
@@ -531,11 +523,11 @@ html[data-theme="light"] .sidebar {
 .level-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 
 .pill-btn {
-  padding: 8px 13px;
+  padding: 9px 14px;
   border-radius: 999px;
   background: rgba(14, 10, 26, 0.72);
   border: 1px solid var(--border-subtle);
@@ -557,8 +549,8 @@ html[data-theme="light"] .sidebar {
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 16px;
+  gap: 16px;
+  margin-top: 18px;
 }
 
 .stats-grid {
@@ -568,7 +560,7 @@ html[data-theme="light"] .sidebar {
 .freq-guide-card,
 .lab-info-card,
 .stat-card {
-  padding: 14px;
+  padding: 16px 18px;
   border-radius: var(--radius-md);
   background: rgba(14, 10, 26, 0.62);
   border: 1px solid var(--border-subtle);
@@ -584,11 +576,17 @@ html[data-theme="light"] .dir-option,
 html[data-theme="light"] .band-option,
 html[data-theme="light"] .live-guess-bar,
 html[data-theme="light"] .info-callout,
-html[data-theme="light"] .ruba-carnival-banner,
-html[data-theme="light"] .ruba-carnival-card,
+html[data-theme="light"] .ruba-step-media-card,
+html[data-theme="light"] .ruba-ctx-chip,
 html[data-theme="light"] .sidebar-support,
 html[data-theme="light"] .pix-key {
-  background: rgba(243, 241, 250, 0.9);
+  background: #ffffff;
+  color: var(--text-main);
+}
+
+html[data-theme="light"] .ruba-step-media-body p,
+html[data-theme="light"] .info-callout {
+  color: var(--text-muted);
 }
 
 .lab-info-card.is-active-band {
@@ -605,12 +603,13 @@ html[data-theme="light"] .pix-key {
 }
 
 .info-callout {
-  padding: 14px 16px;
+  padding: 16px 18px;
+  margin-top: 20px;
   border-radius: var(--radius-md);
   background: rgba(14, 10, 26, 0.68);
   border-left: 3px solid var(--accent-teal);
   color: var(--text-muted);
-  line-height: 1.55;
+  line-height: 1.62;
 }
 
 .mode-tabs {
@@ -801,25 +800,28 @@ html[data-theme="light"] .pix-key {
 
 @media (max-width: 920px) {
   .app-shell {
-    grid-template-columns: 1fr;
-  }
-  .sidebar {
-    position: static;
-    height: auto;
-    border-right: none;
-    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
   }
   .main-stage,
   .main,
   .main-area {
-    padding: 16px 14px 40px;
+    order: 1;
+    padding: 16px 14px 32px;
+  }
+  .sidebar {
+    order: 2;
+    position: static;
+    height: auto;
+    border-right: none;
+    border-top: 1px solid var(--border-subtle);
   }
   .ruba-hud,
   .freq-guide-grid,
   .lab-info-grid,
   .stats-grid,
   .mode-tabs,
-  .ruba-carnival-grid {
+  .ruba-step-media-card {
     grid-template-columns: 1fr;
   }
   .bands-grid {
