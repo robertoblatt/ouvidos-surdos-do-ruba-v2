@@ -158,10 +158,11 @@
       }
       .band-lab-tag {
         display: inline-block;
-        margin-top: 4px;
-        font-size: .74rem;
+        margin-top: 3px;
+        font-size: .72rem;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         color: #5ec2b7;
+        white-space: nowrap;
       }
       .band-option.is-out-lab .band-lab-tag {
         color: #fbbf24;
@@ -169,16 +170,16 @@
       .ruba-ctx-strip {
         display: flex;
         flex-wrap: wrap;
-        gap: 10px;
-        margin: 12px 0 18px;
+        gap: 8px;
+        margin: 8px 0 12px;
       }
       .ruba-ctx-chip {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 6px 12px;
+        padding: 5px 10px;
         border-radius: 999px;
-        font-size: .84rem;
+        font-size: .8rem;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         background: rgba(14, 10, 26, 0.72);
         border: 1px solid rgba(176, 148, 255, 0.28);
@@ -229,26 +230,56 @@
         color: #e5ddf9;
       }
       .ruba-section-spaced {
-        margin-top: 24px;
-        padding: 26px 28px;
+        margin-top: 22px;
+        padding: 22px 24px;
       }
       .ruba-practice-block {
-        margin-top: 26px;
-        padding-top: 22px;
+        margin-top: 16px;
+        padding-top: 14px;
         border-top: 1px solid rgba(176, 148, 255, 0.18);
       }
       .ruba-practice-block h4 {
-        margin: 0 0 8px;
-        font-size: 1.12rem;
+        margin: 0 0 6px;
+        font-size: 1.05rem;
       }
       .ruba-practice-note {
-        margin: 0 0 12px;
-        font-size: .96rem;
+        margin: 0 0 10px;
+        font-size: .92rem;
         color: #c8bddf;
-        line-height: 1.55;
+        line-height: 1.48;
+      }
+      .ruba-practice-compact-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        gap: 12px;
+        align-items: start;
+      }
+      .ruba-iso-workbench {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(290px, 0.85fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .ruba-iso-workbench .bands-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .ruba-iso-workbench .band-option {
+        padding: 9px 11px;
+        gap: 2px;
+      }
+      .ruba-iso-side {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+      }
+      .ruba-iso-side .eq-canvas {
+        height: 170px !important;
+        margin-top: 0 !important;
       }
       .lab-bands {
-        gap: 12px !important;
+        gap: 8px !important;
       }
       .lab-info-grid {
         gap: 18px !important;
@@ -291,14 +322,19 @@
           font-size: .8rem;
           padding: 7px 10px;
         }
-        .ruba-step-media-card {
+        .ruba-step-media-card,
+        .ruba-practice-compact-row,
+        .ruba-iso-workbench {
           grid-template-columns: 1fr;
           gap: 14px;
+        }
+        .ruba-iso-workbench .bands-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
       @media (max-width: 560px) {
         .ruba-section-spaced {
-          padding: 18px 16px;
+          padding: 16px 14px;
         }
       }
     `;
@@ -633,8 +669,8 @@
     const isPanorama = Boolean(options.panorama);
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
-    const w = Math.max(300, rect.width || 600);
-    const h = isPanorama ? 235 : 195;
+    const w = Math.max(260, rect.width || 560);
+    const h = isPanorama ? 235 : Math.max(150, Math.min(205, rect.height || 170));
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     const ctx = canvas.getContext('2d');
@@ -678,8 +714,8 @@
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = activeRange.stroke;
-      ctx.font = '11px monospace';
-      ctx.fillText(`1.1: ${activeRange.label}`, 10, 18);
+      ctx.font = '10.5px monospace';
+      ctx.fillText(`1.1: ${activeRange.label}`, 10, 16);
     }
 
     ctx.strokeStyle = 'rgba(255,255,255,0.22)';
@@ -690,7 +726,7 @@
     ctx.stroke();
 
     ctx.fillStyle = 'rgba(195,185,222,0.8)';
-    ctx.font = '12px sans-serif';
+    ctx.font = '11px sans-serif';
     [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach((f) => {
       const x = freqToX(f);
       ctx.strokeStyle = 'rgba(176,148,255,0.12)';
@@ -698,7 +734,7 @@
       ctx.moveTo(x, 0);
       ctx.lineTo(x, h);
       ctx.stroke();
-      ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x - 11, h - 8);
+      ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x - 10, h - 7);
     });
 
     if (regionEq && Number(regionEq.gainDb) !== 0) {
@@ -1008,9 +1044,9 @@
           <input type="file" class="audio-file-input" accept="audio/*,.flac,.mp3" hidden />
         </label>
       </div>
-      ${state.loadingSource ? `<p style="font-size:.95rem;color:#5ec2b7;margin:10px 0 0">Carregando faixa...</p>` : ''}
-      ${state.audioError ? `<p style="font-size:.95rem;color:#f59e0b;margin:10px 0 0">${escapeHtml(state.audioError)}</p>` : ''}
-      ${state.fileName && state.source === 'file' ? `<p style="font-size:.95rem;color:#5ec2b7;margin:10px 0 0">Arquivo local: ${escapeHtml(state.fileName)}</p>` : ''}
+      ${state.loadingSource ? `<p style="font-size:.95rem;color:#5ec2b7;margin:8px 0 0">Carregando faixa...</p>` : ''}
+      ${state.audioError ? `<p style="font-size:.95rem;color:#f59e0b;margin:8px 0 0">${escapeHtml(state.audioError)}</p>` : ''}
+      ${state.fileName && state.source === 'file' ? `<p style="font-size:.95rem;color:#5ec2b7;margin:8px 0 0">Arquivo local: ${escapeHtml(state.fileName)}</p>` : ''}
     `;
   }
 
@@ -1280,15 +1316,15 @@
             <p style="margin:0;color:#d6ccf0">Como um fone distante focado em pratos e chiado.</p>
           </div>
         </div>
-        <div class="info-callout">
-          <strong>E para subir a faixa inteira sem abafar o resto?</strong> Na equalização, isso é um <strong>Shelf (prateleira)</strong> — <em>Low Shelf</em> eleva toda a base de graves e <em>High Shelf</em> eleva todo o brilho de agudos, mantendo o restante do espectro presente.
-        </div>
       </div>
 
       <div class="card ruba-section-spaced">
         <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">1.2 Carnaval de rua geral, mas com bloco destacado</span>
-        <h3 style="margin:4px 0 10px">Ganho regional · Shelving &amp; Bell largo</h3>
+        <h3 style="margin:4px 0 10px">Ganho regional · Shelf (prateleira) &amp; Bell largo</h3>
         ${renderStepMediaCard(2)}
+        <div class="info-callout">
+          <strong>Diferença para o 1.1:</strong> na <strong>1.1</strong> há exclusão de fato — o filtro corta/abafa o resto, como se só um bloco entrasse na rua. Na <strong>1.2</strong>, todo mundo continua na rua e você inclina uma <strong>prateleira (Shelf)</strong> em cima ou embaixo de uma região (<em>Low Shelf</em> nos graves, <em>High Shelf</em> nos agudos) para dar mais presença ou recuo ao conjunto.
+        </div>
       </div>
 
       <div class="card ruba-section-spaced">
@@ -1306,9 +1342,9 @@
 
       <div class="card card-hero ruba-section-spaced" id="pratica-audio">
         <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">1.5 Prática</span>
-        <h3 style="margin:4px 0 10px">Bancada prática · Fonte de áudio, Player &amp; Controles</h3>
+        <h3 style="margin:4px 0 8px">Bancada prática · Fonte de áudio, Player &amp; Controles</h3>
         ${renderSourceRow()}
-        <div class="compare-controls" style="margin-top:18px">
+        <div class="compare-controls" style="margin-top:12px;margin-bottom:4px">
           <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
           <div class="vol-wrap">
             <span>🔊 Volume</span>
@@ -1317,63 +1353,69 @@
           </div>
         </div>
 
-        <div class="ruba-practice-block">
-          <h4>1.1 Filtros de faixa (Bloco Exclusivo · LPF / BPF / HPF)</h4>
-          <p class="ruba-practice-note">Filtro excludente: define qual faixa atravessa o portal.</p>
-          <div class="lab-bands">
-            <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Flat (sem filtro)</button>
-            <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">Passa Grave (LPF)</button>
-            <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Passa Médio (BPF)</button>
-            <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Passa Agudo (HPF)</button>
+        <div class="ruba-practice-compact-row">
+          <div class="ruba-practice-block" style="margin-top:12px">
+            <h4>1.1 Filtros de faixa (LPF / BPF / HPF)</h4>
+            <div class="lab-bands">
+              <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Flat</button>
+              <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">LPF Grave</button>
+              <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">BPF Médio</button>
+              <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">HPF Agudo</button>
+            </div>
+          </div>
+
+          <div class="ruba-practice-block" style="margin-top:12px">
+            <h4>1.2 Ganho regional · <strong>${REGION_LABELS[state.labRegion]} ${regionGainLabel}</strong></h4>
+            <div class="lab-bands">
+              <button type="button" class="pill-btn ${state.labRegion === 'low' ? 'is-active' : ''}" data-lab-region="low">Grave</button>
+              <button type="button" class="pill-btn ${state.labRegion === 'mid' ? 'is-active' : ''}" data-lab-region="mid">Médio</button>
+              <button type="button" class="pill-btn ${state.labRegion === 'high' ? 'is-active' : ''}" data-lab-region="high">Agudo</button>
+            </div>
+            <div class="lab-bands" style="margin-top:8px">
+              <button type="button" class="pill-btn ${state.labRegionGain === 6 ? 'is-active' : ''}" data-lab-gain="6">+6 dB</button>
+              <button type="button" class="pill-btn ${state.labRegionGain === 0 ? 'is-active' : ''}" data-lab-gain="0">0 dB</button>
+              <button type="button" class="pill-btn ${state.labRegionGain === -6 ? 'is-active' : ''}" data-lab-gain="-6">-6 dB</button>
+            </div>
           </div>
         </div>
 
         <div class="ruba-practice-block">
-          <h4>1.2 Ganho regional (Carnaval de rua geral, mas com bloco destacado · Shelf)</h4>
-          <p class="ruba-practice-note">Em dois tempos: primeiro escolha a região (Grave, Médio ou Agudo) e depois aplique reforço (+6 dB), normal (0 dB) ou corte (-6 dB). Estado atual: <strong>Massa ${REGION_LABELS[state.labRegion]} · ${regionGainLabel}</strong>.</p>
-          <div class="lab-bands">
-            <button type="button" class="pill-btn ${state.labRegion === 'low' ? 'is-active' : ''}" data-lab-region="low">Massa Grave (até 250 Hz)</button>
-            <button type="button" class="pill-btn ${state.labRegion === 'mid' ? 'is-active' : ''}" data-lab-region="mid">Massa Média (250 Hz – 3 kHz)</button>
-            <button type="button" class="pill-btn ${state.labRegion === 'high' ? 'is-active' : ''}" data-lab-region="high">Massa Aguda (acima de 3 kHz)</button>
-          </div>
-          <div class="lab-bands" style="margin-top:12px">
-            <button type="button" class="pill-btn ${state.labRegionGain === 6 ? 'is-active' : ''}" data-lab-gain="6">Reforço / Boost (+6 dB)</button>
-            <button type="button" class="pill-btn ${state.labRegionGain === 0 ? 'is-active' : ''}" data-lab-gain="0">Normal (0 dB)</button>
-            <button type="button" class="pill-btn ${state.labRegionGain === -6 ? 'is-active' : ''}" data-lab-gain="-6">Corte / Cut (-6 dB)</button>
-          </div>
-        </div>
-
-        <div class="ruba-practice-block">
-          <h4>1.3 Ponto ISO (Artista solo no meio da folia · EQ Paramétrico)</h4>
+          <h4>1.3 Ponto ISO (EQ Paramétrico)</h4>
           <div class="ruba-ctx-strip">
             <span class="ruba-ctx-chip">1.1: <strong>${LAB_BAND_LABELS[state.labBand] || 'Flat'}</strong></span>
-            <span class="ruba-ctx-chip">1.2: <strong>Massa ${REGION_LABELS[state.labRegion]} ${regionGainLabel}</strong></span>
+            <span class="ruba-ctx-chip">1.2: <strong>${REGION_LABELS[state.labRegion]} ${regionGainLabel}</strong></span>
             <span class="ruba-ctx-chip">1.3: <strong>${previewBand.label} (${state.previewGain > 0 ? '+' : ''}${state.previewGain} dB · ${previewStatus.tag})</strong></span>
           </div>
-          <div class="bands-grid">
-            ${ISO_BANDS.map((b) => {
-              const mastery = getBandMastery(state.source, b.freq);
-              const st = getBandLabStatus(b, state.labBand);
-              const labCls = state.labBand === 'full' ? '' : (st.inLab ? 'is-in-lab' : 'is-out-lab');
-              return `
-                <button type="button" class="band-option ${state.previewFreq === b.freq ? 'is-selected' : ''} ${labCls}" data-preview-freq="${b.freq}">
-                  <strong>${b.label}<span class="freq-mastery-dot ${mastery.cls}" title="Domínio: ${Math.round(mastery.ratio * 100)}%"></span></strong>
-                  <small>${b.name}</small>
-                  <span class="band-lab-tag">${st.tag}</span>
-                </button>
-              `;
-            }).join('')}
+
+          <div class="ruba-iso-workbench">
+            <div class="bands-grid">
+              ${ISO_BANDS.map((b) => {
+                const mastery = getBandMastery(state.source, b.freq);
+                const st = getBandLabStatus(b, state.labBand);
+                const labCls = state.labBand === 'full' ? '' : (st.inLab ? 'is-in-lab' : 'is-out-lab');
+                return `
+                  <button type="button" class="band-option ${state.previewFreq === b.freq ? 'is-selected' : ''} ${labCls}" data-preview-freq="${b.freq}">
+                    <strong>${b.label}<span class="freq-mastery-dot ${mastery.cls}" title="Domínio: ${Math.round(mastery.ratio * 100)}%"></span></strong>
+                    <small>${b.name}</small>
+                    <span class="band-lab-tag">${st.tag}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="ruba-iso-side">
+              <div class="lab-bands">
+                <button type="button" class="pill-btn ${state.previewGain === 6 ? 'is-active' : ''}" data-preview-gain="6">Pico +6</button>
+                <button type="button" class="pill-btn ${state.previewGain === 0 ? 'is-active' : ''}" data-preview-gain="0">0 dB</button>
+                <button type="button" class="pill-btn ${state.previewGain === -6 ? 'is-active' : ''}" data-preview-gain="-6">Vale -6</button>
+              </div>
+              <canvas class="eq-canvas" id="labPreviewCanvas"></canvas>
+            </div>
           </div>
-          <div class="lab-bands" style="margin-top:14px">
-            <button type="button" class="pill-btn ${state.previewGain === 6 ? 'is-active' : ''}" data-preview-gain="6">Pico / Boost (+6 dB)</button>
-            <button type="button" class="pill-btn ${state.previewGain === 0 ? 'is-active' : ''}" data-preview-gain="0">Desligado (0 dB)</button>
-            <button type="button" class="pill-btn ${state.previewGain === -6 ? 'is-active' : ''}" data-preview-gain="-6">Vale / Notch (-6 dB)</button>
-          </div>
-          <canvas class="eq-canvas" id="labPreviewCanvas" style="margin-top:18px"></canvas>
         </div>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:24px;padding-top:18px;border-top:1px solid rgba(176,148,255,0.2)">
-          <p style="margin:0;color:#cfc5e6;font-size:1rem">Pronto para testar de ouvido com comparação A/B?</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:18px;padding-top:14px;border-top:1px solid rgba(176,148,255,0.2)">
+          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Pronto para testar de ouvido com comparação A/B?</p>
           <button type="button" class="btn btn-primary" id="goToTestBtn">2. Abrir Teste →</button>
         </div>
       </div>
