@@ -43,7 +43,6 @@
     { db: 1.5, label: 'Avançado (±1,5 dB)', shortLabel: 'Avançado' }
   ];
   const STATS_KEY = 'ruba_eq_stats_v2';
-  const DIP_Q = 4.2;
   const PEAK_Q = 1.4;
 
   const CARNIVAL_STEPS = {
@@ -166,11 +165,11 @@
         margin-top: 3px;
         font-size: .72rem;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        color: #5ec2b7;
+        color: var(--cyan);
         white-space: nowrap;
       }
       .band-option.is-out-lab .band-lab-tag {
-        color: #fbbf24;
+        color: var(--accent-amber);
       }
       .ruba-ctx-strip {
         display: flex;
@@ -225,7 +224,7 @@
         display: block;
         font-size: .92rem;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        color: #5ec2b7;
+        color: var(--cyan);
         margin-bottom: 10px;
       }
       .ruba-step-media-body p {
@@ -651,7 +650,7 @@
           <text x="${tickX[i]}" y="59" fill="#c9bedf" font-size="8.5" font-family="monospace" text-anchor="middle">${t}</text>
         `).join('')}
       </svg>
-      <div style="font-size:.86rem;color:#d6ccf0;font-family:monospace;margin:0 0 12px">${cfg.rangeNote}</div>
+      <div style="font-size:.86rem;color:var(--text-muted);font-family:monospace;margin:0 0 12px">${cfg.rangeNote}</div>
     `;
   }
 
@@ -869,7 +868,6 @@
   const state = {
     mode: 'aprender',
     trainMode: stats.lastMode,
-    challenge: 'peak',
     source: 'pink',
     loadingSource: false,
     audioError: '',
@@ -896,16 +894,8 @@
 
   function applyTargetEQ() {
     if (!window.rubaAudio || typeof window.rubaAudio.setTestEQ !== 'function') return;
-    const isDip = state.challenge === 'dip';
-    const gainDb = isDip
-      ? -state.levelDb
-      : (state.target.dir === 'boost' ? state.levelDb : -state.levelDb);
-    const q = isDip ? DIP_Q : PEAK_Q;
-    try {
-      window.rubaAudio.setTestEQ(state.target.freq, gainDb, q);
-    } catch {
-      window.rubaAudio.setTestEQ(state.target.freq, gainDb);
-    }
+    const gainDb = state.target.dir === 'boost' ? state.levelDb : -state.levelDb;
+    window.rubaAudio.setTestEQ(state.target.freq, gainDb, PEAK_Q);
     if (state.mode === 'teste') {
       window.rubaAudio.applyCompareMode(state.compare);
     }
@@ -948,10 +938,10 @@
   function pickNewRound() {
     const pool = getRoundPool();
     const band = pool[Math.floor(Math.random() * pool.length)];
-    const dir = state.challenge === 'dip' ? 'cut' : (Math.random() > 0.5 ? 'boost' : 'cut');
+    const dir = Math.random() > 0.5 ? 'boost' : 'cut';
     state.target = { freq: band.freq, dir, region: band.region };
     state.guessRegion = null;
-    state.guessDir = state.challenge === 'dip' ? 'cut' : null;
+    state.guessDir = null;
     state.guessFreq = null;
     state.answered = false;
     state.lastCorrect = null;
@@ -966,8 +956,8 @@
   function renderAppNote() {
     return `
       <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px;padding:0 2px">
-        <span style="font-size:.82rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#a89cc8">Ouvido Surdos do Ruba</span>
-        <span style="font-size:.78rem;color:#9d91bd">Feito por não-desenvolvedor · projeto independente para ajudar a comunidade audiófila brasileira e inspirar outros projetos</span>
+        <span style="font-size:.82rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)">Ouvido Surdos do Ruba</span>
+        <span style="font-size:.78rem;color:var(--text-muted)">Feito por não-desenvolvedor · projeto independente para ajudar a comunidade audiófila brasileira e inspirar outros projetos</span>
       </div>
     `;
   }
@@ -996,15 +986,15 @@
       <div class="ruba-hud" style="${showModeToggle ? '' : 'grid-template-columns:minmax(0,1fr)'}">
         <div class="vu-card" id="vuCard" title="Medidor do seu desempenho no curso (não é volume do áudio)">
           <svg class="vu-svg" viewBox="0 0 180 95" aria-label="Medidor VU de desempenho">
-            <path d="M 20 82 A 70 70 0 0 1 160 82" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="6" stroke-linecap="round"/>
-            <path d="M 125 22 A 70 70 0 0 1 160 82" fill="none" stroke="#ff6b35" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
-            <text x="20" y="92" fill="#888" font-size="9" font-family="monospace">-20</text>
-            <text x="86" y="18" fill="#888" font-size="9" font-family="monospace">0</text>
-            <text x="148" y="92" fill="#ff6b35" font-size="9" font-family="monospace">+3</text>
+            <path class="vu-track" d="M 20 82 A 70 70 0 0 1 160 82" fill="none" stroke-width="6" stroke-linecap="round"/>
+            <path class="vu-danger-zone" d="M 125 22 A 70 70 0 0 1 160 82" fill="none" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+            <text class="vu-label" x="20" y="92" font-size="9" font-family="monospace">-20</text>
+            <text class="vu-label" x="86" y="18" font-size="9" font-family="monospace">0</text>
+            <text class="vu-label vu-label-danger" x="148" y="92" font-size="9" font-family="monospace">+3</text>
             <g id="vuNeedle" style="transform-origin: 90px 82px; transform: rotate(${angle}deg); transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);">
-              <line x1="90" y1="82" x2="90" y2="20" stroke="#f5f5f5" stroke-width="2.5" stroke-linecap="round"/>
+              <line class="vu-needle-line" x1="90" y1="82" x2="90" y2="20" stroke-width="2.5" stroke-linecap="round"/>
             </g>
-            <circle cx="90" cy="82" r="5" fill="#f5f5f5"/>
+            <circle class="vu-needle-hub" cx="90" cy="82" r="5"/>
           </svg>
           <div class="vu-meta">
             <div class="vu-stats">
@@ -1032,7 +1022,7 @@
           </div>
         ` : ''}
       </div>
-      <div style="font-size:.74rem;color:#9d91bd;margin:-4px 0 12px;padding:0 2px">
+      <div style="font-size:.74rem;color:var(--text-muted);margin:-4px 0 12px;padding:0 2px">
         Este medidor indica o seu desempenho no curso (sequência atual de acertos, recorde e lock em 3 seguidos).
       </div>
     `;
@@ -1057,9 +1047,9 @@
           <input type="file" class="audio-file-input" accept="audio/*,.flac,.mp3" hidden />
         </label>
       </div>
-      ${state.loadingSource ? `<p style="font-size:.95rem;color:#5ec2b7;margin:8px 0 0">Carregando faixa...</p>` : ''}
-      ${state.audioError ? `<p style="font-size:.95rem;color:#f59e0b;margin:8px 0 0">${escapeHtml(state.audioError)}</p>` : ''}
-      ${state.fileName && state.source === 'file' ? `<p style="font-size:.95rem;color:#5ec2b7;margin:8px 0 0">Arquivo local: ${escapeHtml(state.fileName)}</p>` : ''}
+      ${state.loadingSource ? `<p style="font-size:.95rem;color:var(--cyan);margin:8px 0 0">Carregando faixa...</p>` : ''}
+      ${state.audioError ? `<p style="font-size:.95rem;color:var(--accent-amber);margin:8px 0 0">${escapeHtml(state.audioError)}</p>` : ''}
+      ${state.fileName && state.source === 'file' ? `<p style="font-size:.95rem;color:var(--cyan);margin:8px 0 0">Arquivo local: ${escapeHtml(state.fileName)}</p>` : ''}
     `;
   }
 
@@ -1130,7 +1120,7 @@
         badge: 'Ativo',
         badgeBg: 'rgba(94,194,183,0.18)',
         badgeColor: '#6ee7b7',
-        desc: 'Avaliação em 3 partes com comparação A/B + desafio Harman de Caça a Vales (dips estreitos).'
+        desc: 'Avaliação em 3 partes com comparação A/B e Caça a Picos e Vales.'
       },
       {
         title: '3. Equalização & Alvos',
@@ -1155,34 +1145,40 @@
       }
     ];
 
+    const badgeTone = (item) => item.badge === 'Ativo'
+      ? 'teal'
+      : item.badge === 'Cap. 3'
+        ? 'amber'
+        : 'violet';
+
     return `
       <section class="card ruba-section-spaced" aria-label="1. Trilha de Aprendizagem — Carnaval de Frequências">
         <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px">
           <div>
-            <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">1. Trilha de Aprendizagem</span>
+            <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">1. Trilha de Aprendizagem</span>
             <h3 style="margin:4px 0 0;font-size:1.35rem">Carnaval de Frequências</h3>
           </div>
-          <span style="font-size:.84rem;color:#a89cc8">1.1 a 1.5 · 2.1 a 2.3</span>
+          <span style="font-size:.84rem;color:var(--text-muted)">1.1 a 1.5 · 2.1 a 2.3</span>
         </div>
         <div style="display:grid;gap:14px">
           ${steps.map((item) => `
-            <div style="padding:14px 16px;border-radius:12px;background:rgba(14,10,26,0.58);border:1px solid rgba(176,148,255,0.2)">
+            <div class="ruba-trail-row">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-                <strong style="font-size:1.02rem;color:#f3eeff">${item.title}</strong>
-                <span style="font-size:.74rem;font-weight:700;padding:2px 9px;border-radius:999px;background:${item.badgeBg};color:${item.badgeColor}">${item.badge}</span>
+                <strong class="ruba-trail-title" style="font-size:1.02rem">${item.title}</strong>
+                <span class="ruba-trail-badge is-${badgeTone(item)}">${item.badge}</span>
               </div>
-              <p style="margin:0;font-size:.96rem;line-height:1.58;color:#cfc5e6">${item.desc}</p>
+              <p class="ruba-trail-desc" style="margin:0;font-size:.96rem;line-height:1.58">${item.desc}</p>
             </div>
           `).join('')}
         </div>
         <div style="margin-top:20px;padding-top:18px;border-top:1px solid rgba(176,148,255,0.18);display:grid;gap:12px">
           ${modules.map((item) => `
-            <div style="padding:13px 16px;border-radius:12px;background:rgba(14,10,26,0.42);border:1px solid rgba(176,148,255,0.14)">
+            <div class="ruba-trail-row is-module">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px">
-                <strong style="font-size:1rem;color:#e7e0f7">${item.title}</strong>
-                <span style="font-size:.74rem;font-weight:700;padding:2px 9px;border-radius:999px;background:${item.badgeBg};color:${item.badgeColor}">${item.badge}</span>
+                <strong class="ruba-trail-title" style="font-size:1rem">${item.title}</strong>
+                <span class="ruba-trail-badge is-${badgeTone(item)}">${item.badge}</span>
               </div>
-              <p style="margin:0;font-size:.93rem;line-height:1.54;color:#c3b8dc">${item.desc}</p>
+              <p class="ruba-trail-desc" style="margin:0;font-size:.93rem;line-height:1.54">${item.desc}</p>
             </div>
           `).join('')}
         </div>
@@ -1202,7 +1198,7 @@
           <p class="nav-group-label" style="color:#5ec2b7;font-size:.92rem;letter-spacing:.1em">Ouvido Surdos do Ruba · v3.1-carnaval</p>
           <h1 style="margin:8px 0 12px;font-size:2.55rem;line-height:1.1">Treine o ouvido para enxergar frequências.</h1>
           <p style="margin:0 0 14px;font-size:1.3rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
-          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Comece por <strong>1. Trilha de Aprendizagem — Carnaval de Frequências</strong> (1.1 a 1.5) e avance para <strong>2. Teste de Frequências Sonoras — aprimore seu ouvido</strong> (2.1 a 2.3) com comparação A/B e Caça a Vales.</p>
+          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Comece por <strong>1. Trilha de Aprendizagem — Carnaval de Frequências</strong> (1.1 a 1.5) e avance para <strong>2. Teste de Frequências Sonoras — aprimore seu ouvido</strong> (2.1 a 2.3) com comparação A/B e Caça a Picos e Vales.</p>
         </div>
         <div class="ruba-hero-stage">
           <div class="ruba-vinyl-frame">
@@ -1214,7 +1210,7 @@
           </div>
           <div class="ruba-vinyl-chips" aria-label="Recursos do aplicativo">
             <span class="ruba-vinyl-chip">10 Bandas ISO</span>
-            <span class="ruba-vinyl-chip">A/B + Caça a Vales</span>
+            <span class="ruba-vinyl-chip">A/B + Caça a Picos e Vales</span>
             <span class="ruba-vinyl-chip">5 Faixas + Ruído</span>
             <span class="ruba-vinyl-chip">Seu áudio local (MP3 ou FLAC)</span>
           </div>
@@ -1231,9 +1227,9 @@
             </svg>
             O que é um gráfico de resposta de frequência?
           </h3>
-          <span style="font-size:.9rem;color:#b2a4d8">Curva FR · 20 Hz → 20.000 Hz</span>
+          <span style="font-size:.9rem;color:var(--text-muted)">Curva FR · 20 Hz → 20.000 Hz</span>
         </div>
-        <p style="color:#dfd6f5;line-height:1.68;margin:0 0 12px;font-size:1.06rem">
+        <p style="color:var(--text-muted);line-height:1.68;margin:0 0 12px;font-size:1.06rem">
           É uma <strong>imagem representativa de um som</strong> — uma tradução para o sentido da visão daquilo que é captado pelo sentido da audição. Em vez de mostrar o som em si, ele organiza em mapa, de 20 Hz a 20 kHz, onde há mais ou menos energia. Ainda assim, nunca é uma sentença absoluta: o que chega ao seu ouvido passa pela sua anatomia, pelo volume e pela sua própria escuta.
         </p>
         ${renderFrOverviewSvg()}
@@ -1276,27 +1272,20 @@
     audio.setVolume(state.volume);
     const isPolarity = state.trainMode === 'polarity';
     const isRegion = state.trainMode === 'region';
-    const isDip = state.challenge === 'dip';
 
     const previewBand = ISO_BANDS.find((b) => b.freq === state.previewFreq) || ISO_BANDS[5];
     const previewStatus = getBandLabStatus(previewBand, state.labBand);
     const regionGainLabel = formatGainDb(state.labRegionGain);
 
     const testAnchorText = isPolarity
-      ? (isDip
-          ? `Você está fazendo o teste de pico (2.1): localize o vale estreito (Cut / Dip de -${state.levelDb} dB).`
-          : 'Você está fazendo o teste de pico (2.1): descubra primeiro a direção — subida (Boost) ou descida (Cut).')
+      ? 'Você está fazendo o teste de pico (2.1): descubra primeiro a direção — subida (Boost) ou descida (Cut).'
       : isRegion
-        ? (isDip
-            ? 'Você está fazendo o teste de vale e região (2.2): descubra em qual região horizontal (Grave, Médio ou Agudo) está o corte.'
-            : 'Você está fazendo o teste de pico e região (2.2): siga a ordem — direção (Boost/Cut) e depois região (Grave, Médio ou Agudo).')
-        : (isDip
-            ? 'Você está fazendo o teste geral (2.3): siga a ordem — região e depois a banda ISO do vale.'
-            : 'Você está fazendo o teste geral (2.3): siga a ordem — pico (Boost/Cut), região e banda ISO.');
+        ? 'Você está fazendo o teste de pico e região (2.2): siga a ordem — direção (Boost/Cut) e depois região (Grave, Médio ou Agudo).'
+        : 'Você está fazendo o teste geral (2.3): siga a ordem — pico (Boost/Cut), região e banda ISO.';
 
     const learnView = `
       <div class="card ruba-section-spaced">
-        <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">1.1 Bloco Exclusivo — só entra quem tem o abadá</span>
+        <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">1.1 Bloco Exclusivo — só entra quem tem o abadá</span>
         <h3 style="margin:4px 0 6px;font-size:1.38rem">Filtro excludente · só se ouve a frequência liberada</h3>
         ${renderStepMediaCard(1)}
         <div class="lab-info-grid">
@@ -1304,25 +1293,25 @@
             <div class="freq-guide-eyebrow" style="color:#ea580c">Low-Pass Filter (LPF) · ≤ 250 Hz</div>
             <strong style="color:#fb923c">Passa Grave</strong>
             ${renderRegionFrSvg('low')}
-            <p style="margin:0;color:#d6ccf0">Como ouvir uma festa do lado de fora com a porta fechada.</p>
+            <p style="margin:0;color:var(--text-muted)">Como ouvir uma festa do lado de fora com a porta fechada.</p>
           </div>
           <div class="lab-info-card ${state.labBand === 'mid' ? 'is-active-band' : ''}">
             <div class="freq-guide-eyebrow" style="color:#34d399">Band-Pass Filter (BPF) · 250 Hz – 3 kHz</div>
             <strong style="color:#6ee7b7">Passa Médio</strong>
             ${renderRegionFrSvg('mid')}
-            <p style="margin:0;color:#d6ccf0">Como ouvir num telefone antigo ou megafone.</p>
+            <p style="margin:0;color:var(--text-muted)">Como ouvir num telefone antigo ou megafone.</p>
           </div>
           <div class="lab-info-card ${state.labBand === 'high' ? 'is-active-band' : ''}">
             <div class="freq-guide-eyebrow" style="color:#e0f2fe">High-Pass Filter (HPF) · ≥ 3 kHz</div>
             <strong style="color:#f0f9ff">Passa Agudo</strong>
             ${renderRegionFrSvg('high')}
-            <p style="margin:0;color:#d6ccf0">Como um fone distante focado em pratos e chiado.</p>
+            <p style="margin:0;color:var(--text-muted)">Como um fone distante focado em pratos e chiado.</p>
           </div>
         </div>
       </div>
 
       <div class="card ruba-section-spaced">
-        <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">1.2 Carnaval de rua geral, mas com bloco destacado</span>
+        <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">1.2 Carnaval de rua geral, mas com bloco destacado</span>
         <h3 style="margin:4px 0 10px">Ganho regional · Shelf (prateleira) &amp; Bell largo</h3>
         ${renderStepMediaCard(2)}
         <div class="info-callout">
@@ -1331,27 +1320,27 @@
       </div>
 
       <div class="card ruba-section-spaced">
-        <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">1.3 Artista solo no meio da folia</span>
+        <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">1.3 Artista solo no meio da folia</span>
         <h3 style="margin:4px 0 10px">Foco pontual em banda ISO · EQ Paramétrico (Peak / Notch)</h3>
         ${renderStepMediaCard(3)}
       </div>
 
       <div class="card ruba-section-spaced">
-        <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">1.4 Festa geral — carnaval com todo mundo em harmonia</span>
+        <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">1.4 Festa geral — carnaval com todo mundo em harmonia</span>
         <h3 style="margin:4px 0 10px">Curva de Resposta de Frequência (FR · 20 Hz – 20 kHz)</h3>
         ${renderStepMediaCard(4)}
         <canvas class="eq-canvas" id="panoramaEqCanvas" style="height:235px;margin-top:8px"></canvas>
       </div>
 
       <div class="card card-hero ruba-section-spaced" id="pratica-audio">
-        <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">1.5 Prática</span>
+        <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">1.5 Prática</span>
         <h3 style="margin:4px 0 8px">Bancada prática · Fonte de áudio, Player &amp; Controles</h3>
         ${renderSourceRow()}
         <div class="compare-controls" style="margin-top:12px;margin-bottom:4px">
           <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
           <div class="vol-wrap">
             <span>🔊 Volume</span>
-            <input type="range" id="volSlider" min="0" max="100" value="${state.volume}" />
+            <input type="range" id="volSlider" min="0" max="100" value="${state.volume}" aria-label="Volume" />
             <span id="volLabel">${state.volume}%</span>
           </div>
         </div>
@@ -1370,19 +1359,19 @@
           <div class="ruba-practice-block" style="margin-top:12px">
             <h4>1.2 Ganho regional · <strong>${REGION_LABELS[state.labRegion]} ${regionGainLabel}</strong></h4>
             <div class="lab-bands" style="align-items:center">
-              <span style="font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#cfc5e6">Região</span>
+              <span style="font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">Região</span>
               <button type="button" class="pill-btn ${state.labRegion === 'low' ? 'is-active' : ''}" data-lab-region="low">Grave</button>
               <button type="button" class="pill-btn ${state.labRegion === 'mid' ? 'is-active' : ''}" data-lab-region="mid">Médio</button>
               <button type="button" class="pill-btn ${state.labRegion === 'high' ? 'is-active' : ''}" data-lab-region="high">Agudo</button>
             </div>
             <div class="lab-bands" style="margin-top:8px;align-items:center">
-              <span style="font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#cfc5e6">Nível</span>
+              <span style="font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">Nível</span>
               ${LEVEL_OPTIONS.map((level) => `
                 <button type="button" class="pill-btn ${state.labLevelDb === level.db ? 'is-active' : ''}" data-lab-level="${level.db}" aria-label="${level.label}">${level.shortLabel}</button>
               `).join('')}
             </div>
             <div class="lab-bands" style="margin-top:8px;align-items:center">
-              <span style="font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#cfc5e6">Ganho</span>
+              <span style="font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">Ganho</span>
               ${[state.labLevelDb, 0, -state.labLevelDb].map((gain) => `
                 <button type="button" class="pill-btn ${state.labRegionGain === gain ? 'is-active' : ''}" data-lab-gain="${gain}">${formatGainDb(gain)}</button>
               `).join('')}
@@ -1426,7 +1415,7 @@
         </div>
 
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:18px;padding-top:14px;border-top:1px solid rgba(176,148,255,0.2)">
-          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Pronto para testar de ouvido com comparação A/B?</p>
+          <p style="margin:0;color:var(--text-muted);font-size:.98rem">Pronto para testar de ouvido com comparação A/B?</p>
           <button type="button" class="btn btn-primary" id="goToTestBtn">2. Abrir Teste →</button>
         </div>
       </div>
@@ -1473,23 +1462,21 @@
       <div class="polarity-prompt">
         <span>Alvo visível:</span>
         <strong>${formatFreq(state.target.freq)}</strong>
-        <small>${isDip
-          ? `Caça a vales (Harman): corte estreito de -${state.levelDb} dB (Q ${DIP_Q}). Ouça A → B e localize o vale.`
-          : 'Ouça A → B e diga apenas se foi subida (↑) ou descida (↓).'}</small>
+        <small>Ouça A → B e diga apenas se foi subida (↑) ou descida (↓).</small>
       </div>
     ` : '';
 
     const liveSelectionText = [
-      !isDip ? `Direção: <strong>${state.guessDir ? DIR_LABELS[state.guessDir] : '—'}</strong>` : 'Tipo: <strong>Vale estreito (Dip)</strong>',
+      `Direção: <strong>${state.guessDir ? DIR_LABELS[state.guessDir] : '—'}</strong>`,
       !isPolarity ? `Região: <strong>${state.guessRegion ? REGION_LABELS[state.guessRegion] : '—'}</strong>` : null,
       state.trainMode === 'full' ? `Banda ISO: <strong>${guessBand ? guessBand.label : '—'}</strong>` : null
     ].filter(Boolean).join(' · ');
 
     const statusBadge = !state.answered
-      ? '<span style="color:#a89cc8;font-weight:700">Clique para acender e depois conferir</span>'
+      ? '<span class="ruba-status-badge is-neutral">Clique para acender e depois conferir</span>'
       : state.lastCorrect
-        ? '<span style="color:#34d399;font-weight:800">✓ Acertou</span>'
-        : '<span style="color:#f87171;font-weight:800">× Você errou essa</span>';
+        ? '<span class="ruba-status-badge is-correct">✓ Acertou</span>'
+        : '<span class="ruba-status-badge is-wrong">× Você errou essa</span>';
 
     const liveGuessBar = `
       <div class="live-guess-bar">
@@ -1501,7 +1488,7 @@
 
     const resultCanvasBlock = state.answered ? `
       <div class="feedback-box">
-        <strong>Resumo da curva aplicada (${targetBand.label} · ${isDip ? `Vale -${state.levelDb} dB · Q ${DIP_Q}` : DIR_LABELS[state.target.dir]}):</strong>
+        <strong>Resumo da curva aplicada (${targetBand.label} · ${DIR_LABELS[state.target.dir]}):</strong>
         <canvas class="eq-canvas" id="resultEqCanvas"></canvas>
       </div>
     ` : '';
@@ -1510,37 +1497,25 @@
       <div class="card card-hero ruba-section-spaced">
         <div class="exercise-head">
           <div>
-            <h3 style="margin:0 0 4px">2.1 ${isDip ? 'Caça a vales (Dip estreito)' : 'Pico: subida ou descida?'}</h3>
-            <p style="margin:0;color:#cfc5e6;font-size:.98rem">
-              ${isDip
-                ? `Vale travado em -${state.levelDb} dB (Q ${DIP_Q}) — ouça A → B e confira em <strong>Verificar resposta</strong>.`
-                : 'Clique no card para acender a seleção — depois confira em <strong>Verificar resposta</strong>.'}
+            <h3 style="margin:0 0 4px">2.1 Pico: subida ou descida?</h3>
+            <p style="margin:0;color:var(--text-muted);font-size:.98rem">
+              Clique no card para acender a seleção — depois confira em <strong>Verificar resposta</strong>.
             </p>
           </div>
           <div class="exercise-head-svg">${SVG_PEAK_ARROWS}</div>
         </div>
-        ${isDip ? `
-          <div class="step-grid-equal">
-            <div class="dir-option dir-option-visual is-selected" style="cursor:default">
-              <strong>Vale estreito (Dip)${state.answered ? (state.lastCorrect ? ' ✓' : ' ×') : ''}</strong>
-              <small>-${state.levelDb} dB · Q ${DIP_Q} · corte cirúrgico</small>
-              ${renderDirCardSvg('cut')}
-            </div>
-          </div>
-        ` : `
-          <div class="step-grid-equal">
-            <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost">
-              <strong>Subida (Boost)${markTag('boost', state.target.dir, state.guessDir)}</strong>
-              <small>+${state.levelDb} dB · pico para cima</small>
-              ${renderDirCardSvg('boost')}
-            </button>
-            <button type="button" class="dir-option dir-option-visual ${getDirCls('cut')}" data-guess-dir="cut">
-              <strong>Descida (Cut)${markTag('cut', state.target.dir, state.guessDir)}</strong>
-              <small>-${state.levelDb} dB · corte para baixo</small>
-              ${renderDirCardSvg('cut')}
-            </button>
-          </div>
-        `}
+        <div class="step-grid-equal">
+          <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost">
+            <strong>Subida (Boost)${markTag('boost', state.target.dir, state.guessDir)}</strong>
+            <small>+${state.levelDb} dB · pico para cima</small>
+            ${renderDirCardSvg('boost')}
+          </button>
+          <button type="button" class="dir-option dir-option-visual ${getDirCls('cut')}" data-guess-dir="cut">
+            <strong>Descida (Cut)${markTag('cut', state.target.dir, state.guessDir)}</strong>
+            <small>-${state.levelDb} dB · corte para baixo</small>
+            ${renderDirCardSvg('cut')}
+          </button>
+        </div>
         ${liveGuessBar}
         <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px">
           <button type="button" class="btn btn-secondary" id="checkAnswerBtn">Verificar resposta</button>
@@ -1552,13 +1527,12 @@
       <div class="card ruba-section-spaced">
         <div class="exercise-head">
           <div>
-            <h3 style="margin:0 0 4px">2.2 ${isDip ? 'Vale + Região' : 'Pico + Região'}</h3>
-            <p style="margin:0;color:#cfc5e6;font-size:.98rem">Siga a ordem: ${isDip ? 'região do vale' : 'direção (pico) e depois região'} antes de verificar.</p>
+            <h3 style="margin:0 0 4px">2.2 Pico + Região</h3>
+            <p style="margin:0;color:var(--text-muted);font-size:.98rem">Siga a ordem: direção (pico) e depois região antes de verificar.</p>
           </div>
           <div class="exercise-head-svg">${SVG_REGION_SPECTRUM}</div>
         </div>
-        ${!isDip ? `
-          <div class="step-block">
+        <div class="step-block">
             <h4>Passo 1 — Direção (Pico)</h4>
             <div class="step-grid-equal">
               <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost">
@@ -1571,10 +1545,9 @@
               </button>
             </div>
             ${state.answered ? (dirOk ? `<p class="step-msg is-ok">✓ ${DIR_LABELS[state.target.dir]}</p>` : `<p class="step-msg is-err">× Era ${DIR_LABELS[state.target.dir]}</p>`) : ''}
-          </div>
-        ` : ''}
+        </div>
         <div class="step-block">
-          <h4>${isDip ? 'Passo 1 — Região do vale' : 'Passo 2 — Região'}</h4>
+          <h4>Passo 2 — Região</h4>
           <div class="step-grid-equal">
             ${['low', 'mid', 'high'].map((r) => `
               <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}">
@@ -1595,13 +1568,12 @@
       <div class="card ruba-section-spaced">
         <div class="exercise-head">
           <div>
-            <h3 style="margin:0 0 4px">2.3 Teste completo (${isDip ? 'Região + banda ISO do vale' : 'Pico + região + banda ISO'})</h3>
-            <p style="margin:0;color:#cfc5e6;font-size:.98rem">Siga a ordem: ${isDip ? 'região e banda ISO do vale' : 'direção (pico), região e banda ISO'}.</p>
+            <h3 style="margin:0 0 4px">2.3 Teste completo (Pico + região + banda ISO)</h3>
+            <p style="margin:0;color:var(--text-muted);font-size:.98rem">Siga a ordem: direção (pico), região e banda ISO.</p>
           </div>
           <div class="exercise-head-svg">${SVG_FULL_ISO}</div>
         </div>
-        ${!isDip ? `
-          <div class="step-block">
+        <div class="step-block">
             <h4>Passo 1 — Direção (Pico)</h4>
             <div class="step-grid-equal">
               <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost">
@@ -1614,10 +1586,9 @@
               </button>
             </div>
             ${state.answered ? (dirOk ? `<p class="step-msg is-ok">✓ ${DIR_LABELS[state.target.dir]}</p>` : `<p class="step-msg is-err">× Era ${DIR_LABELS[state.target.dir]}</p>`) : ''}
-          </div>
-        ` : ''}
+        </div>
         <div class="step-block">
-          <h4>${isDip ? 'Passo 1 — Região do vale' : 'Passo 2 — Região'}</h4>
+          <h4>Passo 2 — Região</h4>
           <div class="step-grid-equal">
             ${['low', 'mid', 'high'].map((r) => `
               <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}">
@@ -1628,7 +1599,7 @@
           ${state.answered ? (regionOk ? `<p class="step-msg is-ok">✓ ${REGION_LABELS[state.target.region]}</p>` : `<p class="step-msg is-err">× Era ${REGION_LABELS[state.target.region]}</p>`) : ''}
         </div>
         <div class="step-block">
-          <h4>${isDip ? 'Passo 2 — Banda ISO do vale no gráfico FR' : 'Passo 3 — Banda ISO no gráfico FR'}</h4>
+          <h4>Passo 3 — Banda ISO no gráfico FR</h4>
           <div class="bands-grid">
             ${ISO_BANDS.map((b) => `
               <button type="button" class="band-option ${getFreqCls(b.freq)}" data-guess-freq="${b.freq}">
@@ -1637,7 +1608,7 @@
               </button>
             `).join('')}
           </div>
-          ${state.answered ? `<p class="step-msg ${freqOk && regionOk && dirOk ? 'is-ok' : 'is-err'}">Alvo: ${targetBand.label} (${isDip ? `Vale -${state.levelDb} dB` : DIR_LABELS[state.target.dir]}) · Seu palpite: ${guessBand?.label || '—'}</p>` : ''}
+          ${state.answered ? `<p class="step-msg ${freqOk && regionOk && dirOk ? 'is-ok' : 'is-err'}">Alvo: ${targetBand.label} (${DIR_LABELS[state.target.dir]}) · Seu palpite: ${guessBand?.label || '—'}</p>` : ''}
         </div>
         ${liveGuessBar}
         <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px">
@@ -1651,18 +1622,18 @@
     const nextTestCard = state.trainMode === 'polarity' ? `
       <div class="card ruba-section-spaced" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
         <div>
-          <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Próxima etapa</span>
+          <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">Próxima etapa</span>
           <h3 style="margin:4px 0 4px">Pronto para 2.2?</h3>
-          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Avance para <strong>2.2 Pico + Região</strong> (Grave, Médio ou Agudo).</p>
+          <p style="margin:0;color:var(--text-muted);font-size:.98rem">Avance para <strong>2.2 Pico + Região</strong> (Grave, Médio ou Agudo).</p>
         </div>
         <button type="button" class="btn btn-primary" data-jump-test="region">Ir para 2.2 →</button>
       </div>
     ` : state.trainMode === 'region' ? `
       <div class="card ruba-section-spaced" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
         <div>
-          <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Próxima etapa</span>
+          <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">Próxima etapa</span>
           <h3 style="margin:4px 0 4px">Pronto para 2.3?</h3>
-          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Avance para <strong>2.3 Completo</strong> (Pico/Vale + Região + Banda ISO).</p>
+          <p style="margin:0;color:var(--text-muted);font-size:.98rem">Avance para <strong>2.3 Completo</strong> (Pico/Vale + Região + Banda ISO).</p>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px">
           <button type="button" class="btn btn-ghost" data-jump-test="polarity">← 2.1</button>
@@ -1672,9 +1643,9 @@
     ` : `
       <div class="card ruba-section-spaced" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
         <div>
-          <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Trilha concluída</span>
+          <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">Trilha concluída</span>
           <h3 style="margin:4px 0 4px">Ciclo completo (2.1 → 2.2 → 2.3)</h3>
-          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Refaça 2.1 para consolidar ou volte para 1. Carnaval de Frequências.</p>
+          <p style="margin:0;color:var(--text-muted);font-size:.98rem">Refaça 2.1 para consolidar ou volte para 1. Carnaval de Frequências.</p>
         </div>
         <button type="button" class="btn btn-secondary" data-jump-test="polarity">Recomeçar por 2.1</button>
       </div>
@@ -1682,12 +1653,8 @@
 
     const testView = `
       <div class="card ruba-section-spaced" style="margin-top:0">
-        <h3>Fonte de áudio, Desafio (Harman) &amp; Nível</h3>
+        <h3>Fonte de áudio &amp; Nível</h3>
         ${renderSourceRow()}
-        <div class="lab-bands" style="margin-top:16px">
-          <button type="button" class="pill-btn ${state.challenge === 'peak' ? 'is-active' : ''}" data-challenge="peak">Pico (Boost / Cut)</button>
-          <button type="button" class="pill-btn ${state.challenge === 'dip' ? 'is-active' : ''}" data-challenge="dip">Caça a vales (Dip Q ${DIP_Q})</button>
-        </div>
         <div class="level-row" style="margin-top:14px">
           ${LEVEL_OPTIONS.map((level) => `
             <button type="button" class="pill-btn ${state.levelDb === level.db ? 'is-active' : ''}" data-level="${level.db}">${level.label}</button>
@@ -1702,7 +1669,7 @@
           <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
           <div class="vol-wrap">
             <span>🔊 Volume</span>
-            <input type="range" id="volSlider" min="0" max="100" value="${state.volume}" />
+            <input type="range" id="volSlider" min="0" max="100" value="${state.volume}" aria-label="Volume" />
             <span id="volLabel">${state.volume}%</span>
           </div>
         </div>
@@ -1713,7 +1680,7 @@
           </button>
           <button type="button" class="ab-card ${state.compare === 'B' ? 'is-active' : ''}" data-ab="B">
             <strong>B · Colorido</strong>
-            <small>${isDip ? `Com vale Peaking (Q ${DIP_Q})` : 'Com pico Peaking'}</small>
+            <small>Com EQ Peaking (Boost ou Cut)</small>
           </button>
         </div>
       </div>
@@ -1722,7 +1689,7 @@
       <div class="card ruba-section-spaced" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
         <div>
           <h3 style="margin:0 0 4px">Quer rever 1. Carnaval de Frequências?</h3>
-          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Volte para 1.1, 1.2, 1.3, 1.4 e 1.5 quando quiser.</p>
+          <p style="margin:0;color:var(--text-muted);font-size:.98rem">Volte para 1.1, 1.2, 1.3, 1.4 e 1.5 quando quiser.</p>
         </div>
         <button type="button" class="btn btn-ghost" id="backToLearnBtn">← Voltar para 1. Carnaval de Frequências</button>
       </div>
@@ -1732,9 +1699,9 @@
       <div class="card" style="margin-bottom:18px">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
           <div>
-            <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">1. Trilha de Aprendizagem</span>
+            <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">1. Trilha de Aprendizagem</span>
             <h2 style="margin:4px 0 4px;font-size:1.4rem">Carnaval de Frequências</h2>
-            <p style="margin:0;color:#cfc5e6;font-size:.96rem">1.1 Bloco Exclusivo · 1.2 Carnaval de rua · 1.3 Artista solo · 1.4 Festa geral · 1.5 Prática — o Teste 2 aparece no final.</p>
+            <p style="margin:0;color:var(--text-muted);font-size:.96rem">1.1 Bloco Exclusivo · 1.2 Carnaval de rua · 1.3 Artista solo · 1.4 Festa geral · 1.5 Prática — o Teste 2 aparece no final.</p>
           </div>
         </div>
       </div>
@@ -1744,9 +1711,9 @@
       <div class="card" style="margin-bottom:18px">
         <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">
           <div>
-            <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Modo de avaliação</span>
+            <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">Modo de avaliação</span>
             <h2 style="margin:4px 0 4px;font-size:1.35rem">2. Teste de Frequências Sonoras — aprimore seu ouvido</h2>
-            <p style="margin:0;color:#cfc5e6;font-size:.96rem">Escolha uma das 3 partes (2.1, 2.2 ou 2.3) para treinar o ouvido com comparação A/B.</p>
+            <p style="margin:0;color:var(--text-muted);font-size:.96rem">Escolha uma das 3 partes (2.1, 2.2 ou 2.3) para treinar o ouvido com comparação A/B.</p>
           </div>
         </div>
         <div class="mode-toggle" role="group" aria-label="2. Teste de Frequências Sonoras em 3 partes" style="width:100%">
@@ -1765,7 +1732,7 @@
 
     root.innerHTML = `
       <header style="margin-bottom:8px">
-        <p class="nav-group-label" style="color:#5ec2b7">Ouvido Surdos do Ruba · v3.1-carnaval</p>
+        <p class="nav-group-label" style="color:var(--cyan)">Ouvido Surdos do Ruba · v3.1-carnaval</p>
         <h1 style="margin:4px 0 6px;font-size:1.85rem">Percepção auditiva</h1>
       </header>
       ${renderHud({ showModeToggle: true })}
@@ -1804,14 +1771,6 @@
         pickNewRound();
         renderPercepcao(root);
         scrollTopNow();
-      });
-    });
-
-    root.querySelectorAll('[data-challenge]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.challenge = btn.dataset.challenge;
-        pickNewRound();
-        renderPercepcao(root);
       });
     });
 
@@ -1987,34 +1946,33 @@
     });
 
     root.querySelector('#checkAnswerBtn')?.addEventListener('click', () => {
-      const effectiveDir = state.challenge === 'dip' ? 'cut' : state.guessDir;
       if (state.trainMode === 'polarity') {
-        if (!effectiveDir) {
+        if (!state.guessDir) {
           state.validationError = 'Escolha Subida ou Descida antes de verificar.';
           renderPercepcao(root);
           return;
         }
         state.validationError = '';
-        const ok = effectiveDir === state.target.dir;
+        const ok = state.guessDir === state.target.dir;
         state.answered = true;
         recordBandResult(state.source, state.target.freq, ok);
         renderPercepcao(root);
         return;
       }
       if (state.trainMode === 'region') {
-        if (!state.guessRegion || (!state.guessDir && state.challenge !== 'dip')) {
+        if (!state.guessRegion || !state.guessDir) {
           state.validationError = 'Escolha direção e região antes de verificar.';
           renderPercepcao(root);
           return;
         }
         state.validationError = '';
-        const ok = state.guessRegion === state.target.region && effectiveDir === state.target.dir;
+        const ok = state.guessRegion === state.target.region && state.guessDir === state.target.dir;
         state.answered = true;
         recordBandResult(state.source, state.target.freq, ok);
         renderPercepcao(root);
         return;
       }
-      if (!state.guessRegion || (!state.guessDir && state.challenge !== 'dip') || !state.guessFreq) {
+      if (!state.guessRegion || !state.guessDir || !state.guessFreq) {
         state.validationError = 'Escolha direção, região e banda ISO antes de verificar.';
         renderPercepcao(root);
         return;
@@ -2022,7 +1980,7 @@
       state.validationError = '';
       const ok =
         state.guessRegion === state.target.region &&
-        effectiveDir === state.target.dir &&
+        state.guessDir === state.target.dir &&
         state.guessFreq === state.target.freq;
       state.answered = true;
       recordBandResult(state.source, state.target.freq, ok);
@@ -2055,12 +2013,12 @@
       );
     }
     if (state.answered && state.mode === 'teste') {
-      const gainDb = isDip ? -state.levelDb : (state.target.dir === 'boost' ? state.levelDb : -state.levelDb);
+      const gainDb = state.target.dir === 'boost' ? state.levelDb : -state.levelDb;
       drawEqGraph(
         root.querySelector('#resultEqCanvas'),
         state.target.freq,
         gainDb,
-        isDip ? 0.11 : 0.24,
+        0.24,
         'full',
         null
       );
@@ -2083,7 +2041,7 @@
       <div class="card">
         <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#d8c9ff">Em breve</span>
         <h3 style="margin:6px 0 8px">${title}</h3>
-        <p style="margin:0 0 14px;color:#cfc5e6;line-height:1.6">${desc}</p>
+        <p style="margin:0 0 14px;color:var(--text-muted);line-height:1.6">${desc}</p>
         <a class="btn btn-primary" href="#/percepcao">Voltar para 1. Carnaval de Frequências →</a>
       </div>
     `;

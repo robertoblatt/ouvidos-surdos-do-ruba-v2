@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ouvido Surdos do Ruba · v3.1-carnaval</title>
-  <link rel="stylesheet" href="./style.css?v=3.1-carnaval" />
+  <link rel="stylesheet" href="./style.css?v=3.1.4" />
   <style>
     :root {
       --cyan: #5ec2b7;
@@ -15,7 +15,7 @@
     }
 
     html, body {
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     body {
@@ -813,16 +813,150 @@
       color: #14685f !important;
     }
 
+    /* Ajustes finos do tema claro */
+    html[data-theme="light"] {
+      --cyan: #14756a;
+      --cyan-dim: rgba(20, 117, 106, .12);
+      --cyan-border: rgba(20, 117, 106, .36);
+    }
+
+    html[data-theme="light"] .card-hero {
+      background: #ffffff !important;
+      color: #1b152b !important;
+      border-color: rgba(60, 44, 104, .22) !important;
+      box-shadow: 0 8px 22px rgba(34, 22, 68, .08) !important;
+    }
+
+    html[data-theme="light"] .card-hero h3,
+    html[data-theme="light"] .card-hero h4,
+    html[data-theme="light"] .card-hero p {
+      color: #1b152b !important;
+    }
+
+    html[data-theme="light"] .card-hero .ruba-compare-anchor {
+      background: #eef7f5 !important;
+      border-color: rgba(28, 140, 128, .25) !important;
+      color: #143834 !important;
+    }
+
+    html[data-theme="light"] .polarity-prompt {
+      background: #e7f4f2 !important;
+      border-left-color: #1c8c80 !important;
+      color: #143834 !important;
+    }
+    html[data-theme="light"] .polarity-prompt strong { color: #143834 !important; }
+    html[data-theme="light"] .polarity-prompt small { color: #3f5c57 !important; }
+
+    html[data-theme="light"] .mode-btn { color: #463b66 !important; }
+    html[data-theme="light"] .pill-btn.is-active,
+    html[data-theme="light"] .mode-tab.is-active,
+    html[data-theme="light"] .mode-btn.is-active {
+      background: #14756a !important;
+      border-color: #14756a !important;
+      color: #ffffff !important;
+    }
+
+    html[data-theme="light"] .ab-card {
+      background: #f7f5fc !important;
+      border-color: rgba(60, 44, 104, .18) !important;
+      color: #1b152b !important;
+    }
+    html[data-theme="light"] .ab-card.is-active {
+      background: rgba(28, 140, 128, .12) !important;
+      border-color: #1c8c80 !important;
+    }
+    html[data-theme="light"] .ab-card small { color: #3f355c !important; }
+
+    html[data-theme="light"] .card .btn-primary {
+      background: var(--accent-teal) !important;
+      border-color: var(--accent-teal) !important;
+      color: #091318 !important;
+    }
+    html[data-theme="light"] .card .btn-ghost {
+      background: rgba(92, 66, 184, .08) !important;
+      border-color: rgba(60, 44, 104, .24) !important;
+      color: #2b2145 !important;
+    }
+    html[data-theme="light"] .card .hero-actions .btn-secondary {
+      background: linear-gradient(90deg, #5d4bff, #7c4dff) !important;
+      border-color: transparent !important;
+      color: #ffffff !important;
+    }
+
+    html[data-theme="light"] .vol-wrap {
+      background: #f3f0fa !important;
+      border-color: rgba(60, 44, 104, .16) !important;
+      color: #3f355c !important;
+    }
+
+    html[data-theme="light"] .dir-option small,
+    html[data-theme="light"] .band-option small {
+      color: #3f355c !important;
+    }
+
+    html[data-theme="light"] .vu-stats { color: #3f355c !important; }
+    html[data-theme="light"] .vu-led { background: rgba(60, 44, 104, .2) !important; }
+
+    html[data-theme="light"] .sidebar-support {
+      background: #f5f2fc !important;
+      border-color: rgba(60, 44, 104, .16) !important;
+      box-shadow: none !important;
+    }
+    html[data-theme="light"] .sidebar-support-title { color: #1b152b !important; }
+    html[data-theme="light"] .sidebar-support p { color: #3f355c !important; }
+    html[data-theme="light"] .pix-copy-btn {
+      background: #e7f4f2 !important;
+      border-color: rgba(28, 140, 128, .35) !important;
+      color: #0f5a52 !important;
+    }
+    html[data-theme="light"] .pix-copy-btn:hover {
+      background: #1c8c80 !important;
+      color: #ffffff !important;
+    }
+
+    html[data-theme="light"] .band-lab-tag { color: #0f665e !important; }
+    html[data-theme="light"] .band-option.is-out-lab .band-lab-tag { color: #92400e !important; }
+    html[data-theme="light"] .ruba-step-tech { color: #0f665e !important; }
+
+    html[data-theme="light"] :is(.mode-btn:not(.is-active), .stat-card, .exercise-head-svg) svg :is(text[fill="#a89cc8"], text[fill="#d8cff0"], g[fill="#c9b8ff"]) {
+      fill: #5a4d7a !important;
+    }
+    html[data-theme="light"] :is(.mode-btn:not(.is-active), .stat-card, .exercise-head-svg) svg [stroke="#e0f2fe"] {
+      stroke: #075985 !important;
+    }
+    html[data-theme="light"] :is(.mode-btn:not(.is-active), .stat-card, .exercise-head-svg) svg [stroke="#c9b8ff"] {
+      stroke: #5c42b8 !important;
+    }
+
+    html[data-theme="light"] .lab-info-card svg line[stroke^="rgba(255,255,255"],
+    html[data-theme="light"] .ruba-step-media-body svg line[stroke^="rgba(255,255,255"] {
+      stroke: rgba(60, 44, 104, .2) !important;
+    }
+    html[data-theme="light"] .lab-info-card svg :is(text[fill="#9f92bf"], text[fill="#b7aad8"], text[fill="#c9bedf"]) {
+      fill: #5a4d7a !important;
+    }
+    html[data-theme="light"] .lab-info-card svg text[fill="#e0f2fe"] { fill: #075985 !important; }
+    html[data-theme="light"] .lab-info-card svg text[fill="#34d399"] { fill: #047857 !important; }
+    html[data-theme="light"] .lab-info-card svg stop[stop-color="#34d399"] { stop-color: #047857 !important; }
+    html[data-theme="light"] .lab-info-card svg stop[stop-color="#e0f2fe"] { stop-color: #075985 !important; }
+    html[data-theme="light"] .lab-info-card svg stop[stop-color="#f0f9ff"] { stop-color: #075985 !important; }
+
+    html[data-theme="light"] .ruba-step-media-body svg :is(text[fill="#c9bedf"], text[fill="#e5ddf9"], text[fill="#d8cff0"]) {
+      fill: #5a4d7a !important;
+    }
+    html[data-theme="light"] .ruba-step-media-body svg text[fill="#fb923c"] { fill: #9a3412 !important; }
+    html[data-theme="light"] .ruba-step-media-body svg :is(text[fill="#6ee7b7"], text[fill="#34d399"]) { fill: #047857 !important; }
+    html[data-theme="light"] .ruba-step-media-body svg text[fill="#e0f2fe"] { fill: #075985 !important; }
+    html[data-theme="light"] .ruba-step-media-body svg text[fill="#5ec2b7"] { fill: #0f6b62 !important; }
+    html[data-theme="light"] .ruba-step-media-body svg text[fill="#fbbf24"] { fill: #92400e !important; }
+    html[data-theme="light"] .ruba-step-media-body svg [stroke="#34d399"] { stroke: #047857 !important; }
+    html[data-theme="light"] .ruba-step-media-body svg [stroke="#5ec2b7"] { stroke: #0f6b62 !important; }
+    html[data-theme="light"] .ruba-step-media-body svg [stroke="#e0f2fe"] { stroke: #075985 !important; }
+    html[data-theme="light"] .ruba-step-media-body svg [stroke="#f59e0b"] { stroke: #b45309 !important; }
+    html[data-theme="light"] .ruba-step-media-body svg stop[stop-color="#34d399"] { stop-color: #047857 !important; }
+    html[data-theme="light"] .ruba-step-media-body svg stop[stop-color="#e0f2fe"] { stop-color: #075985 !important; }
+
     @media (max-width: 960px) {
-      .app-shell { display: flex !important; flex-direction: column !important; width: 100% !important; min-height: 100vh !important; }
-      .main { order: 1 !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; margin-left: 0 !important; padding: 16px 12px 24px !important; box-sizing: border-box !important; overflow-x: hidden !important; }
-      .sidebar { order: 2 !important; display: flex !important; flex-direction: column !important; position: static !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; height: auto !important; border-right: none !important; border-top: 1px solid rgba(176, 148, 255, .18) !important; padding: 16px !important; box-sizing: border-box !important; }
-      .sidebar .brand { order: 1 !important; }
-      .side-nav { order: 2 !important; display: flex !important; flex-wrap: wrap !important; gap: 6px !important; margin: 10px 0 !important; }
-      .side-nav .nav-group-label { width: 100% !important; margin: 6px 0 2px !important; }
-      .side-nav .nav-item { padding: 7px 11px !important; font-size: .86rem; }
-      .sidebar-footer { order: 3 !important; margin-top: 8px !important; }
-      .sidebar-support { order: 4 !important; margin-top: 14px !important; margin-bottom: 8px !important; }
       .ruba-hud, .mode-toggle, .mode-tabs, .ab-grid, .hero { grid-template-columns: 1fr !important; }
       .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
       .card { padding: 18px !important; }
@@ -836,8 +970,20 @@
   </style>
 </head>
 <body>
+  <header class="mobile-bar" aria-label="Cabeçalho do menu">
+    <a class="mobile-brand" href="#/inicio" aria-label="Ouvido Surdos do Ruba — ir para o início">
+      <span class="brand-mark" aria-hidden="true">OR</span>
+      <span>Ouvido Surdos do Ruba</span>
+    </a>
+    <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-controls="appSidebar" aria-expanded="false" aria-label="Abrir menu">
+      <span aria-hidden="true">☰</span>
+    </button>
+  </header>
+  <div class="mobile-menu-backdrop" id="mobileMenuBackdrop" aria-hidden="true"></div>
+
   <div class="app-shell">
-    <aside class="sidebar">
+    <aside class="sidebar" id="appSidebar">
+      <button type="button" class="sidebar-close" id="sidebarCloseBtn" aria-label="Fechar menu" aria-controls="appSidebar">×</button>
       <div class="brand">
         <div class="brand-mark">OR</div>
         <div>
@@ -928,10 +1074,89 @@
           applyTheme(next);
         });
       }
+
+      const appSidebar = document.getElementById('appSidebar');
+      const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+      const mobileMenuBackdrop = document.getElementById('mobileMenuBackdrop');
+      const sidebarCloseBtn = document.getElementById('sidebarCloseBtn');
+      const mobileMenuQuery = window.matchMedia('(max-width: 960px)');
+
+      if (appSidebar && mobileMenuToggle && mobileMenuBackdrop) {
+        const isMenuOpen = () => appSidebar.classList.contains('is-open');
+
+        function closeMobileMenu(restoreFocus = true) {
+          appSidebar.classList.remove('is-open');
+          mobileMenuBackdrop.classList.remove('is-open');
+          mobileMenuToggle.setAttribute('aria-expanded', 'false');
+          mobileMenuToggle.setAttribute('aria-label', 'Abrir menu');
+          document.documentElement.classList.remove('menu-open');
+          document.body.classList.remove('menu-open');
+          if (restoreFocus && mobileMenuQuery.matches) {
+            mobileMenuToggle.focus({ preventScroll: true });
+          }
+        }
+
+        function openMobileMenu() {
+          if (!mobileMenuQuery.matches) return;
+          appSidebar.classList.add('is-open');
+          mobileMenuBackdrop.classList.add('is-open');
+          mobileMenuToggle.setAttribute('aria-expanded', 'true');
+          mobileMenuToggle.setAttribute('aria-label', 'Fechar menu');
+          document.documentElement.classList.add('menu-open');
+          document.body.classList.add('menu-open');
+          const firstLink = appSidebar.querySelector('.nav-item');
+          (firstLink || sidebarCloseBtn)?.focus({ preventScroll: true });
+        }
+
+        mobileMenuToggle.addEventListener('click', () => {
+          if (isMenuOpen()) closeMobileMenu();
+          else openMobileMenu();
+        });
+        sidebarCloseBtn?.addEventListener('click', () => closeMobileMenu());
+        mobileMenuBackdrop.addEventListener('click', () => closeMobileMenu());
+        appSidebar.querySelectorAll('.nav-item').forEach((link) => {
+          link.addEventListener('click', () => closeMobileMenu(false));
+        });
+
+        document.addEventListener('keydown', (event) => {
+          if (!isMenuOpen()) return;
+          if (event.key === 'Escape') {
+            closeMobileMenu();
+            return;
+          }
+          if (event.key !== 'Tab') return;
+          const focusables = Array.from(
+            appSidebar.querySelectorAll('a[href], button:not([disabled])')
+          );
+          if (!focusables.length) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        });
+
+        const handleMenuBreakpoint = (event) => {
+          if (!event.matches) closeMobileMenu(false);
+        };
+        if (typeof mobileMenuQuery.addEventListener === 'function') {
+          mobileMenuQuery.addEventListener('change', handleMenuBreakpoint);
+        } else if (typeof mobileMenuQuery.addListener === 'function') {
+          mobileMenuQuery.addListener(handleMenuBreakpoint);
+        }
+
+        window.addEventListener('hashchange', () => {
+          if (isMenuOpen()) closeMobileMenu(false);
+        });
+      }
     })();
   </script>
 
-  <script src="./audio-engine.js?v=3.1-carnaval"></script>
-  <script src="./app.js?v=3.1-carnaval"></script>
+  <script src="./audio-engine.js?v=3.1.4"></script>
+  <script src="./app.js?v=3.1.4"></script>
 </body>
 </html>
