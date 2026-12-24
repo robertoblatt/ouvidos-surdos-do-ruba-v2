@@ -1,6 +1,6 @@
 (function () {
   /* =========================================================================
-1. DADOS E CONSTANTES
+     1. DADOS E CONSTANTES
      ========================================================================= */
   const AUDIO_SOURCES = [
     { id: 'pink', label: 'Ruído Rosa', url: null },
@@ -264,6 +264,17 @@
         line-height: 1.65 !important;
         font-size: 1.02rem;
       }
+      .ruba-compare-anchor {
+        margin: 0 0 10px;
+        padding: 9px 13px;
+        border-radius: 10px;
+        background: rgba(94, 194, 183, 0.12);
+        border: 1px solid rgba(94, 194, 183, 0.32);
+        color: #dff7f4;
+        font-size: .98rem;
+        font-weight: 600;
+        line-height: 1.48;
+      }
       @media (max-width: 920px) {
         .ruba-hero-2col {
           grid-template-columns: 1fr;
@@ -411,7 +422,7 @@
   }
 
   /* =========================================================================
-2. GRÁFICOS SVG E CANVAS
+     2. GRÁFICOS SVG E CANVAS
      ========================================================================= */
   const SVG_PEAK_ARROWS = `
     <svg width="100%" height="44" viewBox="0 0 220 44" fill="none" style="display:block" aria-hidden="true">
@@ -735,7 +746,7 @@
   }
 
   /* =========================================================================
-3. ESTADO E PERSISTÊNCIA
+     3. ESTADO E PERSISTÊNCIA
      ========================================================================= */
   function scrollTopNow() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -901,7 +912,7 @@
   }
 
   /* =========================================================================
-4. TELAS E COMPONENTES
+     4. TELAS E COMPONENTES
      ========================================================================= */
   function renderAppNote() {
     return `
@@ -1232,6 +1243,18 @@
     const previewStatus = getBandLabStatus(previewBand, state.labBand);
     const regionGainLabel = `${state.labRegionGain > 0 ? '+' : ''}${state.labRegionGain} dB`;
 
+    const testAnchorText = isPolarity
+      ? (isDip
+          ? `Você está fazendo o teste de pico (2.1): localize o vale estreito (Cut / Dip de -${state.levelDb} dB).`
+          : 'Você está fazendo o teste de pico (2.1): descubra primeiro a direção — subida (Boost) ou descida (Cut).')
+      : isRegion
+        ? (isDip
+            ? 'Você está fazendo o teste de vale e região (2.2): descubra em qual região horizontal (Grave, Médio ou Agudo) está o corte.'
+            : 'Você está fazendo o teste de pico e região (2.2): siga a ordem — direção (Boost/Cut) e depois região (Grave, Médio ou Agudo).')
+        : (isDip
+            ? 'Você está fazendo o teste geral (2.3): siga a ordem — região e depois a banda ISO do vale.'
+            : 'Você está fazendo o teste geral (2.3): siga a ordem — pico (Boost/Cut), região e banda ISO.');
+
     const learnView = `
       <div class="card ruba-section-spaced">
         <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">1.1 Bloco Exclusivo — só entra quem tem o abadá</span>
@@ -1404,9 +1427,9 @@
     ` : '';
 
     const liveSelectionText = [
-      !isPolarity ? `Região: <strong>${state.guessRegion ? REGION_LABELS[state.guessRegion] : '—'}</strong>` : null,
       !isDip ? `Direção: <strong>${state.guessDir ? DIR_LABELS[state.guessDir] : '—'}</strong>` : 'Tipo: <strong>Vale estreito (Dip)</strong>',
-      state.trainMode === 'full' ? `Banda: <strong>${guessBand ? guessBand.label : '—'}</strong>` : null
+      !isPolarity ? `Região: <strong>${state.guessRegion ? REGION_LABELS[state.guessRegion] : '—'}</strong>` : null,
+      state.trainMode === 'full' ? `Banda ISO: <strong>${guessBand ? guessBand.label : '—'}</strong>` : null
     ].filter(Boolean).join(' · ');
 
     const statusBadge = !state.answered
@@ -1477,7 +1500,7 @@
         <div class="exercise-head">
           <div>
             <h3 style="margin:0 0 4px">2.2 ${isDip ? 'Vale + Região' : 'Pico + Região'}</h3>
-            <p style="margin:0;color:#cfc5e6;font-size:.98rem">Marque ${isDip ? 'a região do vale' : 'a direção do pico e a região'} antes de verificar.</p>
+            <p style="margin:0;color:#cfc5e6;font-size:.98rem">Siga a ordem: ${isDip ? 'região do vale' : 'direção (pico) e depois região'} antes de verificar.</p>
           </div>
           <div class="exercise-head-svg">${SVG_REGION_SPECTRUM}</div>
         </div>
@@ -1519,24 +1542,14 @@
       <div class="card ruba-section-spaced">
         <div class="exercise-head">
           <div>
-            <h3 style="margin:0 0 4px">2.3 Teste completo (${isDip ? 'Região + vale + bandas FR' : 'Região + pico + bandas do gráfico FR'})</h3>
-            <p style="margin:0;color:#cfc5e6;font-size:.98rem">Combine região, ${isDip ? 'e banda ISO do vale' : 'direção e banda ISO'}.</p>
+            <h3 style="margin:0 0 4px">2.3 Teste completo (${isDip ? 'Região + banda ISO do vale' : 'Pico + região + banda ISO'})</h3>
+            <p style="margin:0;color:#cfc5e6;font-size:.98rem">Siga a ordem: ${isDip ? 'região e banda ISO do vale' : 'direção (pico), região e banda ISO'}.</p>
           </div>
           <div class="exercise-head-svg">${SVG_FULL_ISO}</div>
         </div>
-        <div class="step-block">
-          <h4>Passo 1 — Região</h4>
-          <div class="step-grid-equal">
-            ${['low', 'mid', 'high'].map((r) => `
-              <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}">
-                <strong>${REGION_LABELS[r]}${markTag(r, state.target.region, state.guessRegion)}</strong>
-              </button>
-            `).join('')}
-          </div>
-        </div>
         ${!isDip ? `
           <div class="step-block">
-            <h4>Passo 2 — Direção</h4>
+            <h4>Passo 1 — Direção (Pico)</h4>
             <div class="step-grid-equal">
               <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost">
                 <strong>Boost${markTag('boost', state.target.dir, state.guessDir)}</strong>
@@ -1547,10 +1560,22 @@
                 ${renderDirCardSvg('cut')}
               </button>
             </div>
+            ${state.answered ? (dirOk ? `<p class="step-msg is-ok">✓ ${DIR_LABELS[state.target.dir]}</p>` : `<p class="step-msg is-err">× Era ${DIR_LABELS[state.target.dir]}</p>`) : ''}
           </div>
         ` : ''}
         <div class="step-block">
-          <h4>${isDip ? 'Passo 2 — Banda do vale no gráfico FR' : 'Passo 3 — Banda do gráfico FR'}</h4>
+          <h4>${isDip ? 'Passo 1 — Região do vale' : 'Passo 2 — Região'}</h4>
+          <div class="step-grid-equal">
+            ${['low', 'mid', 'high'].map((r) => `
+              <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}">
+                <strong>${REGION_LABELS[r]}${markTag(r, state.target.region, state.guessRegion)}</strong>
+              </button>
+            `).join('')}
+          </div>
+          ${state.answered ? (regionOk ? `<p class="step-msg is-ok">✓ ${REGION_LABELS[state.target.region]}</p>` : `<p class="step-msg is-err">× Era ${REGION_LABELS[state.target.region]}</p>`) : ''}
+        </div>
+        <div class="step-block">
+          <h4>${isDip ? 'Passo 2 — Banda ISO do vale no gráfico FR' : 'Passo 3 — Banda ISO no gráfico FR'}</h4>
           <div class="bands-grid">
             ${ISO_BANDS.map((b) => `
               <button type="button" class="band-option ${getFreqCls(b.freq)}" data-guess-freq="${b.freq}">
@@ -1584,7 +1609,7 @@
         <div>
           <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Próxima etapa</span>
           <h3 style="margin:4px 0 4px">Pronto para 2.3?</h3>
-          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Avance para <strong>2.3 Completo</strong> (Região + Pico/Vale + Banda ISO).</p>
+          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Avance para <strong>2.3 Completo</strong> (Pico/Vale + Região + Banda ISO).</p>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px">
           <button type="button" class="btn btn-ghost" data-jump-test="polarity">← 2.1</button>
@@ -1618,6 +1643,7 @@
       </div>
       ${polarityBanner}
       <div class="card card-hero ruba-section-spaced" style="margin-top:0">
+        <p class="ruba-compare-anchor">${testAnchorText}</p>
         <h3>Compare (A = Original · B = Colorido)</h3>
         <div class="compare-controls">
           <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
@@ -1921,7 +1947,7 @@
       }
       if (state.trainMode === 'region') {
         if (!state.guessRegion || (!state.guessDir && state.challenge !== 'dip')) {
-          state.validationError = 'Escolha região e direção antes de verificar.';
+          state.validationError = 'Escolha direção e região antes de verificar.';
           renderPercepcao(root);
           return;
         }
@@ -1933,7 +1959,7 @@
         return;
       }
       if (!state.guessRegion || (!state.guessDir && state.challenge !== 'dip') || !state.guessFreq) {
-        state.validationError = 'Escolha região, direção e banda ISO antes de verificar.';
+        state.validationError = 'Escolha direção, região e banda ISO antes de verificar.';
         renderPercepcao(root);
         return;
       }
@@ -2008,7 +2034,7 @@
   }
 
   /* =========================================================================
-5. ROTEADOR E INICIALIZAÇÃO
+     5. ROTEADOR E INICIALIZAÇÃO
      ========================================================================= */
   function router() {
     const hash = window.location.hash || '#/inicio';
