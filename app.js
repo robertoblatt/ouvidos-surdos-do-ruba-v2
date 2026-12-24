@@ -1,6 +1,6 @@
 (function () {
   /* =========================================================================
-     1. DADOS E CONSTANTES
+1. DADOS E CONSTANTES
      ========================================================================= */
   const AUDIO_SOURCES = [
     { id: 'pink', label: 'Ruído Rosa', url: null },
@@ -27,9 +27,9 @@
   const REGION_LABELS = { low: 'Grave', mid: 'Médio', high: 'Agudo' };
   const LAB_BAND_LABELS = {
     full: 'Flat (sem filtro)',
-    low: 'Grave (LPF ≤ 250 Hz)',
-    mid: 'Médio (BPF 250 Hz–3 kHz)',
-    high: 'Agudo (HPF ≥ 3 kHz)'
+    low: 'Passa Grave (LPF ≤ 250 Hz)',
+    mid: 'Passa Médio (BPF 250 Hz–3 kHz)',
+    high: 'Passa Agudo (HPF ≥ 3 kHz)'
   };
   const DIR_LABELS = { boost: 'Reforço (Boost)', cut: 'Corte (Cut)' };
   const TRAIN_MODE_LABELS = {
@@ -40,6 +40,7 @@
   const STATS_KEY = 'ruba_eq_stats_v2';
   const DIP_Q = 4.2;
   const PEAK_Q = 1.4;
+  const CARNIVAL_IMG_SRC = './carnaval.jpeg';
 
   function escapeHtml(str) {
     return String(str || '')
@@ -163,6 +164,18 @@
         font-size: .93rem;
         font-weight: 600;
       }
+      .ruba-carnival-banner {
+        margin: 0 0 16px;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(176, 148, 255, 0.34);
+        background: rgba(14, 10, 26, 0.78);
+      }
+      .ruba-carnival-banner img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
       @media (max-width: 920px) {
         .ruba-hero-2col {
           grid-template-columns: 1fr;
@@ -187,17 +200,17 @@
   function getBandLabStatus(band, labBand) {
     if (labBand === 'full') return { inLab: true, tag: 'Flat · livre' };
     if (band.region === labBand) {
-      if (labBand === 'low') return { inLab: true, tag: 'Dentro do LPF' };
-      if (labBand === 'mid') return { inLab: true, tag: 'Dentro do BPF' };
-      return { inLab: true, tag: 'Dentro do HPF' };
+      if (labBand === 'low') return { inLab: true, tag: 'Dentro · Passa Grave' };
+      if (labBand === 'mid') return { inLab: true, tag: 'Dentro · Passa Médio' };
+      return { inLab: true, tag: 'Dentro · Passa Agudo' };
     }
-    if (labBand === 'low') return { inLab: false, tag: 'Cortado (LPF)' };
-    if (labBand === 'mid') return { inLab: false, tag: 'Fora (BPF)' };
-    return { inLab: false, tag: 'Cortado (HPF)' };
+    if (labBand === 'low') return { inLab: false, tag: 'Fora · Passa Grave' };
+    if (labBand === 'mid') return { inLab: false, tag: 'Fora · Passa Médio' };
+    return { inLab: false, tag: 'Fora · Passa Agudo' };
   }
 
   /* =========================================================================
-     2. GRÁFICOS SVG E CANVAS
+2. GRÁFICOS SVG E CANVAS
      ========================================================================= */
   const SVG_PEAK_ARROWS = `
     <svg width="100%" height="44" viewBox="0 0 220 44" fill="none" style="display:block" aria-hidden="true">
@@ -318,7 +331,7 @@
         </linearGradient>`,
         path: 'M 10 14 L 78 14 Q 108 16 134 40 L 210 44',
         area: 'M 10 14 L 78 14 Q 108 16 134 40 L 210 44 L 210 46 L 10 46 Z',
-        badge: 'LPF · FR',
+        badge: 'Passa Grave · FR',
         rangeNote: '20 – 250 Hz (cai acima)',
         ticks: ['20', '63', '250', '1k', '4k', '20k']
       },
@@ -338,7 +351,7 @@
         </linearGradient>`,
         path: 'M 10 44 Q 48 43 74 15 L 138 15 Q 168 39 210 44',
         area: 'M 10 44 Q 48 43 74 15 L 138 15 Q 168 39 210 44 L 210 46 L 10 46 Z',
-        badge: 'BPF · FR',
+        badge: 'Passa Médio · FR',
         rangeNote: '250 Hz – 3 kHz (miolo 500–1,5k)',
         ticks: ['20', '250', '500', '1k', '3k', '20k']
       },
@@ -357,7 +370,7 @@
         </linearGradient>`,
         path: 'M 10 44 L 94 40 Q 120 16 152 14 L 210 14',
         area: 'M 10 44 L 94 40 Q 120 16 152 14 L 210 14 L 210 46 L 10 46 Z',
-        badge: 'HPF · FR',
+        badge: 'Passa Agudo · FR',
         rangeNote: '3 – 20 kHz (cai abaixo)',
         ticks: ['20', '250', '1k', '3k', '8k', '20k']
       }
@@ -410,9 +423,9 @@
     const midY = h / 2;
 
     const bandRanges = {
-      low: { start: 20, end: 250, fill: 'rgba(234, 88, 12, 0.14)', stroke: 'rgba(234, 88, 12, 0.55)', label: 'LPF ≤ 250 Hz' },
-      mid: { start: 250, end: 3000, fill: 'rgba(52, 211, 153, 0.12)', stroke: 'rgba(52, 211, 153, 0.55)', label: 'BPF 250–3k Hz' },
-      high: { start: 3000, end: 20000, fill: 'rgba(224, 242, 254, 0.12)', stroke: 'rgba(224, 242, 254, 0.55)', label: 'HPF ≥ 3k Hz' }
+      low: { start: 20, end: 250, fill: 'rgba(234, 88, 12, 0.14)', stroke: 'rgba(234, 88, 12, 0.55)', label: 'Passa Grave ≤ 250 Hz' },
+      mid: { start: 250, end: 3000, fill: 'rgba(52, 211, 153, 0.12)', stroke: 'rgba(52, 211, 153, 0.55)', label: 'Passa Médio 250–3k Hz' },
+      high: { start: 3000, end: 20000, fill: 'rgba(224, 242, 254, 0.12)', stroke: 'rgba(224, 242, 254, 0.55)', label: 'Passa Agudo ≥ 3k Hz' }
     };
     const activeRange = bandRanges[labBand];
     if (activeRange) {
@@ -440,7 +453,7 @@
       ctx.setLineDash([]);
       ctx.fillStyle = activeRange.stroke;
       ctx.font = '11px monospace';
-      ctx.fillText(`Degrau 1: ${activeRange.label}`, 10, 18);
+      ctx.fillText(`Passo 1: ${activeRange.label}`, 10, 18);
     }
 
     ctx.strokeStyle = 'rgba(255,255,255,0.22)';
@@ -515,7 +528,7 @@
   }
 
   /* =========================================================================
-     3. ESTADO E PERSISTÊNCIA
+3. ESTADO E PERSISTÊNCIA
      ========================================================================= */
   function scrollTopNow() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -681,7 +694,7 @@
   }
 
   /* =========================================================================
-     4. TELAS E COMPONENTES
+4. TELAS E COMPONENTES
      ========================================================================= */
   function renderAppNote() {
     return `
@@ -753,7 +766,7 @@
         ` : ''}
       </div>
       <div style="font-size:.74rem;color:#9d91bd;margin:-4px 0 12px;padding:0 2px">
-        * Este medidor indica o seu desempenho no curso (sequência atual de acertos, recorde e lock em 3 seguidos).
+- Este medidor indica o seu desempenho no curso (sequência atual de acertos, recorde e lock em 3 seguidos).
       </div>
     `;
   }
@@ -805,15 +818,39 @@
     `;
   }
 
-  function renderHomeIndexCard() {
-    const items = [
+  function renderTrailIndexCard() {
+    const steps = [
       {
-        title: '1. Aprendizagem inicial de frequências',
+        title: 'Passo 1 — Bloco (Carnaval excludente · Filtros de faixa)',
         badge: 'Ativo',
         badgeBg: 'rgba(94,194,183,0.18)',
         badgeColor: '#6ee7b7',
-        desc: '3 degraus práticos (Isolar regiões, Boost/Cut e Pico Peaking) para enxergar e ouvir Graves, Médios e Agudos.'
+        desc: 'Apenas o bloco credenciado atravessa o portal (Passa Grave, Passa Médio ou Passa Agudo); o restante fica contido.'
       },
+      {
+        title: 'Passo 2 — Massa (Ganho regional · Boost / Cut)',
+        badge: 'Ativo',
+        badgeBg: 'rgba(94,194,183,0.18)',
+        badgeColor: '#6ee7b7',
+        desc: 'Todos os blocos entram na pista, mas uma região inteira (Grave, Médio ou Agudo) ganha amplificação ou recuo.'
+      },
+      {
+        title: 'Passo 3 — Ponto (Frequência pontual · Solo)',
+        badge: 'Ativo',
+        badgeBg: 'rgba(94,194,183,0.18)',
+        badgeColor: '#6ee7b7',
+        desc: 'Destaque cirúrgico em uma banda ISO — como um solista ganhando o foco no meio do cortejo.'
+      },
+      {
+        title: 'Passo 4 — Panorama (Gráfico de resposta de frequência)',
+        badge: 'Ativo',
+        badgeBg: 'rgba(94,194,183,0.18)',
+        badgeColor: '#6ee7b7',
+        desc: 'Leitura geral de 20 Hz a 20 kHz unindo filtros, massa e picos antes do teste em 3 partes.'
+      }
+    ];
+
+    const modules = [
       {
         title: '2. Teste de Frequências Sonoras: 3 partes',
         badge: 'Ativo',
@@ -845,19 +882,33 @@
     ];
 
     return `
-      <section class="card" style="margin-top:20px" aria-label="Sumário do curso">
+      <section class="card" style="margin-top:20px" aria-label="Trilha de Aprendizagem Inicial">
         <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px">
-          <h3 style="margin:0">Sumário · 1. Aprendizagem inicial de frequências</h3>
-          <span style="font-size:.82rem;color:#a89cc8">Ordem da trilha</span>
+          <h3 style="margin:0">Trilha de Aprendizagem Inicial</h3>
+          <span style="font-size:.82rem;color:#a89cc8">Ordem dos passos e módulos</span>
+        </div>
+        <div class="ruba-carnival-banner">
+          <img src="${CARNIVAL_IMG_SRC}" alt="Trilha de Aprendizagem Inicial: Passa Grave, Passa Médio, Passa Agudo, Ganho de Massa, Destaque Pontual e Panorama Geral" />
         </div>
         <div style="display:grid;gap:12px">
-          ${items.map((item) => `
+          ${steps.map((item) => `
             <div style="padding:12px 14px;border-radius:10px;background:rgba(14,10,26,0.58);border:1px solid rgba(176,148,255,0.2)">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px">
                 <strong style="font-size:1rem;color:#f3eeff">${item.title}</strong>
                 <span style="font-size:.74rem;font-weight:700;padding:2px 8px;border-radius:999px;background:${item.badgeBg};color:${item.badgeColor}">${item.badge}</span>
               </div>
               <p style="margin:0;font-size:.93rem;line-height:1.52;color:#cfc5e6">${item.desc}</p>
+            </div>
+          `).join('')}
+        </div>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(176,148,255,0.18);display:grid;gap:10px">
+          ${modules.map((item) => `
+            <div style="padding:11px 14px;border-radius:10px;background:rgba(14,10,26,0.42);border:1px solid rgba(176,148,255,0.14)">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:3px">
+                <strong style="font-size:.97rem;color:#e7e0f7">${item.title}</strong>
+                <span style="font-size:.74rem;font-weight:700;padding:2px 8px;border-radius:999px;background:${item.badgeBg};color:${item.badgeColor}">${item.badge}</span>
+              </div>
+              <p style="margin:0;font-size:.9rem;line-height:1.48;color:#c3b8dc">${item.desc}</p>
             </div>
           `).join('')}
         </div>
@@ -877,7 +928,7 @@
           <p class="nav-group-label" style="color:#5ec2b7;font-size:.92rem;letter-spacing:.1em">Ouvido Surdos do Ruba · v3.0-dip</p>
           <h1 style="margin:8px 0 12px;font-size:2.55rem;line-height:1.1">Treine o ouvido para enxergar frequências.</h1>
           <p style="margin:0 0 14px;font-size:1.3rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
-          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Comece por <strong>1. Aprendizagem inicial de frequências</strong> (3 degraus práticos) e depois avance para <strong>2. Teste de Frequências Sonoras: 3 partes</strong> com comparação A/B e Caça a Vales.</p>
+          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Comece pela <strong>Trilha de Aprendizagem Inicial</strong> (Passos 1 a 4) e avance após <strong>5. Escuta Ativa &amp; Biblioteca</strong> para <strong>2. Teste de Frequências Sonoras: 3 partes</strong> com comparação A/B e Caça a Vales.</p>
         </div>
         <div class="ruba-hero-stage">
           <div class="ruba-vinyl-frame">
@@ -896,7 +947,7 @@
         </div>
       </section>
 
-      ${renderHomeIndexCard()}
+      ${renderTrailIndexCard()}
 
       <section class="card" style="margin-top:22px">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px">
@@ -904,16 +955,16 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2 12h2l3-7 4 14 4-10 3 6 2-3h2"/>
             </svg>
-            Como o espectro se divide
+            O que é um gráfico de resposta de frequência?
           </h3>
           <span style="font-size:.9rem;color:#b2a4d8">20 Hz (grave) → 20.000 Hz (agudo)</span>
         </div>
         <p style="color:#dfd6f5;line-height:1.65;margin:0 0 18px;font-size:1.06rem">
-          Todo som é uma vibração no ar. A <strong>frequência</strong> (medida em <strong>Hz</strong>) é simplesmente a velocidade dessa vibração: quanto mais lenta, mais <strong>grave</strong>; quanto mais rápida, mais <strong>aguda</strong>. Uma música inteira acontece ao mesmo tempo em três grandes faixas:
+          É uma <strong>imagem representativa de um som</strong> — uma tradução para o sentido da visão daquilo que é captado pelo sentido da audição. Em vez de mostrar o som em si, ele organiza em mapa, de 20 Hz a 20 kHz, onde há mais ou menos energia. Ainda assim, nunca é uma sentença absoluta: o que chega ao seu ouvido passa pela sua anatomia, pelo volume e pela sua própria escuta.
         </p>
         ${renderFrequencyGuideCards()}
         <div class="hero-actions" style="margin-top:20px;justify-content:flex-start">
-          <a class="btn btn-primary" href="#/percepcao" id="openLearnHomeBtn">1. Abrir Aprendizagem inicial de frequências →</a>
+          <a class="btn btn-primary" href="#/percepcao" id="openLearnHomeBtn">Abrir Trilha de Aprendizagem Inicial →</a>
           <a class="btn btn-secondary" href="#/percepcao?mode=teste" id="openTestHomeBtn">2. Abrir Teste</a>
         </div>
       </section>
@@ -981,37 +1032,40 @@
       </div>
 
       <div class="card">
-        <h3>Degrau 1 — Isolar regiões (filtros de faixa)</h3>
+        <h3>Passo 1 — Bloco (Carnaval excludente · Filtros de faixa)</h3>
+        <div class="ruba-carnival-banner">
+          <img src="${CARNIVAL_IMG_SRC}" alt="Trilha de Aprendizagem Inicial: Passa Grave, Passa Médio, Passa Agudo, Ganho de Massa, Destaque Pontual e Panorama Geral" />
+        </div>
         <p style="margin:0 0 12px;font-size:1.08rem;line-height:1.62">
-          Aqui não é um ajuste em <em>uma frequência isolada</em>, e sim uma <strong>peneira por região inteira</strong>: o que está liberado <strong>passa</strong>, e as outras duas regiões ficam <strong>abafadas/cortadas</strong>.
+          Como um <strong>carnaval excludente</strong>: apenas o bloco credenciado atravessa o portal (<strong>Passa Grave</strong>, <strong>Passa Médio</strong> ou <strong>Passa Agudo</strong>), enquanto os demais ficam contidos/atenuados.
         </p>
         <div class="lab-bands">
           <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Flat (sem filtro)</button>
-          <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">Região Grave (LPF)</button>
-          <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Região Média (BPF)</button>
-          <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Região Aguda (HPF)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">Passa Grave (LPF)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Passa Médio (BPF)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Passa Agudo (HPF)</button>
         </div>
         <p style="margin:10px 0 0;font-size:.96rem;color:#c9bedf">
           <strong>Flat (0 dB):</strong> sinal original sem equalização nem corte — nem para cima, nem para baixo.
         </p>
         <div class="lab-info-grid">
           <div class="lab-info-card ${state.labBand === 'low' ? 'is-active-band' : ''}">
-            <div class="freq-guide-eyebrow" style="color:#ea580c">Liberado · Graves e sub-graves (terra / chão)</div>
-            <strong style="color:#fb923c">Passa-graves (Low Pass)</strong>
+            <div class="freq-guide-eyebrow" style="color:#ea580c">Credencial · Graves e sub-graves (terra / chão)</div>
+            <strong style="color:#fb923c">Passa Grave (Low Pass)</strong>
             ${renderRegionFrSvg('low')}
-            Passa a região grave inteira; <strong>médios e agudos ficam abafados</strong>. Como ouvir uma festa do lado de fora com a porta fechada.
+            Passa o bloco grave na pista principal; <strong>Passa Médio e Passa Agudo ficam contidos</strong>. Como ouvir uma festa do lado de fora com a porta fechada.
           </div>
           <div class="lab-info-card ${state.labBand === 'mid' ? 'is-active-band' : ''}">
-            <div class="freq-guide-eyebrow" style="color:#34d399">Liberado · Médios (vozes, guitarras e presença)</div>
-            <strong style="color:#6ee7b7">Passa-médios (Band Pass)</strong>
+            <div class="freq-guide-eyebrow" style="color:#34d399">Credencial · Médios (vozes, guitarras e presença)</div>
+            <strong style="color:#6ee7b7">Passa Médio (Band Pass)</strong>
             ${renderRegionFrSvg('mid')}
-            Passa o miolo inteiro; <strong>extremos graves e agudos ficam abafados</strong>. Como ouvir num telefone antigo ou megafone.
+            Passa o bloco médio na pista principal; <strong>extremos graves e agudos ficam contidos</strong>. Como ouvir num telefone antigo ou megafone.
           </div>
           <div class="lab-info-card ${state.labBand === 'high' ? 'is-active-band' : ''}">
-            <div class="freq-guide-eyebrow" style="color:#e0f2fe">Liberado · Agudos e médio-agudo (brilho e ar)</div>
-            <strong style="color:#f0f9ff">Passa-agudos (High Pass)</strong>
+            <div class="freq-guide-eyebrow" style="color:#e0f2fe">Credencial · Agudos e médio-agudo (brilho e ar)</div>
+            <strong style="color:#f0f9ff">Passa Agudo (High Pass)</strong>
             ${renderRegionFrSvg('high')}
-            Passa a região aguda e o médio-agudo (conforme o corte); <strong>graves e médios-graves ficam abafados</strong>. Como um fone distante focado em pratos e chiado.
+            Passa o bloco agudo na pista principal; <strong>graves e médios-graves ficam contidos</strong>. Como um fone distante focado em pratos e chiado.
           </div>
         </div>
         <div class="info-callout" style="margin-top:16px;margin-bottom:0">
@@ -1023,11 +1077,14 @@
       </div>
 
       <div class="card">
-        <h3>Degrau 2 — Subir ou descer a região inteira (Boost &amp; Cut)</h3>
+        <h3>Passo 2 — Massa (Ganho regional · Boost &amp; Cut)</h3>
+        <p style="margin:0 0 12px;font-size:1.02rem;line-height:1.58;color:#d8cff0">
+          Aqui <strong>todos os blocos entram na pista</strong>, mas uma região inteira (Grave, Médio ou Agudo) ganha amplificação ou recuo.
+        </p>
         <div class="lab-bands">
-          <button type="button" class="pill-btn ${state.labRegion === 'low' ? 'is-active' : ''}" data-lab-region="low">Grave (até 250 Hz)</button>
-          <button type="button" class="pill-btn ${state.labRegion === 'mid' ? 'is-active' : ''}" data-lab-region="mid">Médio (250 Hz – 3 kHz)</button>
-          <button type="button" class="pill-btn ${state.labRegion === 'high' ? 'is-active' : ''}" data-lab-region="high">Agudo (acima de 3 kHz)</button>
+          <button type="button" class="pill-btn ${state.labRegion === 'low' ? 'is-active' : ''}" data-lab-region="low">Massa Grave (até 250 Hz)</button>
+          <button type="button" class="pill-btn ${state.labRegion === 'mid' ? 'is-active' : ''}" data-lab-region="mid">Massa Média (250 Hz – 3 kHz)</button>
+          <button type="button" class="pill-btn ${state.labRegion === 'high' ? 'is-active' : ''}" data-lab-region="high">Massa Aguda (acima de 3 kHz)</button>
         </div>
         <div class="lab-bands" style="margin-top:12px">
           <button type="button" class="pill-btn ${state.labRegionGain === 6 ? 'is-active' : ''}" data-lab-gain="6">Reforço / Boost (+6 dB)</button>
@@ -1037,15 +1094,18 @@
       </div>
 
       <div class="card card-hero">
-        <h3>Degrau 3 — Prévia do pico pontual (Peaking)</h3>
-        <div class="ruba-ctx-strip" aria-label="Correlação com os degraus anteriores">
-          <span class="ruba-ctx-chip">Degrau 1: <strong>${LAB_BAND_LABELS[state.labBand] || 'Flat'}</strong></span>
-          <span class="ruba-ctx-chip">Degrau 2: <strong>${REGION_LABELS[state.labRegion]} ${regionGainLabel}</strong></span>
-          <span class="ruba-ctx-chip">Prévia: <strong>${previewBand.label} (${state.previewGain > 0 ? '+' : ''}${state.previewGain} dB · ${previewStatus.tag})</strong></span>
+        <h3>Passo 3 — Ponto (Frequência pontual · Solo)</h3>
+        <p style="margin:0 0 10px;font-size:.98rem;line-height:1.55;color:#d8cff0">
+          Um artista ganha destaque na pista para fazer o solo — intervenção localizada numa banda ISO (Peaking).
+        </p>
+        <div class="ruba-ctx-strip" aria-label="Correlação com os passos anteriores">
+          <span class="ruba-ctx-chip">Passo 1: <strong>${LAB_BAND_LABELS[state.labBand] || 'Flat'}</strong></span>
+          <span class="ruba-ctx-chip">Passo 2: <strong>Massa ${REGION_LABELS[state.labRegion]} ${regionGainLabel}</strong></span>
+          <span class="ruba-ctx-chip">Passo 3 · Ponto: <strong>${previewBand.label} (${state.previewGain > 0 ? '+' : ''}${state.previewGain} dB · ${previewStatus.tag})</strong></span>
         </div>
         ${!previewStatus.inLab ? `
           <p style="margin:0 0 12px;font-size:.92rem;color:#fde68a">
-            Atenção: ${previewBand.label} (${REGION_LABELS[previewBand.region]}) está <strong>${previewStatus.tag}</strong> pelo Degrau 1 (${LAB_BAND_LABELS[state.labBand]}). O gráfico mostra a curva do pico, mas a faixa sombreada indica onde o filtro corta.
+            Atenção: ${previewBand.label} (${REGION_LABELS[previewBand.region]}) está <strong>${previewStatus.tag}</strong> pelo Passo 1 (${LAB_BAND_LABELS[state.labBand]}). O gráfico mostra a curva do pico, mas a faixa sombreada indica onde o filtro corta.
           </p>
         ` : ''}
         <div class="bands-grid">
@@ -1070,12 +1130,15 @@
         <canvas class="eq-canvas" id="labPreviewCanvas"></canvas>
       </div>
 
-      <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
-        <div>
-          <h3 style="margin:0 0 4px">Pronto para testar o ouvido?</h3>
-          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Depois de passar pelos 3 degraus, abra o 2. Teste de Frequências Sonoras: 3 partes.</p>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
+          <div>
+            <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Passo 4 — Panorama</span>
+            <h3 style="margin:4px 0 4px">Gráfico de resposta de frequência completo</h3>
+            <p style="margin:0;color:#cfc5e6;font-size:.98rem">Com a visão geral (20 Hz – 20 kHz) alinhada, avance para <strong>2. Teste de Frequências Sonoras: 3 partes</strong>.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="goToTestBtn">2. Abrir Teste →</button>
         </div>
-        <button type="button" class="btn btn-primary" id="goToTestBtn">2. Abrir Teste →</button>
       </div>
     `;
 
@@ -1319,7 +1382,7 @@
         <div>
           <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Trilha concluída</span>
           <h3 style="margin:4px 0 4px">Ciclo completo (1 → 2 → 3)</h3>
-          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Refaça o Teste 1 para consolidar ou volte para os 3 degraus iniciais.</p>
+          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Refaça o Teste 1 para consolidar ou volte para a Trilha de Aprendizagem Inicial.</p>
         </div>
         <button type="button" class="btn btn-secondary" data-jump-test="polarity">Recomeçar pelo Teste 1</button>
       </div>
@@ -1365,10 +1428,10 @@
       ${nextTestCard}
       <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
         <div>
-          <h3 style="margin:0 0 4px">Quer rever os 3 degraus?</h3>
-          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Volte para 1. Aprendizagem inicial de frequências quando quiser.</p>
+          <h3 style="margin:0 0 4px">Quer rever a Trilha de Aprendizagem Inicial?</h3>
+          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Volte para Bloco, Massa, Ponto e Panorama quando quiser.</p>
         </div>
-        <button type="button" class="btn btn-ghost" id="backToLearnBtn">← Voltar para 1. Aprendizagem inicial</button>
+        <button type="button" class="btn btn-ghost" id="backToLearnBtn">← Voltar para Trilha de Aprendizagem Inicial</button>
       </div>
     `;
 
@@ -1377,8 +1440,8 @@
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
           <div>
             <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Etapa 1</span>
-            <h2 style="margin:4px 0 4px;font-size:1.35rem">1. Aprendizagem inicial de frequências</h2>
-            <p style="margin:0;color:#cfc5e6;font-size:.96rem">3 degraus práticos: Isolar regiões, Boost/Cut e Pico Peaking — o Teste aparece no final.</p>
+            <h2 style="margin:4px 0 4px;font-size:1.35rem">Trilha de Aprendizagem Inicial</h2>
+            <p style="margin:0;color:#cfc5e6;font-size:.96rem">Passo 1 Bloco · Passo 2 Massa · Passo 3 Ponto · Passo 4 Panorama — o Teste aparece no final.</p>
           </div>
         </div>
       </div>
@@ -1715,13 +1778,13 @@
         <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#d8c9ff">Em breve</span>
         <h3 style="margin:6px 0 8px">${title}</h3>
         <p style="margin:0 0 14px;color:#cfc5e6;line-height:1.6">${desc}</p>
-        <a class="btn btn-primary" href="#/percepcao">Voltar para 1. Aprendizagem inicial →</a>
+        <a class="btn btn-primary" href="#/percepcao">Voltar para Trilha de Aprendizagem Inicial →</a>
       </div>
     `;
   }
 
   /* =========================================================================
-     5. ROTEADOR E INICIALIZAÇÃO
+5. ROTEADOR E INICIALIZAÇÃO
      ========================================================================= */
   function router() {
     const hash = window.location.hash || '#/inicio';
