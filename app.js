@@ -37,6 +37,11 @@
     region: '2.2 Pico + Região',
     full: '2.3 Completo'
   };
+  const LEVEL_OPTIONS = [
+    { db: 6, label: 'Iniciante (±6 dB)', shortLabel: 'Iniciante' },
+    { db: 3, label: 'Intermediário (±3 dB)', shortLabel: 'Intermediário' },
+    { db: 1.5, label: 'Avançado (±1,5 dB)', shortLabel: 'Avançado' }
+  ];
   const STATS_KEY = 'ruba_eq_stats_v2';
   const DIP_Q = 4.2;
   const PEAK_Q = 1.4;
@@ -845,6 +850,13 @@
     return freq >= 1000 ? `${freq / 1000} kHz` : `${freq} Hz`;
   }
 
+  function formatGainDb(db) {
+    const value = Number(db);
+    if (!Number.isFinite(value) || value === 0) return '0 dB';
+    const abs = String(Math.abs(value)).replace('.', ',');
+    return `${value > 0 ? '+' : '-'}${abs} dB`;
+  }
+
   function getBandMastery(source, freq) {
     const entry = stats.bands[`${source}:${freq}`];
     if (!entry || !entry.tries) return { ratio: 0, tries: 0, cls: '' };
@@ -867,6 +879,7 @@
     labBand: 'full',
     labRegion: 'low',
     labRegionGain: 0,
+    labLevelDb: 6,
     previewFreq: 1000,
     previewGain: 0,
     levelDb: 6,
@@ -1227,7 +1240,7 @@
         ${renderFrequencyGuideCards()}
         <div class="hero-actions" style="margin-top:22px;justify-content:flex-start">
           <a class="btn btn-primary" href="#/percepcao" id="openLearnHomeBtn">Abrir 1. Carnaval de Frequências →</a>
-          <a class="btn btn-secondary" href="#/percepcao?mode=teste" id="openTestHomeBtn">2. Abrir Teste</a>
+          <a class="btn btn-secondary" href="#/teste" id="openTestHomeBtn">2. Abrir Teste</a>
         </div>
       </section>
 
@@ -1255,16 +1268,6 @@
       </div>
     `;
 
-    root.querySelector('#openLearnHomeBtn')?.addEventListener('click', () => {
-      state.mode = 'aprender';
-    });
-    root.querySelector('#openTestHomeBtn')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      state.mode = 'teste';
-      window.location.hash = '#/percepcao';
-      renderPercepcao(root);
-      scrollTopNow();
-    });
   }
 
   function renderPercepcao(root) {
@@ -1277,7 +1280,7 @@
 
     const previewBand = ISO_BANDS.find((b) => b.freq === state.previewFreq) || ISO_BANDS[5];
     const previewStatus = getBandLabStatus(previewBand, state.labBand);
-    const regionGainLabel = `${state.labRegionGain > 0 ? '+' : ''}${state.labRegionGain} dB`;
+    const regionGainLabel = formatGainDb(state.labRegionGain);
 
     const testAnchorText = isPolarity
       ? (isDip
@@ -1366,15 +1369,23 @@
 
           <div class="ruba-practice-block" style="margin-top:12px">
             <h4>1.2 Ganho regional · <strong>${REGION_LABELS[state.labRegion]} ${regionGainLabel}</strong></h4>
-            <div class="lab-bands">
+            <div class="lab-bands" style="align-items:center">
+              <span style="font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#cfc5e6">Região</span>
               <button type="button" class="pill-btn ${state.labRegion === 'low' ? 'is-active' : ''}" data-lab-region="low">Grave</button>
               <button type="button" class="pill-btn ${state.labRegion === 'mid' ? 'is-active' : ''}" data-lab-region="mid">Médio</button>
               <button type="button" class="pill-btn ${state.labRegion === 'high' ? 'is-active' : ''}" data-lab-region="high">Agudo</button>
             </div>
-            <div class="lab-bands" style="margin-top:8px">
-              <button type="button" class="pill-btn ${state.labRegionGain === 6 ? 'is-active' : ''}" data-lab-gain="6">+6 dB</button>
-              <button type="button" class="pill-btn ${state.labRegionGain === 0 ? 'is-active' : ''}" data-lab-gain="0">0 dB</button>
-              <button type="button" class="pill-btn ${state.labRegionGain === -6 ? 'is-active' : ''}" data-lab-gain="-6">-6 dB</button>
+            <div class="lab-bands" style="margin-top:8px;align-items:center">
+              <span style="font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#cfc5e6">Nível</span>
+              ${LEVEL_OPTIONS.map((level) => `
+                <button type="button" class="pill-btn ${state.labLevelDb === level.db ? 'is-active' : ''}" data-lab-level="${level.db}" aria-label="${level.label}">${level.shortLabel}</button>
+              `).join('')}
+            </div>
+            <div class="lab-bands" style="margin-top:8px;align-items:center">
+              <span style="font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#cfc5e6">Ganho</span>
+              ${[state.labLevelDb, 0, -state.labLevelDb].map((gain) => `
+                <button type="button" class="pill-btn ${state.labRegionGain === gain ? 'is-active' : ''}" data-lab-gain="${gain}">${formatGainDb(gain)}</button>
+              `).join('')}
             </div>
           </div>
         </div>
@@ -1678,9 +1689,9 @@
           <button type="button" class="pill-btn ${state.challenge === 'dip' ? 'is-active' : ''}" data-challenge="dip">Caça a vales (Dip Q ${DIP_Q})</button>
         </div>
         <div class="level-row" style="margin-top:14px">
-          <button type="button" class="pill-btn ${state.levelDb === 6 ? 'is-active' : ''}" data-level="6">Iniciante (±6 dB)</button>
-          <button type="button" class="pill-btn ${state.levelDb === 3 ? 'is-active' : ''}" data-level="3">Intermediário (±3 dB)</button>
-          <button type="button" class="pill-btn ${state.levelDb === 1.5 ? 'is-active' : ''}" data-level="1.5">Avançado (±1,5 dB)</button>
+          ${LEVEL_OPTIONS.map((level) => `
+            <button type="button" class="pill-btn ${state.levelDb === level.db ? 'is-active' : ''}" data-level="${level.db}">${level.label}</button>
+          `).join('')}
         </div>
       </div>
       ${polarityBanner}
@@ -1763,21 +1774,11 @@
     `;
 
     root.querySelector('#goToTestBtn')?.addEventListener('click', () => {
-      state.mode = 'teste';
-      audio.resetAllFilters();
-      state.compare = 'A';
-      applyTargetEQ();
-      renderPercepcao(root);
-      scrollTopNow();
+      window.location.hash = '#/teste';
     });
 
     root.querySelector('#backToLearnBtn')?.addEventListener('click', () => {
-      state.mode = 'aprender';
-      state.validationError = '';
-      audio.resetAllFilters();
-      state.compare = 'A';
-      renderPercepcao(root);
-      scrollTopNow();
+      window.location.hash = '#/percepcao';
     });
 
     root.querySelectorAll('[data-jump-test]').forEach((btn) => {
@@ -1892,6 +1893,19 @@
     root.querySelectorAll('[data-lab-region]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.labRegion = btn.dataset.labRegion;
+        audio.applyRegionEQ(state.labRegion, state.labRegionGain);
+        renderPercepcao(root);
+      });
+    });
+
+    root.querySelectorAll('[data-lab-level]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextLevel = Number(btn.dataset.labLevel);
+        if (!Number.isFinite(nextLevel) || nextLevel === state.labLevelDb) return;
+        state.labLevelDb = nextLevel;
+        if (state.labRegionGain !== 0) {
+          state.labRegionGain = Math.sign(state.labRegionGain) * nextLevel;
+        }
         audio.applyRegionEQ(state.labRegion, state.labRegionGain);
         renderPercepcao(root);
       });
@@ -2078,13 +2092,45 @@
   /* =========================================================================
      5. ROTEADOR E INICIALIZAÇÃO
      ========================================================================= */
+  function syncLearnAudio() {
+    const audio = window.rubaAudio;
+    if (!audio) return;
+    audio.resetAllFilters();
+    audio.applyLabBand(state.labBand);
+    audio.applyRegionEQ(state.labRegion, state.labRegionGain);
+    if (state.previewGain !== 0) {
+      audio.setTestEQ(state.previewFreq, state.previewGain, PEAK_Q);
+      state.compare = 'B';
+      audio.applyCompareMode('B');
+    } else {
+      state.compare = 'A';
+    }
+  }
+
   function router() {
-    const hash = window.location.hash || '#/inicio';
+    const rawHash = window.location.hash || '#/inicio';
+    const [baseHash, queryString = ''] = rawHash.split('?');
+    let hash = baseHash;
+    if (baseHash === '#/percepcao' && new URLSearchParams(queryString).get('mode') === 'teste') {
+      hash = '#/teste';
+      window.history.replaceState(null, '', hash);
+    }
     const root = document.getElementById('app-root');
     if (!root) return;
     updateActiveNav(hash);
-    if (hash === '#/percepcao') renderPercepcao(root);
-    else if (hash === '#/equalizacao') renderEqualizacao(root);
+    if (hash === '#/percepcao') {
+      state.mode = 'aprender';
+      state.validationError = '';
+      syncLearnAudio();
+      renderPercepcao(root);
+    } else if (hash === '#/teste') {
+      state.mode = 'teste';
+      state.validationError = '';
+      if (window.rubaAudio) window.rubaAudio.resetAllFilters();
+      state.compare = 'A';
+      pickNewRound();
+      renderPercepcao(root);
+    } else if (hash === '#/equalizacao') renderEqualizacao(root);
     else if (hash === '#/teoria') {
       renderPlaceholder(
         root,
