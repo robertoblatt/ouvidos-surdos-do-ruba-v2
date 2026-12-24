@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ouvidos Surdos do Ruba v2.8</title>
+  <title>Ouvidos Surdos do Ruba v2.9</title>
   <link rel="stylesheet" href="./style.css?v=2.8" />
   <style>
     :root{
@@ -155,6 +155,10 @@
     .freq-mastery-dot.is-low{background:#e8717a}
     .freq-mastery-dot.is-mid{background:#f59e0b}
     .freq-mastery-dot.is-high{background:var(--cyan)}
+
+    /* Contenção da coluna esquerda (evita vazamento/corte no item ativo) */
+    .sidebar,.side-nav,.nav-item{max-width:100%;min-width:0;overflow:hidden;box-sizing:border-box}
+    .nav-item{display:block;white-space:nowrap;text-overflow:ellipsis}
 
     .sidebar-footer{margin-top:auto;padding-top:8px}
     .theme-toggle{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(176,148,255,.28);background:rgba(23,16,44,.9);color:#f5f2ff;font-size:.9rem !important;font-weight:700;cursor:pointer}
@@ -366,6 +370,6 @@
   </script>
 
   <script src="./audio-engine.js?v=2.9"></script>
-  <script src="./app.js?v=2.8"></script>
+  <script src="./app.js?v=2.9"></script>
 </body>
 </html>
