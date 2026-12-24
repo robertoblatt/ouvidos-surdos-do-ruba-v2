@@ -46,7 +46,9 @@ body {
   overflow-x: hidden;
   background: radial-gradient(circle at 18% 10%, #231642 0%, var(--bg-deep) 58%);
   color: var(--text-main);
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.58;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -59,7 +61,7 @@ html[data-theme="light"] body {
 }
 
 h1, h2, h3, h4, .brand-title {
-  font-family: 'Montserrat', 'Inter', sans-serif;
+  font-family: "Montserrat", "Inter", sans-serif;
   letter-spacing: -0.015em;
 }
 
@@ -350,6 +352,7 @@ html[data-theme="light"] .sidebar {
 
 .mode-btn.is-active {
   border-color: var(--accent-teal);
+  background: rgba(94, 194, 183, 0.16);
   box-shadow: 0 0 0 1px rgba(94, 194, 183, 0.35);
 }
 
@@ -365,8 +368,8 @@ html[data-theme="light"] .sidebar {
 }
 
 .card-hero {
-  background: var(--bg-card-strong);
-  border-color: var(--border-strong);
+  background: linear-gradient(135deg, #4b31b8 0%, #2a2485 52%, #194575 100%);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 .hero {
@@ -381,7 +384,26 @@ html[data-theme="light"] .sidebar {
   gap: 12px;
 }
 
-/* Cards de mídia por etapa — moldura única limpa + coluna direita maior */
+/* Frase-âncora acima do A/B */
+.ruba-compare-anchor {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(94, 194, 183, 0.14);
+  border: 1px solid rgba(94, 194, 183, 0.36);
+  color: #e6fbf8;
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+html[data-theme="light"] .ruba-compare-anchor {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #ffffff;
+}
+
+/* Cards de mídia por etapa */
 .ruba-step-media-card {
   display: grid;
   grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
@@ -400,7 +422,6 @@ html[data-theme="light"] .sidebar {
   width: 100%;
   height: auto;
   border-radius: var(--radius-md);
-  border: none;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
 }
 
@@ -544,6 +565,7 @@ html[data-theme="light"] .ruba-inline-warn {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 25%;
   display: block;
 }
 
@@ -574,13 +596,13 @@ html[data-theme="light"] .ruba-inline-warn {
 }
 
 .btn-secondary {
-  background: rgba(157, 123, 255, 0.2);
+  background: rgba(157, 123, 255, 0.24);
   color: var(--text-main);
   border-color: var(--border-strong);
 }
 
 .btn-ghost {
-  background: transparent;
+  background: rgba(154, 116, 255, 0.14);
   color: var(--text-main);
   border-color: var(--border-subtle);
 }
@@ -605,15 +627,15 @@ html[data-theme="light"] .ruba-inline-warn {
 }
 
 .pill-btn.is-active {
-  background: rgba(94, 194, 183, 0.2);
+  background: var(--accent-teal);
   border-color: var(--accent-teal);
-  color: var(--text-main);
+  color: #091318;
+  font-weight: 800;
 }
 
 /* Grades de aprendizagem e teste */
 .freq-guide-grid,
-.lab-info-grid,
-.stats-grid {
+.lab-info-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
@@ -621,7 +643,10 @@ html[data-theme="light"] .ruba-inline-warn {
 }
 
 .stats-grid {
+  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 22px;
 }
 
 .freq-guide-card,
@@ -632,27 +657,6 @@ html[data-theme="light"] .ruba-inline-warn {
   background: rgba(14, 10, 26, 0.62);
   border: 1px solid var(--border-subtle);
   min-width: 0;
-}
-
-html[data-theme="light"] .freq-guide-card,
-html[data-theme="light"] .lab-info-card,
-html[data-theme="light"] .stat-card,
-html[data-theme="light"] .pill-btn,
-html[data-theme="light"] .ab-card,
-html[data-theme="light"] .dir-option,
-html[data-theme="light"] .band-option,
-html[data-theme="light"] .live-guess-bar,
-html[data-theme="light"] .info-callout,
-html[data-theme="light"] .ruba-ctx-chip,
-html[data-theme="light"] .sidebar-support,
-html[data-theme="light"] .pix-key {
-  background: #ffffff;
-  color: var(--text-main);
-}
-
-html[data-theme="light"] .ruba-step-media-body p,
-html[data-theme="light"] .info-callout {
-  color: var(--text-muted);
 }
 
 .lab-info-card.is-active-band {
@@ -726,7 +730,12 @@ html[data-theme="light"] .info-callout {
   font-size: 0.94rem;
 }
 
-.ab-grid,
+.ab-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
 .step-grid-equal {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -753,19 +762,19 @@ html[data-theme="light"] .info-callout {
 .dir-option.is-selected,
 .band-option.is-selected {
   border-color: var(--accent-teal);
-  background: rgba(94, 194, 183, 0.16);
+  background: rgba(94, 194, 183, 0.18);
 }
 
 .dir-option.is-correct,
 .band-option.is-correct {
   border-color: var(--ok);
-  background: rgba(52, 211, 153, 0.16);
+  background: rgba(52, 211, 153, 0.18);
 }
 
 .dir-option.is-wrong,
 .band-option.is-wrong {
   border-color: var(--err);
-  background: rgba(248, 113, 113, 0.16);
+  background: rgba(248, 113, 113, 0.18);
 }
 
 .bands-grid {
@@ -830,8 +839,10 @@ html[data-theme="light"] .info-callout {
 
 .feedback-box {
   margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-subtle);
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: rgba(14, 10, 26, 0.72);
+  border: 1px solid var(--border-subtle);
 }
 
 .eq-canvas {
@@ -853,7 +864,45 @@ html[data-theme="light"] .info-callout {
 
 .stat-label { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 6px; }
 .stat-value { font-size: 1.9rem; font-weight: 800; }
-.stat-sub { font-size: 0.84rem; color: var(--text-muted); }
+.stat-sub { font-size: 0.84rem; color: var(--accent-teal); }
+
+/* Tema claro */
+html[data-theme="light"] .freq-guide-card,
+html[data-theme="light"] .lab-info-card,
+html[data-theme="light"] .stat-card,
+html[data-theme="light"] .pill-btn,
+html[data-theme="light"] .dir-option,
+html[data-theme="light"] .band-option,
+html[data-theme="light"] .live-guess-bar,
+html[data-theme="light"] .info-callout,
+html[data-theme="light"] .feedback-box,
+html[data-theme="light"] .ruba-ctx-chip,
+html[data-theme="light"] .sidebar-support,
+html[data-theme="light"] .pix-key {
+  background: #ffffff;
+  color: var(--text-main);
+}
+
+html[data-theme="light"] .pill-btn.is-active {
+  background: var(--accent-teal);
+  color: #ffffff;
+}
+
+html[data-theme="light"] .ruba-step-media-body p,
+html[data-theme="light"] .info-callout {
+  color: var(--text-muted);
+}
+
+html[data-theme="light"] .ab-card {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+}
+
+html[data-theme="light"] .ab-card.is-active {
+  background: rgba(94, 194, 183, 0.32);
+  border-color: #ffffff;
+}
 
 /* Acessibilidade e responsividade */
 @media (prefers-reduced-motion: reduce) {
@@ -888,6 +937,7 @@ html[data-theme="light"] .info-callout {
   .lab-info-grid,
   .stats-grid,
   .mode-tabs,
+  .ab-grid,
   .ruba-step-media-card {
     grid-template-columns: 1fr;
   }
