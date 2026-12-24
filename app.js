@@ -1293,6 +1293,38 @@
       </div>
     `;
 
+    const nextTestCard = state.trainMode === 'polarity' ? `
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
+        <div>
+          <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Próxima etapa</span>
+          <h3 style="margin:4px 0 4px">Pronto para o Teste 2?</h3>
+          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Avance para <strong>2. Pico + Região</strong> (Grave, Médio ou Agudo).</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-jump-test="region">Ir para Teste 2 →</button>
+      </div>
+    ` : state.trainMode === 'region' ? `
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
+        <div>
+          <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Próxima etapa</span>
+          <h3 style="margin:4px 0 4px">Pronto para o Teste 3?</h3>
+          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Avance para <strong>3. Completo</strong> (Região + Pico/Vale + Banda ISO).</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <button type="button" class="btn btn-ghost" data-jump-test="polarity">← Teste 1</button>
+          <button type="button" class="btn btn-primary" data-jump-test="full">Ir para Teste 3 →</button>
+        </div>
+      </div>
+    ` : `
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
+        <div>
+          <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Trilha concluída</span>
+          <h3 style="margin:4px 0 4px">Ciclo completo (1 → 2 → 3)</h3>
+          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Refaça o Teste 1 para consolidar ou volte para os 3 degraus iniciais.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" data-jump-test="polarity">Recomeçar pelo Teste 1</button>
+      </div>
+    `;
+
     const testView = `
       <div class="card" style="margin-top:0">
         <h3>Fonte de áudio, Desafio (Harman) &amp; Nível</h3>
@@ -1330,6 +1362,7 @@
         </div>
       </div>
       ${testAnswerBlock}
+      ${nextTestCard}
       <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
         <div>
           <h3 style="margin:0 0 4px">Quer rever os 3 degraus?</h3>
@@ -1400,6 +1433,19 @@
       state.compare = 'A';
       renderPercepcao(root);
       scrollTopNow();
+    });
+
+    root.querySelectorAll('[data-jump-test]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.trainMode = btn.dataset.jumpTest;
+        stats.lastMode = state.trainMode;
+        saveStats();
+        state.mode = 'teste';
+        audio.resetAllFilters();
+        pickNewRound();
+        renderPercepcao(root);
+        scrollTopNow();
+      });
     });
 
     root.querySelectorAll('[data-train-mode]').forEach((btn) => {
