@@ -1090,7 +1090,7 @@ html[data-theme="light"] .ab-card.is-active {
   }
 
   .vinyl {
-    animation: none !important;
+    animation: spinVinyl 18s linear infinite !important;
   }
 }
 

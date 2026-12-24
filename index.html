@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ouvido Surdos do Ruba · v3.1-carnaval</title>
-  <link rel="stylesheet" href="./style.css?v=3.1.4" />
+  <title>Ouvidos Surdos do Ruba · v3.1-carnaval</title>
+  <link rel="stylesheet" href="./style.css?v=3.1.5" />
   <style>
     :root {
       --cyan: #5ec2b7;
@@ -102,6 +102,10 @@
       display: grid;
       place-items: center;
       animation: spinVinyl 18s linear infinite;
+      will-change: transform;
+      transform-origin: 50% 50%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
 
     .ruba-vinyl-frame .vinyl {
@@ -971,9 +975,9 @@
 </head>
 <body>
   <header class="mobile-bar" aria-label="Cabeçalho do menu">
-    <a class="mobile-brand" href="#/inicio" aria-label="Ouvido Surdos do Ruba — ir para o início">
+    <a class="mobile-brand" href="#/inicio" aria-label="Ouvidos Surdos do Ruba — ir para o início">
       <span class="brand-mark" aria-hidden="true">OR</span>
-      <span>Ouvido Surdos do Ruba</span>
+      <span>Ouvidos Surdos do Ruba</span>
     </a>
     <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-controls="appSidebar" aria-expanded="false" aria-label="Abrir menu">
       <span aria-hidden="true">☰</span>
@@ -987,7 +991,7 @@
       <div class="brand">
         <div class="brand-mark">OR</div>
         <div>
-          <strong>Ouvido Surdos do Ruba</strong>
+          <strong>Ouvidos Surdos do Ruba</strong>
           <span>percepção · equalização · cabine</span>
         </div>
       </div>
@@ -1156,7 +1160,7 @@
     })();
   </script>
 
-  <script src="./audio-engine.js?v=3.1.4"></script>
-  <script src="./app.js?v=3.1.4"></script>
+  <script src="./audio-engine.js?v=3.1.5"></script>
+  <script src="./app.js?v=3.1.5"></script>
 </body>
 </html>

@@ -956,7 +956,7 @@
   function renderAppNote() {
     return `
       <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px;padding:0 2px">
-        <span style="font-size:.82rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)">Ouvido Surdos do Ruba</span>
+        <span style="font-size:.82rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)">Ouvidos Surdos do Ruba</span>
         <span style="font-size:.78rem;color:var(--text-muted)">Feito por não-desenvolvedor · projeto independente para ajudar a comunidade audiófila brasileira e inspirar outros projetos</span>
       </div>
     `;
@@ -1195,7 +1195,7 @@
       ${renderHud({ showModeToggle: false })}
       <section class="hero ruba-hero-2col">
         <div class="ruba-hero-copy">
-          <p class="nav-group-label" style="color:#5ec2b7;font-size:.92rem;letter-spacing:.1em">Ouvido Surdos do Ruba · v3.1-carnaval</p>
+          <p class="nav-group-label" style="color:#5ec2b7;font-size:.92rem;letter-spacing:.1em">Ouvidos Surdos do Ruba · v3.1-carnaval</p>
           <h1 style="margin:8px 0 12px;font-size:2.55rem;line-height:1.1">Treine o ouvido para enxergar frequências.</h1>
           <p style="margin:0 0 14px;font-size:1.3rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
           <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Comece por <strong>1. Trilha de Aprendizagem — Carnaval de Frequências</strong> (1.1 a 1.5) e avance para <strong>2. Teste de Frequências Sonoras — aprimore seu ouvido</strong> (2.1 a 2.3) com comparação A/B e Caça a Picos e Vales.</p>
@@ -1732,7 +1732,7 @@
 
     root.innerHTML = `
       <header style="margin-bottom:8px">
-        <p class="nav-group-label" style="color:var(--cyan)">Ouvido Surdos do Ruba · v3.1-carnaval</p>
+        <p class="nav-group-label" style="color:var(--cyan)">Ouvidos Surdos do Ruba · v3.1-carnaval</p>
         <h1 style="margin:4px 0 6px;font-size:1.85rem">Percepção auditiva</h1>
       </header>
       ${renderHud({ showModeToggle: true })}
