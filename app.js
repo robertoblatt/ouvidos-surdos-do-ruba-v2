@@ -677,7 +677,7 @@
         badge: 'Ativo',
         badgeBg: 'rgba(94,194,183,0.18)',
         badgeColor: '#6ee7b7',
-        desc: 'Aprendizagem inicial de frequências em 3 degraus (Isolar, Boost/Cut e Pico Peaking) e Teste de Percepção de Frequências Sonoras em 3 passos com comparação A/B.'
+        desc: 'Aprendizagem inicial de frequências em 3 degraus (Isolar, Boost/Cut e Pico Peaking) e Teste de Frequências Sonoras: 3 partes com comparação A/B.'
       },
       {
         title: 'Equalização & Alvos',
@@ -735,7 +735,7 @@
           <p class="nav-group-label" style="color:#5ec2b7;font-size:.92rem;letter-spacing:.1em">Ouvido Surdos do Ruba · v2.8</p>
           <h1 style="margin:8px 0 12px;font-size:2.55rem;line-height:1.1">Treine o ouvido para enxergar frequências.</h1>
           <p style="margin:0 0 14px;font-size:1.3rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
-          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Explore as regiões do som em <strong>Aprendizagem inicial de frequências</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Percepção de Frequências Sonoras</strong> com comparação A/B em 3 passos.</p>
+          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Explore as regiões do som em <strong>Aprendizagem inicial de frequências</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Frequências Sonoras: 3 partes</strong> com comparação A/B.</p>
         </div>
         <div class="ruba-hero-stage">
           <div class="ruba-vinyl-frame">
@@ -913,7 +913,7 @@
       <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
         <div>
           <h3 style="margin:0 0 4px">Pronto para testar o ouvido?</h3>
-          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Depois de passar pelos 3 degraus, abra o Teste de Percepção de Frequências Sonoras.</p>
+          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Depois de passar pelos 3 degraus, abra o Teste de Frequências Sonoras: 3 partes.</p>
         </div>
         <button type="button" class="btn btn-primary" id="goToTestBtn">Abrir Teste →</button>
       </div>
@@ -970,10 +970,16 @@
       state.trainMode === 'full' ? `Banda: <strong>${guessBand ? guessBand.label : '—'}</strong>` : null
     ].filter(Boolean).join(' · ');
 
+    const statusBadge = !state.answered
+      ? '<span style="color:#a89cc8;font-weight:700">Clique para acender e depois conferir</span>'
+      : state.lastCorrect
+        ? '<span style="color:#34d399;font-weight:800">✓ Acertou</span>'
+        : '<span style="color:#f87171;font-weight:800">× Você errou essa</span>';
+
     const liveGuessBar = `
       <div class="live-guess-bar">
         <span>Seu palpite atual: ${liveSelectionText}</span>
-        <span style="color:#5ec2b7">${state.answered ? (state.lastCorrect ? '✓ Conferido' : '× Conferido') : 'Clique para acender e depois conferir'}</span>
+        ${statusBadge}
       </div>
     `;
 
@@ -1162,16 +1168,26 @@
       </div>
     `;
 
-    const testHeaderTabs = `
-      <div class="mode-tabs">
-        <button type="button" class="mode-tab" data-mode="aprender">
-          1. Aprendizagem inicial de frequências
-          <small>3 degraus: Isolar, Boost/Cut e Pico Peaking</small>
-        </button>
-        <button type="button" class="mode-tab is-active" data-mode="teste">
-          2. Teste de Percepção de Frequências Sonoras
-          <small>Escada: 1. Pico ↑/↓ → 2. Pico+Região → 3. Completo</small>
-        </button>
+    const testHeaderCard = `
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+          <div>
+            <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Modo de avaliação</span>
+            <h2 style="margin:4px 0 4px;font-size:1.35rem">Teste de Frequências Sonoras: 3 partes</h2>
+            <p style="margin:0;color:#cfc5e6;font-size:.96rem">Escolha um dos 3 testes abaixo para treinar o ouvido com comparação A/B.</p>
+          </div>
+        </div>
+        <div class="mode-toggle" role="group" aria-label="3 testes de frequências sonoras" style="width:100%">
+          <button type="button" class="mode-btn ${state.trainMode === 'polarity' ? 'is-active' : ''}" data-train-mode="polarity">
+            <span>1. Pico</span>${SVG_PEAK_ARROWS}
+          </button>
+          <button type="button" class="mode-btn ${state.trainMode === 'region' ? 'is-active' : ''}" data-train-mode="region">
+            <span>2. Pico + Região</span>${SVG_REGION_SPECTRUM}
+          </button>
+          <button type="button" class="mode-btn ${state.trainMode === 'full' ? 'is-active' : ''}" data-train-mode="full">
+            <span>3. Completo</span>${SVG_FULL_ISO}
+          </button>
+        </div>
       </div>
     `;
 
@@ -1181,7 +1197,7 @@
         <h1 style="margin:4px 0 6px;font-size:1.85rem">Percepção auditiva</h1>
       </header>
       ${renderHud({ showModeToggle: true })}
-      ${state.mode === 'aprender' ? learnHeaderCard : testHeaderTabs}
+      ${state.mode === 'aprender' ? learnHeaderCard : testHeaderCard}
       ${state.mode === 'aprender' ? learnView : testView}
     `;
 
@@ -1210,20 +1226,6 @@
         state.mode = 'teste';
         audio.resetAllFilters();
         pickNewRound();
-        renderPercepcao(root);
-        scrollTopNow();
-      });
-    });
-
-    root.querySelectorAll('[data-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.mode = btn.dataset.mode;
-        audio.resetAllFilters();
-        if (state.mode === 'teste') {
-          const gainDb = state.target.dir === 'boost' ? state.levelDb : -state.levelDb;
-          audio.setTestEQ(state.target.freq, gainDb);
-          audio.applyCompareMode(state.compare);
-        }
         renderPercepcao(root);
         scrollTopNow();
       });
