@@ -381,7 +381,7 @@ html[data-theme="light"] .sidebar {
   gap: 12px;
 }
 
-/* Banner da Trilha (Carnaval) */
+/* Banner e grade da Trilha (Carnaval de Frequências) */
 .ruba-carnival-banner {
   margin: 0 0 16px;
   border-radius: var(--radius-md);
@@ -401,6 +401,52 @@ html[data-theme="light"] .sidebar {
   font-size: 0.82rem;
   color: var(--text-muted);
   border-top: 1px solid var(--border-subtle);
+}
+
+.ruba-carnival-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.ruba-carnival-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: rgba(14, 10, 26, 0.72);
+  border: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.ruba-carnival-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.ruba-carnival-card-body {
+  padding: 12px 14px;
+}
+
+.ruba-carnival-card-body strong {
+  display: block;
+  font-size: 0.96rem;
+  color: var(--accent-teal);
+  margin-bottom: 4px;
+}
+
+.ruba-carnival-card-body p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.48;
+  color: var(--text-muted);
+}
+
+.ruba-section-spaced {
+  margin-top: 22px;
 }
 
 /* Vinil (isolado para não quebrar o grid 2 colunas) */
@@ -539,6 +585,7 @@ html[data-theme="light"] .band-option,
 html[data-theme="light"] .live-guess-bar,
 html[data-theme="light"] .info-callout,
 html[data-theme="light"] .ruba-carnival-banner,
+html[data-theme="light"] .ruba-carnival-card,
 html[data-theme="light"] .sidebar-support,
 html[data-theme="light"] .pix-key {
   background: rgba(243, 241, 250, 0.9);
@@ -771,7 +818,8 @@ html[data-theme="light"] .pix-key {
   .freq-guide-grid,
   .lab-info-grid,
   .stats-grid,
-  .mode-tabs {
+  .mode-tabs,
+  .ruba-carnival-grid {
     grid-template-columns: 1fr;
   }
   .bands-grid {
