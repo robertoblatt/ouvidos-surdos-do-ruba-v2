@@ -25,6 +25,12 @@
   ];
 
   const REGION_LABELS = { low: 'Grave', mid: 'Médio', high: 'Agudo' };
+  const LAB_BAND_LABELS = {
+    full: 'Flat (sem filtro)',
+    low: 'Grave (LPF ≤ 250 Hz)',
+    mid: 'Médio (BPF 250 Hz–3 kHz)',
+    high: 'Agudo (HPF ≥ 3 kHz)'
+  };
   const DIR_LABELS = { boost: 'Reforço (Boost)', cut: 'Corte (Cut)' };
   const TRAIN_MODE_LABELS = {
     polarity: '1. Pico (↑ / ↓)',
@@ -119,6 +125,27 @@
         border: 1px solid rgba(176, 148, 255, 0.42);
         text-align: center;
         line-height: 1.2;
+      }
+      .band-option.is-in-lab {
+        box-shadow: inset 0 0 0 1px rgba(94, 194, 183, 0.36);
+      }
+      .ruba-ctx-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 8px 0 14px;
+      }
+      .ruba-ctx-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: .8rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        background: rgba(14, 10, 26, 0.72);
+        border: 1px solid rgba(176, 148, 255, 0.28);
+        color: #e6defa;
       }
       @media (max-width: 920px) {
         .ruba-hero-2col {
@@ -336,7 +363,7 @@
     `;
   }
 
-  function drawEqGraph(canvas, freq, gainDb, widthFactor = 0.24) {
+  function drawEqGraph(canvas, freq, gainDb, widthFactor = 0.24, labBand = 'full') {
     if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
@@ -350,7 +377,46 @@
     ctx.fillStyle = '#0e0a1a';
     ctx.fillRect(0, 0, w, h);
 
+    const minLog = Math.log10(20);
+    const maxLog = Math.log10(20000);
+    const freqToX = (f) => ((Math.log10(f) - minLog) / (maxLog - minLog)) * w;
     const midY = h / 2;
+
+    // Camada de referência do Degrau 1 (filtro de região ativo)
+    const bandRanges = {
+      low: { start: 20, end: 250, fill: 'rgba(234, 88, 12, 0.14)', stroke: 'rgba(234, 88, 12, 0.55)', label: 'LPF ≤ 250 Hz' },
+      mid: { start: 250, end: 3000, fill: 'rgba(52, 211, 153, 0.12)', stroke: 'rgba(52, 211, 153, 0.55)', label: 'BPF 250–3k Hz' },
+      high: { start: 3000, end: 20000, fill: 'rgba(224, 242, 254, 0.12)', stroke: 'rgba(224, 242, 254, 0.55)', label: 'HPF ≥ 3k Hz' }
+    };
+    const activeRange = bandRanges[labBand];
+    if (activeRange) {
+      const x0 = freqToX(activeRange.start);
+      const x1 = freqToX(activeRange.end);
+      ctx.fillStyle = activeRange.fill;
+      ctx.fillRect(x0, 0, Math.max(2, x1 - x0), h);
+      ctx.strokeStyle = activeRange.stroke;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      if (labBand === 'low') {
+        ctx.moveTo(x1, 0);
+        ctx.lineTo(x1, h);
+      } else if (labBand === 'high') {
+        ctx.moveTo(x0, 0);
+        ctx.lineTo(x0, h);
+      } else {
+        ctx.moveTo(x0, 0);
+        ctx.lineTo(x0, h);
+        ctx.moveTo(x1, 0);
+        ctx.lineTo(x1, h);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = activeRange.stroke;
+      ctx.font = '11px monospace';
+      ctx.fillText(`Degrau 1: ${activeRange.label}`, 10, 18);
+    }
+
     ctx.strokeStyle = 'rgba(255,255,255,0.22)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -358,12 +424,10 @@
     ctx.lineTo(w, midY);
     ctx.stroke();
 
-    const minLog = Math.log10(20);
-    const maxLog = Math.log10(20000);
     ctx.fillStyle = 'rgba(195,185,222,0.8)';
     ctx.font = '12px sans-serif';
     [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach((f) => {
-      const x = ((Math.log10(f) - minLog) / (maxLog - minLog)) * w;
+      const x = freqToX(f);
       ctx.strokeStyle = 'rgba(176,148,255,0.12)';
       ctx.beginPath();
       ctx.moveTo(x, 0);
@@ -371,6 +435,17 @@
       ctx.stroke();
       ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x - 11, h - 8);
     });
+
+    // Marca vertical da frequência selecionada no Degrau 3
+    const targetX = freqToX(freq);
+    ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath();
+    ctx.moveTo(targetX, 0);
+    ctx.lineTo(targetX, h);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
     const targetLog = Math.log10(freq);
     ctx.strokeStyle = gainDb < 0 ? '#f59e0b' : '#5ec2b7';
@@ -833,6 +908,10 @@
     const isRegion = state.trainMode === 'region';
     const isDip = state.challenge === 'dip';
 
+    const previewBand = ISO_BANDS.find((b) => b.freq === state.previewFreq) || ISO_BANDS[5];
+    const previewInLab = state.labBand === 'full' || previewBand.region === state.labBand;
+    const regionGainLabel = `${state.labRegionGain > 0 ? '+' : ''}${state.labRegionGain} dB`;
+
     const learnView = `
       <div class="card">
         <h3>Fonte de áudio &amp; Player</h3>
@@ -905,11 +984,22 @@
 
       <div class="card card-hero">
         <h3>Degrau 3 — Prévia do pico pontual (Peaking)</h3>
+        <div class="ruba-ctx-strip" aria-label="Correlação com os degraus anteriores">
+          <span class="ruba-ctx-chip">Degrau 1: <strong>${LAB_BAND_LABELS[state.labBand] || 'Flat'}</strong></span>
+          <span class="ruba-ctx-chip">Degrau 2: <strong>${REGION_LABELS[state.labRegion]} ${regionGainLabel}</strong></span>
+          <span class="ruba-ctx-chip">Prévia: <strong>${previewBand.label} (${state.previewGain > 0 ? '+' : ''}${state.previewGain} dB)</strong></span>
+        </div>
+        ${!previewInLab ? `
+          <p style="margin:0 0 12px;font-size:.92rem;color:#fde68a">
+            Nota: ${previewBand.label} está fora da região liberada pelo Degrau 1 (${LAB_BAND_LABELS[state.labBand]}). A faixa sombreada no gráfico mostra o corte ativo.
+          </p>
+        ` : ''}
         <div class="bands-grid">
           ${ISO_BANDS.map((b) => {
             const mastery = getBandMastery(state.source, b.freq);
+            const inLab = state.labBand === 'full' || b.region === state.labBand;
             return `
-              <button type="button" class="band-option ${state.previewFreq === b.freq ? 'is-selected' : ''}" data-preview-freq="${b.freq}">
+              <button type="button" class="band-option ${state.previewFreq === b.freq ? 'is-selected' : ''} ${inLab && state.labBand !== 'full' ? 'is-in-lab' : ''}" data-preview-freq="${b.freq}">
                 <strong>${b.label}<span class="freq-mastery-dot ${mastery.cls}" title="Domínio: ${Math.round(mastery.ratio * 100)}%"></span></strong>
                 <small>${b.name}</small>
               </button>
@@ -1461,11 +1551,23 @@
     });
 
     if (state.mode === 'aprender') {
-      drawEqGraph(root.querySelector('#labPreviewCanvas'), state.previewFreq, state.previewGain);
+      drawEqGraph(
+        root.querySelector('#labPreviewCanvas'),
+        state.previewFreq,
+        state.previewGain,
+        0.24,
+        state.labBand
+      );
     }
     if (state.answered && state.mode === 'teste') {
       const gainDb = isDip ? -state.levelDb : (state.target.dir === 'boost' ? state.levelDb : -state.levelDb);
-      drawEqGraph(root.querySelector('#resultEqCanvas'), state.target.freq, gainDb, isDip ? 0.11 : 0.24);
+      drawEqGraph(
+        root.querySelector('#resultEqCanvas'),
+        state.target.freq,
+        gainDb,
+        isDip ? 0.11 : 0.24,
+        'full'
+      );
     }
   }
 
