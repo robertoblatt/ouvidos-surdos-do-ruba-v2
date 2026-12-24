@@ -47,7 +47,7 @@ a {
 /* Layout base */
 .app-shell {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -55,19 +55,37 @@ a {
   position: sticky;
   top: 0;
   height: 100vh;
-  padding: 24px 16px;
-  background: rgba(12, 8, 22, 0.92);
+  padding: 22px 16px;
+  background: rgba(12, 8, 22, 0.94);
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+  max-width: 100%;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .brand {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 0 8px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: #091318;
+  background: var(--accent-teal);
+  flex-shrink: 0;
 }
 
 .brand-kicker {
@@ -83,10 +101,13 @@ a {
   line-height: 1.25;
 }
 
-.nav-list {
+.nav-list,
+.side-nav {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .nav-group-label {
@@ -100,12 +121,18 @@ a {
 }
 
 .nav-item {
+  display: block;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   font-size: 0.94rem;
   font-weight: 600;
   color: var(--text-muted);
-  transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  min-width: 0;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .nav-item:hover {
@@ -119,7 +146,9 @@ a {
   border: 1px solid rgba(94, 194, 183, 0.35);
 }
 
-.main-stage {
+.main-stage,
+.main,
+.main-area {
   min-width: 0;
   padding: 24px 28px 48px;
 }
@@ -127,6 +156,7 @@ a {
 #app-root {
   max-width: 1120px;
   margin: 0 auto;
+  min-width: 0;
 }
 
 /* HUD / VU */
@@ -146,6 +176,7 @@ a {
   border-radius: var(--radius-md);
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
+  min-width: 0;
 }
 
 .vu-svg {
@@ -204,6 +235,7 @@ a {
   font-weight: 700;
   cursor: pointer;
   text-align: left;
+  min-width: 0;
 }
 
 .mode-btn.is-active {
@@ -218,6 +250,7 @@ a {
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
+  min-width: 0;
 }
 
 .card-hero {
@@ -240,10 +273,10 @@ a {
 /* Vinil (isolado para não quebrar o grid 2 colunas) */
 .ruba-hero-2col .vinyl {
   position: relative;
-  width: 100% !important;
-  height: 100% !important;
-  max-width: none !important;
-  max-height: none !important;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
   border-radius: 50%;
   background:
     repeating-radial-gradient(
@@ -262,8 +295,8 @@ a {
 
 .ruba-hero-2col .vinyl-center {
   position: relative;
-  width: 52% !important;
-  height: 52% !important;
+  width: 52%;
+  height: 52%;
   border-radius: 50%;
   overflow: hidden;
   border: 3px solid var(--accent-teal);
@@ -280,7 +313,7 @@ a {
 .ruba-hero-2col .chip-top,
 .ruba-hero-2col .chip-bottom-left,
 .ruba-hero-2col .chip-bottom-right {
-  display: none !important;
+  display: none;
 }
 
 /* Botões e pílulas */
@@ -360,6 +393,7 @@ a {
   border-radius: var(--radius-md);
   background: rgba(14, 10, 26, 0.62);
   border: 1px solid var(--border-subtle);
+  min-width: 0;
 }
 
 .lab-info-card.is-active-band {
@@ -451,6 +485,7 @@ a {
   color: var(--text-main);
   text-align: left;
   cursor: pointer;
+  min-width: 0;
 }
 
 .ab-card.is-active,
@@ -463,11 +498,13 @@ a {
 .dir-option.is-correct,
 .band-option.is-correct {
   border-color: var(--ok);
+  background: rgba(52, 211, 153, 0.16);
 }
 
 .dir-option.is-wrong,
 .band-option.is-wrong {
   border-color: var(--err);
+  background: rgba(248, 113, 113, 0.16);
 }
 
 .bands-grid {
@@ -559,7 +596,9 @@ a {
 
 /* Acessibilidade e responsividade */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
@@ -575,7 +614,9 @@ a {
     border-right: none;
     border-bottom: 1px solid var(--border-subtle);
   }
-  .main-stage {
+  .main-stage,
+  .main,
+  .main-area {
     padding: 16px 14px 40px;
   }
   .ruba-hud,
