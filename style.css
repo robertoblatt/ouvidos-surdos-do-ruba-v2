@@ -361,6 +361,7 @@ html[data-theme="light"] .sidebar {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .card-hero {
@@ -378,6 +379,28 @@ html[data-theme="light"] .sidebar {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+/* Banner da Trilha (Carnaval) */
+.ruba-carnival-banner {
+  margin: 0 0 16px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: rgba(14, 10, 26, 0.78);
+}
+
+.ruba-carnival-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ruba-carnival-caption {
+  padding: 9px 14px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-subtle);
 }
 
 /* Vinil (isolado para não quebrar o grid 2 colunas) */
@@ -515,6 +538,7 @@ html[data-theme="light"] .dir-option,
 html[data-theme="light"] .band-option,
 html[data-theme="light"] .live-guess-bar,
 html[data-theme="light"] .info-callout,
+html[data-theme="light"] .ruba-carnival-banner,
 html[data-theme="light"] .sidebar-support,
 html[data-theme="light"] .pix-key {
   background: rgba(243, 241, 250, 0.9);
