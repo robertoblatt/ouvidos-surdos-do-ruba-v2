@@ -41,32 +41,32 @@
   const DIP_Q = 4.2;
   const PEAK_Q = 1.4;
 
-  const CARNIVAL_STEPS = [
-    {
+  const CARNIVAL_STEPS = {
+    1: {
       src: './passo-1-bloco.jpeg',
       alt: 'Passo 1 — Bloco: filtros de faixa (Passa Grave, Passa Médio e Passa Agudo)',
       label: 'Passo 1 · Bloco',
       summary: 'Carnaval excludente: apenas o bloco credenciado atravessa o portal (Passa Grave, Médio ou Agudo).'
     },
-    {
+    2: {
       src: './passo-2-massa.jpeg',
       alt: 'Passo 2 — Massa: ganho regional (Boost e Cut)',
       label: 'Passo 2 · Massa',
       summary: 'Ganho regional: todos entram na pista, mas uma faixa inteira ganha força (+dB) ou recua (-dB).'
     },
-    {
+    3: {
       src: './passo-3-ponto.jpeg',
       alt: 'Passo 3 — Ponto: frequência pontual (Ponto ISO)',
       label: 'Passo 3 · Ponto',
       summary: 'Destaque cirúrgico: foco em um único solista em uma banda específica (Ponto ISO).'
     },
-    {
+    4: {
       src: './passo-4-panorama.jpeg',
       alt: 'Passo 4 — Panorama: gráfico de resposta de frequência completo',
       label: 'Passo 4 · Panorama',
       summary: 'Visão geral de 20 Hz a 20 kHz: o traçado resultante que resume o cortejo inteiro.'
     }
-  ];
+  };
 
   function escapeHtml(str) {
     return String(str || '')
@@ -190,42 +190,36 @@
         font-size: .93rem;
         font-weight: 600;
       }
-      /* Carnaval de Frequências: grade com respiro real */
-      .ruba-carnival-grid {
+      .ruba-step-media-card {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: minmax(240px, 360px) minmax(0, 1fr);
+        align-items: center;
         gap: 18px;
-        margin: 18px 0 22px;
-      }
-      .ruba-carnival-card {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        padding: 12px;
+        margin: 14px 0 18px;
+        padding: 14px;
         border-radius: 14px;
-        background: rgba(14, 10, 26, 0.68);
-        border: 1px solid rgba(176, 148, 255, 0.24);
+        background: rgba(14, 10, 26, 0.76);
+        border: 1px solid rgba(176, 148, 255, 0.28);
       }
-      .ruba-carnival-card img {
+      .ruba-step-media-card img {
         display: block;
         width: 100%;
         height: auto;
         border-radius: 10px;
+        border: 1px solid rgba(176, 148, 255, 0.22);
       }
-      .ruba-carnival-card-body strong {
+      .ruba-step-media-body strong {
         display: block;
-        font-size: .92rem;
+        font-size: 1rem;
         color: #5ec2b7;
-        margin-bottom: 4px;
-        letter-spacing: .02em;
+        margin-bottom: 6px;
       }
-      .ruba-carnival-card-body p {
+      .ruba-step-media-body p {
         margin: 0;
-        font-size: .88rem;
-        line-height: 1.55;
-        color: #d6ccef;
+        font-size: .95rem;
+        line-height: 1.58;
+        color: #dfd6f5;
       }
-      /* Respiro nos blocos de filtro e botões */
       .ruba-section-spaced {
         margin-top: 22px;
         padding: 24px 26px;
@@ -246,12 +240,6 @@
         padding: 18px 20px !important;
         line-height: 1.62 !important;
       }
-      @media (max-width: 980px) {
-        .ruba-carnival-grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 14px;
-        }
-      }
       @media (max-width: 920px) {
         .ruba-hero-2col {
           grid-template-columns: 1fr;
@@ -268,11 +256,12 @@
           font-size: .8rem;
           padding: 7px 10px;
         }
+        .ruba-step-media-card {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
       }
       @media (max-width: 560px) {
-        .ruba-carnival-grid {
-          grid-template-columns: 1fr;
-        }
         .ruba-section-spaced {
           padding: 18px 16px;
         }
@@ -281,18 +270,16 @@
     document.head.appendChild(style);
   }
 
-  function renderCarnivalGrid() {
+  function renderStepMediaCard(stepNum) {
+    const step = CARNIVAL_STEPS[stepNum];
+    if (!step) return '';
     return `
-      <div class="ruba-carnival-grid" aria-label="Os 4 passos do Carnaval de Frequências">
-        ${CARNIVAL_STEPS.map((step) => `
-          <article class="ruba-carnival-card">
-            <img src="${step.src}" alt="${escapeHtml(step.alt)}" loading="lazy" />
-            <div class="ruba-carnival-card-body">
-              <strong>${step.label}</strong>
-              <p>${step.summary}</p>
-            </div>
-          </article>
-        `).join('')}
+      <div class="ruba-step-media-card">
+        <img src="${step.src}" alt="${escapeHtml(step.alt)}" loading="lazy" />
+        <div class="ruba-step-media-body">
+          <strong>${step.label}</strong>
+          <p>${step.summary}</p>
+        </div>
       </div>
     `;
   }
@@ -503,12 +490,27 @@
     `;
   }
 
-  function drawEqGraph(canvas, freq, gainDb, widthFactor = 0.24, labBand = 'full', regionEq = null) {
+  function evalRegionCurve(f, regionEq) {
+    if (!regionEq || Number(regionEq.gainDb) === 0) return 0;
+    const regGain = Number(regionEq.gainDb);
+    const regCenter = regionEq.region === 'low' ? 250 : regionEq.region === 'high' ? 3000 : 1000;
+    if (regionEq.region === 'low') {
+      return regGain * (1 / (1 + Math.pow(f / regCenter, 3)));
+    }
+    if (regionEq.region === 'high') {
+      return regGain * (1 / (1 + Math.pow(regCenter / f, 3)));
+    }
+    const dist = (Math.log10(f) - Math.log10(regCenter)) / 0.55;
+    return regGain * Math.exp(-(dist * dist));
+  }
+
+  function drawEqGraph(canvas, freq, gainDb, widthFactor = 0.24, labBand = 'full', regionEq = null, options = {}) {
     if (!canvas) return;
+    const isPanorama = Boolean(options.panorama);
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(300, rect.width || 600);
-    const h = 195;
+    const h = isPanorama ? 235 : 195;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     const ctx = canvas.getContext('2d');
@@ -576,8 +578,6 @@
     });
 
     if (regionEq && Number(regionEq.gainDb) !== 0) {
-      const regGain = Number(regionEq.gainDb);
-      const regCenter = regionEq.region === 'low' ? 250 : regionEq.region === 'high' ? 3000 : 1000;
       ctx.strokeStyle = 'rgba(157, 123, 255, 0.55)';
       ctx.lineWidth = 1.6;
       ctx.setLineDash([5, 4]);
@@ -585,15 +585,7 @@
       for (let x = 0; x <= w; x++) {
         const logF = minLog + (x / w) * (maxLog - minLog);
         const f = Math.pow(10, logF);
-        let db = 0;
-        if (regionEq.region === 'low') {
-          db = regGain * (1 / (1 + Math.pow(f / regCenter, 3)));
-        } else if (regionEq.region === 'high') {
-          db = regGain * (1 / (1 + Math.pow(regCenter / f, 3)));
-        } else {
-          const dist = (logF - Math.log10(regCenter)) / 0.55;
-          db = regGain * Math.exp(-(dist * dist));
-        }
+        const db = evalRegionCurve(f, regionEq);
         const y = midY - (db / 9) * (h * 0.42);
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
@@ -613,14 +605,16 @@
     ctx.setLineDash([]);
 
     const targetLog = Math.log10(freq);
-    ctx.strokeStyle = gainDb < 0 ? '#f59e0b' : '#5ec2b7';
-    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = isPanorama ? '#34d399' : (gainDb < 0 ? '#f59e0b' : '#5ec2b7');
+    ctx.lineWidth = isPanorama ? 3.5 : 3.2;
     ctx.beginPath();
     for (let x = 0; x <= w; x++) {
       const logF = minLog + (x / w) * (maxLog - minLog);
+      const f = Math.pow(10, logF);
       const dist = (logF - targetLog) / widthFactor;
-      const db = gainDb * Math.exp(-(dist * dist));
-      const y = midY - (db / 9) * (h * 0.42);
+      const peakDb = gainDb * Math.exp(-(dist * dist));
+      const totalDb = isPanorama ? peakDb + evalRegionCurve(f, regionEq) : peakDb;
+      const y = midY - (totalDb / 9) * (h * 0.42);
       if (x === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
@@ -990,7 +984,6 @@
           </div>
           <span style="font-size:.82rem;color:#a89cc8">Ordem dos passos e módulos</span>
         </div>
-        ${renderCarnivalGrid()}
         <div style="display:grid;gap:14px">
           ${steps.map((item) => `
             <div style="padding:14px 16px;border-radius:12px;background:rgba(14,10,26,0.58);border:1px solid rgba(176,148,255,0.2)">
@@ -1133,25 +1126,21 @@
       </div>
 
       <div class="card ruba-section-spaced">
-        <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Trilha de Aprendizagem Inicial</span>
-        <h3 style="margin:4px 0 6px;font-size:1.35rem">Carnaval de Frequências</h3>
+        <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Passo 1 — Bloco (Filtros de faixa)</span>
+        <h3 style="margin:4px 0 6px;font-size:1.35rem">Carnaval excludente · Filtros de faixa</h3>
         <p style="margin:0 0 8px;font-size:1.02rem;line-height:1.62;color:#cfc5e6">
-          Do bloco inteiro ao detalhe do som: passe pelos 4 quadros abaixo para entender como cada ferramenta altera o espectro.
+          Do bloco inteiro ao detalhe do som: cada passo traz o seu próprio quadro e controle.
         </p>
-        ${renderCarnivalGrid()}
-
-        <div style="margin-top:22px;padding-top:20px;border-top:1px solid rgba(176,148,255,0.2)">
-          <h4 style="margin:0 0 12px;font-size:1.08rem;color:#f3eeff">Passo 1 — Bloco (Filtros de faixa)</h4>
-          <div class="lab-bands">
-            <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Flat (sem filtro)</button>
-            <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">Passa Grave (LPF)</button>
-            <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Passa Médio (BPF)</button>
-            <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Passa Agudo (HPF)</button>
-          </div>
-          <p style="margin:14px 0 0;font-size:.96rem;color:#c9bedf;line-height:1.58">
-            <strong>Flat (0 dB):</strong> sinal original sem equalização nem corte — nem para cima, nem para baixo.
-          </p>
+        ${renderStepMediaCard(1)}
+        <div class="lab-bands">
+          <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Flat (sem filtro)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">Passa Grave (LPF)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Passa Médio (BPF)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Passa Agudo (HPF)</button>
         </div>
+        <p style="margin:14px 0 0;font-size:.96rem;color:#c9bedf;line-height:1.58">
+          <strong>Flat (0 dB):</strong> sinal original sem equalização nem corte — nem para cima, nem para baixo.
+        </p>
 
         <div class="lab-info-grid">
           <div class="lab-info-card ${state.labBand === 'low' ? 'is-active-band' : ''}">
@@ -1186,7 +1175,9 @@
       </div>
 
       <div class="card ruba-section-spaced">
-        <h3>Passo 2 — Massa (Ganho regional · Boost &amp; Cut)</h3>
+        <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Passo 2 — Massa (Ganho regional · Boost &amp; Cut)</span>
+        <h3 style="margin:4px 0 10px">Ganho regional na pista</h3>
+        ${renderStepMediaCard(2)}
         <p style="margin:0 0 18px;font-size:1.02rem;line-height:1.62;color:#d8cff0">
           Aqui <strong>todos os blocos entram na pista</strong>, mas uma região inteira (Grave, Médio ou Agudo) ganha amplificação ou recuo.
         </p>
@@ -1203,7 +1194,9 @@
       </div>
 
       <div class="card card-hero ruba-section-spaced">
-        <h3>Passo 3 — Ponto (Frequência pontual · Solo)</h3>
+        <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Passo 3 — Ponto (Frequência pontual · Solo)</span>
+        <h3 style="margin:4px 0 10px">Intervenção localizada em banda ISO</h3>
+        ${renderStepMediaCard(3)}
         <p style="margin:0 0 12px;font-size:.98rem;line-height:1.58;color:#d8cff0">
           Um artista ganha destaque na pista para fazer o solo — intervenção localizada numa banda ISO (Peaking).
         </p>
@@ -1240,12 +1233,12 @@
       </div>
 
       <div class="card ruba-section-spaced">
+        <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Passo 4 — Panorama</span>
+        <h3 style="margin:4px 0 10px">Gráfico de resposta de frequência completo</h3>
+        ${renderStepMediaCard(4)}
+        <canvas class="eq-canvas" id="panoramaEqCanvas" style="height:235px;margin-top:4px;margin-bottom:16px"></canvas>
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
-          <div>
-            <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Passo 4 — Panorama</span>
-            <h3 style="margin:4px 0 4px">Gráfico de resposta de frequência completo</h3>
-            <p style="margin:0;color:#cfc5e6;font-size:.98rem">Com a visão geral (20 Hz – 20 kHz) alinhada, avance para <strong>2. Teste de Frequências Sonoras: 3 partes</strong>.</p>
-          </div>
+          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Com a visão geral (20 Hz – 20 kHz) alinhada, avance para <strong>2. Teste de Frequências Sonoras: 3 partes</strong>.</p>
           <button type="button" class="btn btn-primary" id="goToTestBtn">2. Abrir Teste →</button>
         </div>
       </div>
@@ -1848,13 +1841,23 @@
     });
 
     if (state.mode === 'aprender') {
+      const regionEq = { region: state.labRegion, gainDb: state.labRegionGain };
       drawEqGraph(
         root.querySelector('#labPreviewCanvas'),
         state.previewFreq,
         state.previewGain,
         0.24,
         state.labBand,
-        { region: state.labRegion, gainDb: state.labRegionGain }
+        regionEq
+      );
+      drawEqGraph(
+        root.querySelector('#panoramaEqCanvas'),
+        state.previewFreq,
+        state.previewGain,
+        0.24,
+        state.labBand,
+        regionEq,
+        { panorama: true }
       );
     }
     if (state.answered && state.mode === 'teste') {
