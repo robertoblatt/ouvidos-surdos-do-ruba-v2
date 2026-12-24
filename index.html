@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ouvidos Surdos do Ruba v2.9</title>
-  <link rel="stylesheet" href="./style.css?v=2.8" />
+  <title>Ouvidos Surdos do Ruba v3.0-dip</title>
+  <link rel="stylesheet" href="./style.css?v=3.0-dip" />
   <style>
     :root{
       --cyan:#5ec2b7;
@@ -92,6 +92,7 @@
     .lab-info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:20px}
     .lab-info-card{padding:20px 22px;border-radius:14px;background:rgba(15,10,29,.78);border:1px solid rgba(176,148,255,.26);font-size:1.12rem;color:#ebe4ff;line-height:1.6}
     .lab-info-card strong{display:block;color:#5ec2b7;font-size:1.18rem;margin-bottom:6px}
+    .lab-info-card.is-active-band{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(94,194,183,.35)}
 
     .mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0 22px}
     .mode-tab{padding:16px 20px;border-radius:16px;border:1px solid rgba(176,148,255,.28);background:rgba(23,16,44,.9);color:#e2daf7;font-size:1.06rem;font-weight:800;cursor:pointer;text-align:left;transition:all .15s ease}
@@ -107,6 +108,7 @@
     .pill-btn.is-active{background:var(--cyan);color:var(--cyan-text);border-color:var(--cyan);font-weight:800}
 
     .lab-bands,.source-row,.level-row,.step-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+    .step-grid-equal{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:10px}
 
     .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:12px;border:1px solid transparent;font-size:.96rem;font-weight:700;cursor:pointer;text-decoration:none;transition:transform .14s ease,background .15s ease}
     .btn:hover{transform:translateY(-1px)}
@@ -134,18 +136,24 @@
     .feedback-box{margin-top:18px;padding:18px;border-radius:14px;background:rgba(15,10,29,.75);border:1px solid rgba(176,148,255,.26);line-height:1.6;font-size:.98rem}
     .eq-canvas{width:100%;height:195px;display:block;border-radius:12px;background:#0e0a1a;border:1px solid rgba(255,255,255,.16);margin-top:14px}
 
-    .ruba-hud{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:14px 0 18px;padding:14px 18px;border-radius:18px;background:rgba(23,16,44,.92);border:1px solid rgba(176,148,255,.26);box-shadow:0 12px 28px rgba(0,0,0,.24)}
-    .vu-card{display:flex;align-items:center;gap:14px}
-    .vu-svg{width:136px;height:auto;overflow:visible}
+    .ruba-hud{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.4fr);align-items:center;gap:16px;margin:14px 0 18px;padding:14px 18px;border-radius:18px;background:rgba(23,16,44,.92);border:1px solid rgba(176,148,255,.26);box-shadow:0 12px 28px rgba(0,0,0,.24)}
+    .vu-card{display:flex;align-items:center;gap:14px;min-width:0}
+    .vu-svg{width:136px;height:auto;flex-shrink:0;overflow:visible}
+    .vu-meta{min-width:0}
     .vu-stats{display:flex;align-items:center;gap:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.84rem;letter-spacing:.06em;color:#c9bedf}
     .vu-stats strong{color:#f6f3ff;font-size:1.02rem}
     .vu-led{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .25s ease,box-shadow .25s ease}
     .vu-led.is-on{background:var(--cyan);box-shadow:0 0 10px rgba(94,194,183,.85)}
     .vu-sub{margin-top:4px;font-size:.84rem;color:#b7aad8}
 
-    .mode-toggle{display:inline-flex;padding:3px;border-radius:10px;background:rgba(15,10,29,.75);border:1px solid rgba(176,148,255,.24)}
-    .mode-btn{border:0;background:transparent;color:#c9bedf;padding:7px 14px;border-radius:8px;font-size:.86rem;font-weight:700;cursor:pointer;transition:background .18s ease,color .18s ease}
-    .mode-btn.is-active{background:var(--cyan);color:var(--cyan-text);font-weight:800}
+    .mode-toggle{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:4px;border-radius:12px;background:rgba(15,10,29,.75);border:1px solid rgba(176,148,255,.24)}
+    .mode-btn{border:1px solid transparent;background:transparent;color:#c9bedf;padding:8px 10px;border-radius:9px;font-size:.84rem;font-weight:700;cursor:pointer;display:flex;flex-direction:column;gap:4px;text-align:left;transition:background .18s ease,color .18s ease,border-color .18s ease}
+    .mode-btn.is-active{background:rgba(94,194,183,.18);color:#f5fffe;border-color:var(--cyan);font-weight:800}
+
+    .exercise-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+    .exercise-head-svg{width:220px;max-width:100%;flex-shrink:0}
+
+    .live-guess-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding:11px 14px;border-radius:12px;background:rgba(14,10,26,.72);border:1px solid rgba(176,148,255,.24);font-size:.92rem;color:#dfd6f5}
 
     .polarity-prompt{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;border-left:4px solid var(--cyan);background:rgba(94,194,183,.11);border-radius:0 12px 12px 0;font-size:.96rem}
     .polarity-prompt strong{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.1rem;color:#fff}
@@ -156,7 +164,6 @@
     .freq-mastery-dot.is-mid{background:#f59e0b}
     .freq-mastery-dot.is-high{background:var(--cyan)}
 
-    /* Contenção da coluna esquerda (evita vazamento/corte no item ativo) */
     .sidebar,.side-nav,.nav-item{max-width:100%;min-width:0;overflow:hidden;box-sizing:border-box}
     .nav-item{display:block;white-space:nowrap;text-overflow:ellipsis}
 
@@ -200,6 +207,7 @@
     html[data-theme="light"] .dir-option,
     html[data-theme="light"] .freq-guide-card,
     html[data-theme="light"] .lab-info-card,
+    html[data-theme="light"] .live-guess-bar,
     html[data-theme="light"] .sidebar-support,
     html[data-theme="light"] .theme-toggle{
       background:#ffffff !important;
@@ -227,7 +235,8 @@
       color:#1b152b !important;
     }
     html[data-theme="light"] .pill-btn.is-active,
-    html[data-theme="light"] .mode-tab.is-active{
+    html[data-theme="light"] .mode-tab.is-active,
+    html[data-theme="light"] .mode-btn.is-active{
       background:#1c8c80 !important;
       color:#ffffff !important;
       border-color:#1c8c80 !important;
@@ -253,7 +262,7 @@
       .side-nav .nav-item{padding:7px 11px !important;font-size:.86rem !important}
       .sidebar-footer{order:3 !important;margin-top:8px !important}
       .sidebar-support{order:4 !important;margin-top:14px !important;margin-bottom:8px !important}
-      .mode-tabs,.ab-grid,.hero{grid-template-columns:1fr !important}
+      .ruba-hud,.mode-toggle,.mode-tabs,.ab-grid,.hero{grid-template-columns:1fr !important}
       .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
       .card{padding:18px !important}
     }
@@ -369,7 +378,7 @@
     })();
   </script>
 
-  <script src="./audio-engine.js?v=2.9"></script>
-  <script src="./app.js?v=2.9"></script>
+  <script src="./audio-engine.js?v=3.0-dip"></script>
+  <script src="./app.js?v=3.0-dip"></script>
 </body>
 </html>
