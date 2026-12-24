@@ -270,6 +270,69 @@
     document.head.appendChild(style);
   }
 
+  function renderStepGraphicSvg(stepNum) {
+    if (stepNum === 1) {
+      return `
+        <svg width="100%" height="92" viewBox="0 0 360 92" fill="none" style="display:block;margin-top:12px" aria-hidden="true">
+          <rect x="2" y="2" width="356" height="88" rx="10" fill="rgba(14,10,26,0.9)" stroke="rgba(176,148,255,0.28)" stroke-width="1"/>
+          <line x1="18" y1="62" x2="342" y2="62" stroke="rgba(255,255,255,0.18)" stroke-width="1" stroke-dasharray="3 3"/>
+          <path d="M 18 28 L 78 28 Q 108 32 134 62 L 154 68" stroke="#ea580c" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 118 68 Q 146 62 162 28 L 210 28 Q 226 62 254 68" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 218 68 L 238 62 Q 264 32 294 28 L 342 28" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round"/>
+          <text x="58" y="81" fill="#fb923c" font-size="10" font-family="monospace" text-anchor="middle">PASSA GRAVE</text>
+          <text x="186" y="81" fill="#6ee7b7" font-size="10" font-family="monospace" text-anchor="middle">PASSA MÉDIO</text>
+          <text x="302" y="81" fill="#e0f2fe" font-size="10" font-family="monospace" text-anchor="middle">PASSA AGUDO</text>
+        </svg>
+      `;
+    }
+    if (stepNum === 2) {
+      return `
+        <svg width="100%" height="92" viewBox="0 0 360 92" fill="none" style="display:block;margin-top:12px" aria-hidden="true">
+          <rect x="2" y="2" width="356" height="88" rx="10" fill="rgba(14,10,26,0.9)" stroke="rgba(176,148,255,0.28)" stroke-width="1"/>
+          <line x1="18" y1="48" x2="342" y2="48" stroke="rgba(255,255,255,0.24)" stroke-width="1" stroke-dasharray="3 3"/>
+          <path d="M 18 48 Q 70 16 140 20 T 220 48" fill="rgba(94,194,183,0.18)" stroke="#5ec2b7" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 140 48 Q 210 78 280 72 T 342 48" fill="rgba(245,158,11,0.16)" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+          <text x="108" y="34" fill="#5ec2b7" font-size="11" font-weight="700" font-family="monospace" text-anchor="middle">BOOST (+6 dB)</text>
+          <text x="262" y="66" fill="#fbbf24" font-size="11" font-weight="700" font-family="monospace" text-anchor="middle">CUT (-6 dB)</text>
+          <text x="180" y="83" fill="#b7aad8" font-size="9.5" font-family="monospace" text-anchor="middle">Todos na pista · apenas a massa sobe ou desce</text>
+        </svg>
+      `;
+    }
+    if (stepNum === 3) {
+      return `
+        <svg width="100%" height="92" viewBox="0 0 360 92" fill="none" style="display:block;margin-top:12px" aria-hidden="true">
+          <rect x="2" y="2" width="356" height="88" rx="10" fill="rgba(14,10,26,0.9)" stroke="rgba(176,148,255,0.28)" stroke-width="1"/>
+          <line x1="18" y1="54" x2="342" y2="54" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="180" y1="14" x2="180" y2="68" stroke="rgba(94,194,183,0.45)" stroke-width="1.2" stroke-dasharray="3 3"/>
+          <path d="M 18 54 L 132 54 Q 160 54 180 18 Q 200 54 228 54 L 342 54" fill="rgba(94,194,183,0.22)" stroke="#5ec2b7" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="180" cy="18" r="4.5" fill="#5ec2b7"/>
+          <text x="180" y="80" fill="#d8cff0" font-size="10" font-family="monospace" text-anchor="middle">1 kHz · Foco pontual (Banda ISO)</text>
+          <g fill="#9f92bf" font-size="8.5" font-family="monospace" text-anchor="middle">
+            <text x="42" y="68">63</text>
+            <text x="98" y="68">250</text>
+            <text x="262" y="68">4k</text>
+            <text x="318" y="68">16k</text>
+          </g>
+        </svg>
+      `;
+    }
+    return `
+      <svg width="100%" height="92" viewBox="0 0 360 92" fill="none" style="display:block;margin-top:12px" aria-hidden="true">
+        <defs>
+          <linearGradient id="panGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ea580c"/>
+            <stop offset="50%" stop-color="#34d399"/>
+            <stop offset="100%" stop-color="#e0f2fe"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="356" height="88" rx="10" fill="rgba(14,10,26,0.9)" stroke="rgba(176,148,255,0.28)" stroke-width="1"/>
+        <line x1="18" y1="48" x2="342" y2="48" stroke="rgba(255,255,255,0.2)" stroke-width="1" stroke-dasharray="3 3"/>
+        <path d="M 18 52 Q 62 28 112 44 T 192 26 T 274 56 T 342 36" stroke="url(#panGrad)" stroke-width="3.2" stroke-linecap="round"/>
+        <text x="180" y="80" fill="#c9bedf" font-size="10" font-family="monospace" text-anchor="middle">20 Hz ────────────── 20 kHz (Resposta completa)</text>
+      </svg>
+    `;
+  }
+
   function renderStepMediaCard(stepNum) {
     const step = CARNIVAL_STEPS[stepNum];
     if (!step) return '';
@@ -279,6 +342,7 @@
         <div class="ruba-step-media-body">
           <strong>${step.label}</strong>
           <p>${step.summary}</p>
+          ${renderStepGraphicSvg(stepNum)}
         </div>
       </div>
     `;
@@ -1113,64 +1177,31 @@
 
     const learnView = `
       <div class="card ruba-section-spaced">
-        <h3>Fonte de áudio &amp; Player</h3>
-        ${renderSourceRow()}
-        <div class="compare-controls" style="margin-top:20px;margin-bottom:0">
-          <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
-          <div class="vol-wrap">
-            <span>🔊 Volume</span>
-            <input type="range" id="volSlider" min="0" max="100" value="${state.volume}" />
-            <span id="volLabel">${state.volume}%</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="card ruba-section-spaced">
         <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Passo 1 — Bloco (Filtros de faixa)</span>
         <h3 style="margin:4px 0 6px;font-size:1.35rem">Carnaval excludente · Filtros de faixa</h3>
-        <p style="margin:0 0 8px;font-size:1.02rem;line-height:1.62;color:#cfc5e6">
-          Do bloco inteiro ao detalhe do som: cada passo traz o seu próprio quadro e controle.
-        </p>
         ${renderStepMediaCard(1)}
-        <div class="lab-bands">
-          <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Flat (sem filtro)</button>
-          <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">Passa Grave (LPF)</button>
-          <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Passa Médio (BPF)</button>
-          <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Passa Agudo (HPF)</button>
-        </div>
-        <p style="margin:14px 0 0;font-size:.96rem;color:#c9bedf;line-height:1.58">
-          <strong>Flat (0 dB):</strong> sinal original sem equalização nem corte — nem para cima, nem para baixo.
-        </p>
-
         <div class="lab-info-grid">
           <div class="lab-info-card ${state.labBand === 'low' ? 'is-active-band' : ''}">
-            <div class="freq-guide-eyebrow" style="color:#ea580c">Credencial · Graves e sub-graves (terra / chão)</div>
+            <div class="freq-guide-eyebrow" style="color:#ea580c">Credencial · Graves e sub-graves</div>
             <strong style="color:#fb923c">Passa Grave (Low Pass)</strong>
             ${renderRegionFrSvg('low')}
-            <p style="margin:0 0 8px">Passa o bloco grave na pista principal; <strong>Passa Médio e Passa Agudo ficam contidos</strong>.</p>
             <p style="margin:0;color:#c9bedf">Como ouvir uma festa do lado de fora com a porta fechada.</p>
           </div>
           <div class="lab-info-card ${state.labBand === 'mid' ? 'is-active-band' : ''}">
-            <div class="freq-guide-eyebrow" style="color:#34d399">Credencial · Médios (vozes, guitarras e presença)</div>
+            <div class="freq-guide-eyebrow" style="color:#34d399">Credencial · Médios</div>
             <strong style="color:#6ee7b7">Passa Médio (Band Pass)</strong>
             ${renderRegionFrSvg('mid')}
-            <p style="margin:0 0 8px">Passa o bloco médio na pista principal; <strong>extremos graves e agudos ficam contidos</strong>.</p>
             <p style="margin:0;color:#c9bedf">Como ouvir num telefone antigo ou megafone.</p>
           </div>
           <div class="lab-info-card ${state.labBand === 'high' ? 'is-active-band' : ''}">
-            <div class="freq-guide-eyebrow" style="color:#e0f2fe">Credencial · Agudos e médio-agudo (brilho e ar)</div>
+            <div class="freq-guide-eyebrow" style="color:#e0f2fe">Credencial · Agudos e brilho</div>
             <strong style="color:#f0f9ff">Passa Agudo (High Pass)</strong>
             ${renderRegionFrSvg('high')}
-            <p style="margin:0 0 8px">Passa o bloco agudo na pista principal; <strong>graves e médios-graves ficam contidos</strong>.</p>
             <p style="margin:0;color:#c9bedf">Como um fone distante focado em pratos e chiado.</p>
           </div>
         </div>
-
         <div class="info-callout">
-          <strong>E para subir a faixa inteira sem abafar o resto?</strong> Na equalização, isso é um <strong>Shelf (prateleira)</strong> — <em>Low Shelf</em> eleva toda a base de graves e <em>High Shelf</em> eleva todo o brilho de agudos, mantendo o restante do espectro presente (em médios, o efeito largo costuma vir de um <em>Bell/Peaking</em> aberto).
-          <div style="font-size:.94rem;opacity:.88;margin-top:10px">
-            <em>Nota (Fator Q):</em> mede a largura da curva — <strong>Q baixo</strong> pega uma região ampla; <strong>Q alto</strong> atua num ponto estreito.
-          </div>
+          <strong>E para subir a faixa inteira sem abafar o resto?</strong> Na equalização, isso é um <strong>Shelf (prateleira)</strong> — <em>Low Shelf</em> eleva toda a base de graves e <em>High Shelf</em> eleva todo o brilho de agudos, mantendo o restante do espectro presente.
         </div>
       </div>
 
@@ -1178,38 +1209,60 @@
         <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Passo 2 — Massa (Ganho regional · Boost &amp; Cut)</span>
         <h3 style="margin:4px 0 10px">Ganho regional na pista</h3>
         ${renderStepMediaCard(2)}
-        <p style="margin:0 0 18px;font-size:1.02rem;line-height:1.62;color:#d8cff0">
-          Aqui <strong>todos os blocos entram na pista</strong>, mas uma região inteira (Grave, Médio ou Agudo) ganha amplificação ou recuo.
-        </p>
+      </div>
+
+      <div class="card ruba-section-spaced">
+        <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Passo 3 — Ponto (Frequência pontual · Solo)</span>
+        <h3 style="margin:4px 0 10px">Intervenção localizada em banda ISO</h3>
+        ${renderStepMediaCard(3)}
+      </div>
+
+      <div class="card ruba-section-spaced">
+        <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Passo 4 — Panorama</span>
+        <h3 style="margin:4px 0 10px">Gráfico de resposta de frequência completo</h3>
+        ${renderStepMediaCard(4)}
+        <canvas class="eq-canvas" id="panoramaEqCanvas" style="height:235px;margin-top:4px"></canvas>
+      </div>
+
+      <div class="card card-hero ruba-section-spaced" id="pratica-audio">
+        <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Bancada prática</span>
+        <h3 style="margin:4px 0 10px">Fonte de áudio, Player &amp; Controles</h3>
+        ${renderSourceRow()}
+        <div class="compare-controls" style="margin-top:16px">
+          <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
+          <div class="vol-wrap">
+            <span>🔊 Volume</span>
+            <input type="range" id="volSlider" min="0" max="100" value="${state.volume}" />
+            <span id="volLabel">${state.volume}%</span>
+          </div>
+        </div>
+
+        <h4 style="margin:18px 0 8px">1. Filtros de faixa (Bloco)</h4>
+        <div class="lab-bands">
+          <button type="button" class="pill-btn ${state.labBand === 'full' ? 'is-active' : ''}" data-lab="full">Flat (sem filtro)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'low' ? 'is-active' : ''}" data-lab="low">Passa Grave (LPF)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'mid' ? 'is-active' : ''}" data-lab="mid">Passa Médio (BPF)</button>
+          <button type="button" class="pill-btn ${state.labBand === 'high' ? 'is-active' : ''}" data-lab="high">Passa Agudo (HPF)</button>
+        </div>
+
+        <h4 style="margin:18px 0 8px">2. Ganho regional (Massa)</h4>
         <div class="lab-bands">
           <button type="button" class="pill-btn ${state.labRegion === 'low' ? 'is-active' : ''}" data-lab-region="low">Massa Grave (até 250 Hz)</button>
           <button type="button" class="pill-btn ${state.labRegion === 'mid' ? 'is-active' : ''}" data-lab-region="mid">Massa Média (250 Hz – 3 kHz)</button>
           <button type="button" class="pill-btn ${state.labRegion === 'high' ? 'is-active' : ''}" data-lab-region="high">Massa Aguda (acima de 3 kHz)</button>
         </div>
-        <div class="lab-bands" style="margin-top:16px">
+        <div class="lab-bands" style="margin-top:10px">
           <button type="button" class="pill-btn ${state.labRegionGain === 6 ? 'is-active' : ''}" data-lab-gain="6">Reforço / Boost (+6 dB)</button>
           <button type="button" class="pill-btn ${state.labRegionGain === 0 ? 'is-active' : ''}" data-lab-gain="0">Normal (0 dB)</button>
           <button type="button" class="pill-btn ${state.labRegionGain === -6 ? 'is-active' : ''}" data-lab-gain="-6">Corte / Cut (-6 dB)</button>
         </div>
-      </div>
 
-      <div class="card card-hero ruba-section-spaced">
-        <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Passo 3 — Ponto (Frequência pontual · Solo)</span>
-        <h3 style="margin:4px 0 10px">Intervenção localizada em banda ISO</h3>
-        ${renderStepMediaCard(3)}
-        <p style="margin:0 0 12px;font-size:.98rem;line-height:1.58;color:#d8cff0">
-          Um artista ganha destaque na pista para fazer o solo — intervenção localizada numa banda ISO (Peaking).
-        </p>
-        <div class="ruba-ctx-strip" aria-label="Correlação com os passos anteriores">
+        <h4 style="margin:18px 0 8px">3. Ponto ISO (Solo)</h4>
+        <div class="ruba-ctx-strip">
           <span class="ruba-ctx-chip">Passo 1: <strong>${LAB_BAND_LABELS[state.labBand] || 'Flat'}</strong></span>
           <span class="ruba-ctx-chip">Passo 2: <strong>Massa ${REGION_LABELS[state.labRegion]} ${regionGainLabel}</strong></span>
-          <span class="ruba-ctx-chip">Passo 3 · Ponto: <strong>${previewBand.label} (${state.previewGain > 0 ? '+' : ''}${state.previewGain} dB · ${previewStatus.tag})</strong></span>
+          <span class="ruba-ctx-chip">Passo 3: <strong>${previewBand.label} (${state.previewGain > 0 ? '+' : ''}${state.previewGain} dB · ${previewStatus.tag})</strong></span>
         </div>
-        ${!previewStatus.inLab ? `
-          <p style="margin:0 0 14px;font-size:.92rem;color:#fde68a">
-            Atenção: ${previewBand.label} (${REGION_LABELS[previewBand.region]}) está <strong>${previewStatus.tag}</strong> pelo Passo 1 (${LAB_BAND_LABELS[state.labBand]}). O gráfico mostra a curva do pico, mas a faixa sombreada indica onde o filtro corta.
-          </p>
-        ` : ''}
         <div class="bands-grid">
           ${ISO_BANDS.map((b) => {
             const mastery = getBandMastery(state.source, b.freq);
@@ -1224,21 +1277,15 @@
             `;
           }).join('')}
         </div>
-        <div class="lab-bands" style="margin-top:16px">
+        <div class="lab-bands" style="margin-top:12px">
           <button type="button" class="pill-btn ${state.previewGain === 6 ? 'is-active' : ''}" data-preview-gain="6">Pico para cima (+6 dB)</button>
           <button type="button" class="pill-btn ${state.previewGain === 0 ? 'is-active' : ''}" data-preview-gain="0">Desligado (0 dB)</button>
           <button type="button" class="pill-btn ${state.previewGain === -6 ? 'is-active' : ''}" data-preview-gain="-6">Pico para baixo (-6 dB)</button>
         </div>
-        <canvas class="eq-canvas" id="labPreviewCanvas" style="margin-top:18px"></canvas>
-      </div>
+        <canvas class="eq-canvas" id="labPreviewCanvas" style="margin-top:16px"></canvas>
 
-      <div class="card ruba-section-spaced">
-        <span style="font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Passo 4 — Panorama</span>
-        <h3 style="margin:4px 0 10px">Gráfico de resposta de frequência completo</h3>
-        ${renderStepMediaCard(4)}
-        <canvas class="eq-canvas" id="panoramaEqCanvas" style="height:235px;margin-top:4px;margin-bottom:16px"></canvas>
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
-          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Com a visão geral (20 Hz – 20 kHz) alinhada, avance para <strong>2. Teste de Frequências Sonoras: 3 partes</strong>.</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:18px;padding-top:14px;border-top:1px solid rgba(176,148,255,0.2)">
+          <p style="margin:0;color:#cfc5e6;font-size:.96rem">Pronto para testar de ouvido com comparação A/B?</p>
           <button type="button" class="btn btn-primary" id="goToTestBtn">2. Abrir Teste →</button>
         </div>
       </div>
