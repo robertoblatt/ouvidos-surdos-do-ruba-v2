@@ -397,12 +397,6 @@ html[data-theme="light"] .sidebar {
   line-height: 1.5;
 }
 
-html[data-theme="light"] .ruba-compare-anchor {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.38);
-  color: #ffffff;
-}
-
 /* Cards de mídia por etapa */
 .ruba-step-media-card {
   display: grid;
@@ -451,17 +445,17 @@ html[data-theme="light"] .ruba-compare-anchor {
 .ruba-ctx-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin: 12px 0 18px;
+  gap: 8px;
+  margin: 8px 0 12px;
 }
 
 .ruba-ctx-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 5px 10px;
   border-radius: 999px;
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   background: rgba(14, 10, 26, 0.72);
   border: 1px solid var(--border-subtle);
@@ -487,10 +481,11 @@ html[data-theme="light"] .ruba-inline-warn {
 
 .band-lab-tag {
   display: inline-block;
-  margin-top: 4px;
-  font-size: 0.74rem;
+  margin-top: 3px;
+  font-size: 0.72rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--accent-teal);
+  white-space: nowrap;
 }
 
 .band-option.is-in-lab {
@@ -507,26 +502,63 @@ html[data-theme="light"] .ruba-inline-warn {
 }
 
 .ruba-section-spaced {
-  margin-top: 24px;
-  padding: 26px 28px;
+  margin-top: 22px;
+  padding: 22px 24px;
 }
 
 .ruba-practice-block {
-  margin-top: 26px;
-  padding-top: 22px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--border-subtle);
 }
 
 .ruba-practice-block h4 {
-  margin: 0 0 8px;
-  font-size: 1.12rem;
+  margin: 0 0 6px;
+  font-size: 1.05rem;
 }
 
 .ruba-practice-note {
-  margin: 0 0 12px;
-  font-size: 0.98rem;
+  margin: 0 0 10px;
+  font-size: 0.92rem;
   color: var(--text-muted);
-  line-height: 1.58;
+  line-height: 1.48;
+}
+
+/* Bancada 1.5 Prática — visualização única */
+.ruba-practice-compact-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.ruba-iso-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(290px, 0.85fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.ruba-iso-workbench .bands-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ruba-iso-workbench .band-option {
+  padding: 9px 11px;
+  gap: 2px;
+}
+
+.ruba-iso-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ruba-iso-side .eq-canvas {
+  height: 170px;
+  margin-top: 0;
 }
 
 /* Vinil (isolado para não quebrar o grid 2 colunas) */
@@ -612,16 +644,16 @@ html[data-theme="light"] .ruba-inline-warn {
 .level-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
 }
 
 .pill-btn {
-  padding: 10px 15px;
+  padding: 9px 14px;
   border-radius: 999px;
   background: rgba(14, 10, 26, 0.72);
   border: 1px solid var(--border-subtle);
   color: var(--text-muted);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -639,7 +671,7 @@ html[data-theme="light"] .ruba-inline-warn {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
-  margin-top: 20px;
+  margin-top: 22px;
 }
 
 .stats-grid {
@@ -652,10 +684,11 @@ html[data-theme="light"] .ruba-inline-warn {
 .freq-guide-card,
 .lab-info-card,
 .stat-card {
-  padding: 18px 20px;
+  padding: 20px 22px;
   border-radius: var(--radius-md);
   background: rgba(14, 10, 26, 0.62);
   border: 1px solid var(--border-subtle);
+  line-height: 1.62;
   min-width: 0;
 }
 
@@ -679,7 +712,7 @@ html[data-theme="light"] .ruba-inline-warn {
   background: rgba(14, 10, 26, 0.68);
   border-left: 3px solid var(--accent-teal);
   color: var(--text-muted);
-  font-size: 1.04rem;
+  font-size: 1.02rem;
   line-height: 1.65;
 }
 
@@ -718,7 +751,7 @@ html[data-theme="light"] .ruba-inline-warn {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   margin-bottom: 14px;
 }
 
@@ -893,6 +926,12 @@ html[data-theme="light"] .info-callout {
   color: var(--text-muted);
 }
 
+html[data-theme="light"] .ruba-compare-anchor {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #ffffff;
+}
+
 html[data-theme="light"] .ab-card {
   background: rgba(255, 255, 255, 0.18);
   border-color: rgba(255, 255, 255, 0.42);
@@ -938,14 +977,23 @@ html[data-theme="light"] .ab-card.is-active {
   .stats-grid,
   .mode-tabs,
   .ab-grid,
-  .ruba-step-media-card {
+  .ruba-step-media-card,
+  .ruba-practice-compact-row,
+  .ruba-iso-workbench {
     grid-template-columns: 1fr;
   }
-  .bands-grid {
+  .bands-grid,
+  .ruba-iso-workbench .bands-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .exercise-head {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .ruba-section-spaced {
+    padding: 16px 14px;
   }
 }
