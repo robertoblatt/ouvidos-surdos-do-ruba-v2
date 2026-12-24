@@ -24,7 +24,7 @@ class RubaAudioEngine {
 
     // Estados de processamento
     this.labBand = 'full';                         // 'full' | 'low' | 'mid' | 'high'
-    this.regionEq = { region: 'none', gainDb: 0 }; // Seção 2 (Boost/Cut por região)
+    this.regionEq = { region: 'none', gainDb: 0 }; // Boost / Cut por região
     this.compareMode = 'A';                        // 'A' | 'B'
     this.eqFreq = 1000;
     this.eqGainDb = 6;
@@ -36,11 +36,11 @@ class RubaAudioEngine {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AudioCtx();
 
-      // Filtros de isolamento (Seção 1: Passa-graves / Passa-médios / Passa-agudos)
+      // Filtros de isolamento (Passa-graves / Passa-médios / Passa-agudos)
       this.labFilterLow = this.ctx.createBiquadFilter();
       this.labFilterHigh = this.ctx.createBiquadFilter();
 
-      // Filtros de região com música inteira (Seção 2: Boost / Cut)
+      // Filtros de região com música inteira (Boost / Cut)
       this.shelfLow = this.ctx.createBiquadFilter();
       this.shelfLow.type = 'lowshelf';
       this.shelfLow.frequency.value = 250;
@@ -54,7 +54,7 @@ class RubaAudioEngine {
       this.shelfHigh.type = 'highshelf';
       this.shelfHigh.frequency.value = 3000;
 
-      // Filtro de pico pontual (Seção 3 & Teste de Percepção: Peaking)
+      // Filtro de pico pontual (Peaking)
       this.testFilter = this.ctx.createBiquadFilter();
       this.testFilter.type = 'peaking';
       this.testFilter.Q.value = this.eqQ;
