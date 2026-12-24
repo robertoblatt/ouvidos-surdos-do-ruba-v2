@@ -550,8 +550,7 @@
   }
 
   function renderHud(options = {}) {
-    const showModeToggle = Boolean(options.showModeToggle);
-    const isTestActive = showModeToggle && state.mode === 'teste';
+    const showModeToggle = Boolean(options.showModeToggle) && state.mode === 'teste';
     const activeMode = showModeToggle ? state.trainMode : stats.lastMode;
     const activeBucket = stats.modes[activeMode] || stats.modes.polarity;
     const polBucket = stats.modes.polarity;
@@ -571,7 +570,7 @@
 
     return `
       ${renderAppNote()}
-      <div class="ruba-hud">
+      <div class="ruba-hud" style="${showModeToggle ? '' : 'grid-template-columns:minmax(0,1fr)'}">
         <div class="vu-card" id="vuCard" title="Medidor do seu desempenho no curso (não é volume do áudio)">
           <svg class="vu-svg" viewBox="0 0 180 95" aria-label="Medidor VU de desempenho">
             <path d="M 20 82 A 70 70 0 0 1 160 82" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="6" stroke-linecap="round"/>
@@ -598,13 +597,13 @@
         </div>
         ${showModeToggle ? `
           <div class="mode-toggle" role="group" aria-label="Modo de treino">
-            <button type="button" class="mode-btn ${isTestActive && state.trainMode === 'polarity' ? 'is-active' : ''}" data-train-mode="polarity">
+            <button type="button" class="mode-btn ${state.trainMode === 'polarity' ? 'is-active' : ''}" data-train-mode="polarity">
               <span>1. Pico</span>${SVG_PEAK_ARROWS}
             </button>
-            <button type="button" class="mode-btn ${isTestActive && state.trainMode === 'region' ? 'is-active' : ''}" data-train-mode="region">
+            <button type="button" class="mode-btn ${state.trainMode === 'region' ? 'is-active' : ''}" data-train-mode="region">
               <span>2. Pico + Região</span>${SVG_REGION_SPECTRUM}
             </button>
-            <button type="button" class="mode-btn ${isTestActive && state.trainMode === 'full' ? 'is-active' : ''}" data-train-mode="full">
+            <button type="button" class="mode-btn ${state.trainMode === 'full' ? 'is-active' : ''}" data-train-mode="full">
               <span>3. Completo</span>${SVG_FULL_ISO}
             </button>
           </div>
@@ -666,36 +665,36 @@
   function renderHomeIndexCard() {
     const items = [
       {
-        title: 'Frequências Essenciais',
-        badge: 'Base',
-        badgeBg: 'rgba(176,148,255,0.18)',
-        badgeColor: '#dcd2ff',
-        desc: 'O que é frequência (Hz) e como o espectro se divide em Graves, Médios e Agudos antes de qualquer ajuste.'
-      },
-      {
-        title: 'Percepção Auditiva',
+        title: '1. Aprendizagem inicial de frequências',
         badge: 'Ativo',
         badgeBg: 'rgba(94,194,183,0.18)',
         badgeColor: '#6ee7b7',
-        desc: 'Aprendizagem inicial de frequências em 3 degraus (Isolar, Boost/Cut e Pico Peaking) e Teste de Frequências Sonoras: 3 partes com comparação A/B.'
+        desc: '3 degraus práticos (Isolar regiões, Boost/Cut e Pico Peaking) para enxergar e ouvir Graves, Médios e Agudos.'
       },
       {
-        title: 'Equalização & Alvos',
-        badge: 'Em breve',
+        title: '2. Teste de Frequências Sonoras: 3 partes',
+        badge: 'Ativo',
+        badgeBg: 'rgba(94,194,183,0.18)',
+        badgeColor: '#6ee7b7',
+        desc: 'Avaliação com comparação A/B em 3 etapas: 1. Pico, 2. Pico + Região e 3. Completo.'
+      },
+      {
+        title: '3. Equalização & Alvos',
+        badge: 'Cap. 3',
         badgeBg: 'rgba(245,158,11,0.16)',
         badgeColor: '#fbbf24',
         desc: 'Curvas isofônicas (Fletcher-Munson), equalização corretiva, shelves e alvos de frequência.'
       },
       {
-        title: 'Teoria Musical',
-        badge: 'Em breve',
+        title: '4. Teoria Musical',
+        badge: 'Cap. 4',
         badgeBg: 'rgba(245,158,11,0.16)',
         badgeColor: '#fbbf24',
         desc: 'Campo harmônico, graus, ciclo das quintas e percepção de intervalos musicais.'
       },
       {
-        title: 'Escuta Ativa & Biblioteca',
-        badge: 'Em breve',
+        title: '5. Escuta Ativa & Biblioteca',
+        badge: 'Cap. 5',
         badgeBg: 'rgba(245,158,11,0.16)',
         badgeColor: '#fbbf24',
         desc: 'Análise de mixagem, escuta crítica de timbres e acervo de referências sonoras.'
@@ -703,10 +702,10 @@
     ];
 
     return `
-      <section class="card" style="margin-top:20px" aria-label="Índice do curso">
+      <section class="card" style="margin-top:20px" aria-label="Sumário do curso">
         <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px">
-          <h3 style="margin:0">O que você encontra aqui?</h3>
-          <span style="font-size:.82rem;color:#a89cc8">Mapa do curso (somente leitura)</span>
+          <h3 style="margin:0">Sumário · 1. Aprendizagem inicial de frequências</h3>
+          <span style="font-size:.82rem;color:#a89cc8">Ordem da trilha</span>
         </div>
         <div style="display:grid;gap:12px">
           ${items.map((item) => `
@@ -732,10 +731,10 @@
       ${renderHud({ showModeToggle: false })}
       <section class="hero ruba-hero-2col">
         <div class="ruba-hero-copy">
-          <p class="nav-group-label" style="color:#5ec2b7;font-size:.92rem;letter-spacing:.1em">Ouvido Surdos do Ruba · v2.8</p>
+          <p class="nav-group-label" style="color:#5ec2b7;font-size:.92rem;letter-spacing:.1em">Ouvido Surdos do Ruba · v2.9</p>
           <h1 style="margin:8px 0 12px;font-size:2.55rem;line-height:1.1">Treine o ouvido para enxergar frequências.</h1>
           <p style="margin:0 0 14px;font-size:1.3rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
-          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Explore as regiões do som em <strong>Aprendizagem inicial de frequências</strong> (em 3 degraus práticos) e depois encare o <strong>Teste de Frequências Sonoras: 3 partes</strong> com comparação A/B.</p>
+          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Comece por <strong>1. Aprendizagem inicial de frequências</strong> (3 degraus práticos) e depois avance para <strong>2. Teste de Frequências Sonoras: 3 partes</strong> com comparação A/B.</p>
         </div>
         <div class="ruba-hero-stage">
           <div class="ruba-vinyl-frame">
@@ -762,7 +761,7 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5ec2b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2 12h2l3-7 4 14 4-10 3 6 2-3h2"/>
             </svg>
-            O que são frequências sonoras?
+            Como o espectro se divide
           </h3>
           <span style="font-size:.9rem;color:#b2a4d8">20 Hz (grave) → 20.000 Hz (agudo)</span>
         </div>
@@ -771,8 +770,8 @@
         </p>
         ${renderFrequencyGuideCards()}
         <div class="hero-actions" style="margin-top:20px;justify-content:flex-start">
-          <a class="btn btn-primary" href="#/percepcao" id="openLearnHomeBtn">Abrir Aprendizagem inicial de frequências →</a>
-          <a class="btn btn-secondary" href="#/percepcao?mode=teste" id="openTestHomeBtn">Abrir Teste</a>
+          <a class="btn btn-primary" href="#/percepcao" id="openLearnHomeBtn">1. Abrir Aprendizagem inicial de frequências →</a>
+          <a class="btn btn-secondary" href="#/percepcao?mode=teste" id="openTestHomeBtn">2. Abrir Teste</a>
         </div>
       </section>
 
@@ -913,9 +912,9 @@
       <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
         <div>
           <h3 style="margin:0 0 4px">Pronto para testar o ouvido?</h3>
-          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Depois de passar pelos 3 degraus, abra o Teste de Frequências Sonoras: 3 partes.</p>
+          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Depois de passar pelos 3 degraus, abra o 2. Teste de Frequências Sonoras: 3 partes.</p>
         </div>
-        <button type="button" class="btn btn-primary" id="goToTestBtn">Abrir Teste →</button>
+        <button type="button" class="btn btn-primary" id="goToTestBtn">2. Abrir Teste →</button>
       </div>
     `;
 
@@ -1150,9 +1149,9 @@
       <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
         <div>
           <h3 style="margin:0 0 4px">Quer rever os 3 degraus?</h3>
-          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Volte para a Aprendizagem inicial de frequências quando quiser.</p>
+          <p style="margin:0;color:#cfc5e6;font-size:.98rem">Volte para 1. Aprendizagem inicial de frequências quando quiser.</p>
         </div>
-        <button type="button" class="btn btn-ghost" id="backToLearnBtn">← Voltar para Aprendizagem inicial</button>
+        <button type="button" class="btn btn-ghost" id="backToLearnBtn">← Voltar para 1. Aprendizagem inicial</button>
       </div>
     `;
 
@@ -1161,7 +1160,7 @@
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
           <div>
             <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Etapa 1</span>
-            <h2 style="margin:4px 0 4px;font-size:1.35rem">Aprendizagem inicial de frequências</h2>
+            <h2 style="margin:4px 0 4px;font-size:1.35rem">1. Aprendizagem inicial de frequências</h2>
             <p style="margin:0;color:#cfc5e6;font-size:.96rem">3 degraus práticos: Isolar regiões, Boost/Cut e Pico Peaking — o Teste aparece no final.</p>
           </div>
         </div>
@@ -1173,7 +1172,7 @@
         <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">
           <div>
             <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5ec2b7">Modo de avaliação</span>
-            <h2 style="margin:4px 0 4px;font-size:1.35rem">Teste de Frequências Sonoras: 3 partes</h2>
+            <h2 style="margin:4px 0 4px;font-size:1.35rem">2. Teste de Frequências Sonoras: 3 partes</h2>
             <p style="margin:0;color:#cfc5e6;font-size:.96rem">Escolha um dos 3 testes abaixo para treinar o ouvido com comparação A/B.</p>
           </div>
         </div>
@@ -1193,7 +1192,7 @@
 
     root.innerHTML = `
       <header style="margin-bottom:8px">
-        <p class="nav-group-label" style="color:#5ec2b7">Ouvido Surdos do Ruba · v2.8</p>
+        <p class="nav-group-label" style="color:#5ec2b7">Ouvido Surdos do Ruba · v2.9</p>
         <h1 style="margin:4px 0 6px;font-size:1.85rem">Percepção auditiva</h1>
       </header>
       ${renderHud({ showModeToggle: true })}
@@ -1429,7 +1428,7 @@
     root.innerHTML = `
       ${renderHud({ showModeToggle: false })}
       <div class="card">
-        <h3>Equalização &amp; Alvos — Curva de Fletcher-Munson</h3>
+        <h3>3. Equalização &amp; Alvos — Curva de Fletcher-Munson</h3>
         <p style="line-height:1.65">As curvas isofônicas mostram que o ouvido exige mais energia em graves e agudos em volumes baixos. <strong>Peaking</strong> atua em um pico pontual; <strong>Shelf</strong> levanta ou corta uma ponta inteira.</p>
       </div>
     `;
@@ -1452,8 +1451,8 @@
     updateActiveNav(hash);
     if (hash === '#/percepcao') renderPercepcao(root);
     else if (hash === '#/equalizacao') renderEqualizacao(root);
-    else if (hash === '#/teoria') renderPlaceholder(root, 'Teoria musical');
-    else if (hash === '#/escuta-ativa') renderPlaceholder(root, 'DJ & mixagem');
+    else if (hash === '#/teoria') renderPlaceholder(root, '4. Teoria Musical');
+    else if (hash === '#/escuta-ativa') renderPlaceholder(root, '5. Escuta Ativa & Biblioteca');
     else if (hash === '#/biblioteca') renderPlaceholder(root, 'Biblioteca');
     else renderHome(root);
     scrollTopNow();
