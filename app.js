@@ -97,12 +97,6 @@
         width: 52% !important;
         height: 52% !important;
       }
-      .ruba-vinyl-frame .vinyl-chip,
-      .ruba-vinyl-frame .chip-top,
-      .ruba-vinyl-frame .chip-bottom-left,
-      .ruba-vinyl-frame .chip-bottom-right {
-        display: none !important;
-      }
       .ruba-vinyl-chips {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -111,8 +105,6 @@
         max-width: 410px;
       }
       .ruba-vinyl-chip {
-        position: static !important;
-        transform: none !important;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -127,7 +119,21 @@
         line-height: 1.2;
       }
       .band-option.is-in-lab {
-        box-shadow: inset 0 0 0 1px rgba(94, 194, 183, 0.36);
+        box-shadow: inset 0 0 0 1px rgba(94, 194, 183, 0.45);
+      }
+      .band-option.is-out-lab {
+        opacity: 0.56;
+        border-style: dashed;
+      }
+      .band-lab-tag {
+        display: inline-block;
+        margin-top: 4px;
+        font-size: .72rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #5ec2b7;
+      }
+      .band-option.is-out-lab .band-lab-tag {
+        color: #fbbf24;
       }
       .ruba-ctx-strip {
         display: flex;
@@ -147,6 +153,16 @@
         border: 1px solid rgba(176, 148, 255, 0.28);
         color: #e6defa;
       }
+      .ruba-inline-warn {
+        margin-top: 12px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(245, 158, 11, 0.42);
+        color: #fde68a;
+        font-size: .93rem;
+        font-weight: 600;
+      }
       @media (max-width: 920px) {
         .ruba-hero-2col {
           grid-template-columns: 1fr;
@@ -157,7 +173,6 @@
           width: min(295px, 78vw);
         }
         .ruba-vinyl-chips {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
           max-width: 100%;
         }
         .ruba-vinyl-chip {
@@ -167,6 +182,18 @@
       }
     `;
     document.head.appendChild(style);
+  }
+
+  function getBandLabStatus(band, labBand) {
+    if (labBand === 'full') return { inLab: true, tag: 'Flat · livre' };
+    if (band.region === labBand) {
+      if (labBand === 'low') return { inLab: true, tag: 'Dentro do LPF' };
+      if (labBand === 'mid') return { inLab: true, tag: 'Dentro do BPF' };
+      return { inLab: true, tag: 'Dentro do HPF' };
+    }
+    if (labBand === 'low') return { inLab: false, tag: 'Cortado (LPF)' };
+    if (labBand === 'mid') return { inLab: false, tag: 'Fora (BPF)' };
+    return { inLab: false, tag: 'Cortado (HPF)' };
   }
 
   /* =========================================================================
@@ -363,7 +390,7 @@
     `;
   }
 
-  function drawEqGraph(canvas, freq, gainDb, widthFactor = 0.24, labBand = 'full') {
+  function drawEqGraph(canvas, freq, gainDb, widthFactor = 0.24, labBand = 'full', regionEq = null) {
     if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
@@ -382,7 +409,6 @@
     const freqToX = (f) => ((Math.log10(f) - minLog) / (maxLog - minLog)) * w;
     const midY = h / 2;
 
-    // Camada de referência do Degrau 1 (filtro de região ativo)
     const bandRanges = {
       low: { start: 20, end: 250, fill: 'rgba(234, 88, 12, 0.14)', stroke: 'rgba(234, 88, 12, 0.55)', label: 'LPF ≤ 250 Hz' },
       mid: { start: 250, end: 3000, fill: 'rgba(52, 211, 153, 0.12)', stroke: 'rgba(52, 211, 153, 0.55)', label: 'BPF 250–3k Hz' },
@@ -436,7 +462,33 @@
       ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x - 11, h - 8);
     });
 
-    // Marca vertical da frequência selecionada no Degrau 3
+    if (regionEq && Number(regionEq.gainDb) !== 0) {
+      const regGain = Number(regionEq.gainDb);
+      const regCenter = regionEq.region === 'low' ? 250 : regionEq.region === 'high' ? 3000 : 1000;
+      ctx.strokeStyle = 'rgba(157, 123, 255, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let x = 0; x <= w; x++) {
+        const logF = minLog + (x / w) * (maxLog - minLog);
+        const f = Math.pow(10, logF);
+        let db = 0;
+        if (regionEq.region === 'low') {
+          db = regGain * (1 / (1 + Math.pow(f / regCenter, 3)));
+        } else if (regionEq.region === 'high') {
+          db = regGain * (1 / (1 + Math.pow(regCenter / f, 3)));
+        } else {
+          const dist = (logF - Math.log10(regCenter)) / 0.55;
+          db = regGain * Math.exp(-(dist * dist));
+        }
+        const y = midY - (db / 9) * (h * 0.42);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
     const targetX = freqToX(freq);
     ctx.strokeStyle = 'rgba(255,255,255,0.26)';
     ctx.lineWidth = 1;
@@ -542,6 +594,7 @@
     source: 'pink',
     loadingSource: false,
     audioError: '',
+    validationError: '',
     fileName: '',
     volume: Number(localStorage.getItem('ruba_vol') || 50),
     labBand: 'full',
@@ -622,6 +675,7 @@
     state.guessFreq = null;
     state.answered = false;
     state.lastCorrect = null;
+    state.validationError = '';
     state.compare = 'A';
     applyTargetEQ();
   }
@@ -776,16 +830,16 @@
       },
       {
         title: '4. Teoria Musical',
-        badge: 'Cap. 4',
-        badgeBg: 'rgba(245,158,11,0.16)',
-        badgeColor: '#fbbf24',
+        badge: 'Em breve',
+        badgeBg: 'rgba(157,123,255,0.18)',
+        badgeColor: '#d8c9ff',
         desc: 'Campo harmônico, graus, ciclo das quintas e percepção de intervalos musicais.'
       },
       {
         title: '5. Escuta Ativa & Biblioteca',
-        badge: 'Cap. 5',
-        badgeBg: 'rgba(245,158,11,0.16)',
-        badgeColor: '#fbbf24',
+        badge: 'Em breve',
+        badgeBg: 'rgba(157,123,255,0.18)',
+        badgeColor: '#d8c9ff',
         desc: 'Análise de mixagem, escuta crítica de timbres e acervo de referências sonoras.'
       }
     ];
@@ -909,7 +963,7 @@
     const isDip = state.challenge === 'dip';
 
     const previewBand = ISO_BANDS.find((b) => b.freq === state.previewFreq) || ISO_BANDS[5];
-    const previewInLab = state.labBand === 'full' || previewBand.region === state.labBand;
+    const previewStatus = getBandLabStatus(previewBand, state.labBand);
     const regionGainLabel = `${state.labRegionGain > 0 ? '+' : ''}${state.labRegionGain} dB`;
 
     const learnView = `
@@ -987,21 +1041,23 @@
         <div class="ruba-ctx-strip" aria-label="Correlação com os degraus anteriores">
           <span class="ruba-ctx-chip">Degrau 1: <strong>${LAB_BAND_LABELS[state.labBand] || 'Flat'}</strong></span>
           <span class="ruba-ctx-chip">Degrau 2: <strong>${REGION_LABELS[state.labRegion]} ${regionGainLabel}</strong></span>
-          <span class="ruba-ctx-chip">Prévia: <strong>${previewBand.label} (${state.previewGain > 0 ? '+' : ''}${state.previewGain} dB)</strong></span>
+          <span class="ruba-ctx-chip">Prévia: <strong>${previewBand.label} (${state.previewGain > 0 ? '+' : ''}${state.previewGain} dB · ${previewStatus.tag})</strong></span>
         </div>
-        ${!previewInLab ? `
+        ${!previewStatus.inLab ? `
           <p style="margin:0 0 12px;font-size:.92rem;color:#fde68a">
-            Nota: ${previewBand.label} está fora da região liberada pelo Degrau 1 (${LAB_BAND_LABELS[state.labBand]}). A faixa sombreada no gráfico mostra o corte ativo.
+            Atenção: ${previewBand.label} (${REGION_LABELS[previewBand.region]}) está <strong>${previewStatus.tag}</strong> pelo Degrau 1 (${LAB_BAND_LABELS[state.labBand]}). O gráfico mostra a curva do pico, mas a faixa sombreada indica onde o filtro corta.
           </p>
         ` : ''}
         <div class="bands-grid">
           ${ISO_BANDS.map((b) => {
             const mastery = getBandMastery(state.source, b.freq);
-            const inLab = state.labBand === 'full' || b.region === state.labBand;
+            const st = getBandLabStatus(b, state.labBand);
+            const labCls = state.labBand === 'full' ? '' : (st.inLab ? 'is-in-lab' : 'is-out-lab');
             return `
-              <button type="button" class="band-option ${state.previewFreq === b.freq ? 'is-selected' : ''} ${inLab && state.labBand !== 'full' ? 'is-in-lab' : ''}" data-preview-freq="${b.freq}">
+              <button type="button" class="band-option ${state.previewFreq === b.freq ? 'is-selected' : ''} ${labCls}" data-preview-freq="${b.freq}">
                 <strong>${b.label}<span class="freq-mastery-dot ${mastery.cls}" title="Domínio: ${Math.round(mastery.ratio * 100)}%"></span></strong>
                 <small>${b.name}</small>
+                <span class="band-lab-tag">${st.tag}</span>
               </button>
             `;
           }).join('')}
@@ -1087,6 +1143,7 @@
         <span>Seu palpite atual: ${liveSelectionText}</span>
         ${statusBadge}
       </div>
+      ${state.validationError ? `<div class="ruba-inline-warn" role="alert">${escapeHtml(state.validationError)}</div>` : ''}
     `;
 
     const resultCanvasBlock = state.answered ? `
@@ -1330,6 +1387,7 @@
     root.querySelector('#goToTestBtn')?.addEventListener('click', () => {
       state.mode = 'teste';
       audio.resetAllFilters();
+      state.compare = 'A';
       applyTargetEQ();
       renderPercepcao(root);
       scrollTopNow();
@@ -1337,7 +1395,9 @@
 
     root.querySelector('#backToLearnBtn')?.addEventListener('click', () => {
       state.mode = 'aprender';
+      state.validationError = '';
       audio.resetAllFilters();
+      state.compare = 'A';
       renderPercepcao(root);
       scrollTopNow();
     });
@@ -1433,6 +1493,7 @@
       btn.addEventListener('click', () => {
         state.labBand = btn.dataset.lab;
         audio.applyLabBand(state.labBand);
+        if (state.previewGain !== 0) audio.applyCompareMode('B');
         renderPercepcao(root);
       });
     });
@@ -1457,7 +1518,8 @@
       btn.addEventListener('click', () => {
         state.previewFreq = Number(btn.dataset.previewFreq);
         if (state.previewGain === 0) state.previewGain = 6;
-        audio.setTestEQ(state.previewFreq, state.previewGain);
+        audio.setTestEQ(state.previewFreq, state.previewGain, PEAK_Q);
+        state.compare = 'B';
         audio.applyCompareMode('B');
         renderPercepcao(root);
       });
@@ -1466,9 +1528,12 @@
     root.querySelectorAll('[data-preview-gain]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.previewGain = Number(btn.dataset.previewGain);
-        if (state.previewGain === 0) audio.applyCompareMode('A');
-        else {
-          audio.setTestEQ(state.previewFreq, state.previewGain);
+        if (state.previewGain === 0) {
+          state.compare = 'A';
+          audio.applyCompareMode('A');
+        } else {
+          audio.setTestEQ(state.previewFreq, state.previewGain, PEAK_Q);
+          state.compare = 'B';
           audio.applyCompareMode('B');
         }
         renderPercepcao(root);
@@ -1494,6 +1559,7 @@
     root.querySelectorAll('[data-guess-region]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.guessRegion = btn.dataset.guessRegion;
+        state.validationError = '';
         renderPercepcao(root);
       });
     });
@@ -1501,6 +1567,7 @@
     root.querySelectorAll('[data-guess-dir]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.guessDir = btn.dataset.guessDir;
+        state.validationError = '';
         renderPercepcao(root);
       });
     });
@@ -1509,6 +1576,7 @@
       btn.addEventListener('click', () => {
         const f = Number(btn.dataset.guessFreq);
         state.guessFreq = state.guessFreq === f ? null : f;
+        state.validationError = '';
         renderPercepcao(root);
       });
     });
@@ -1516,7 +1584,12 @@
     root.querySelector('#checkAnswerBtn')?.addEventListener('click', () => {
       const effectiveDir = state.challenge === 'dip' ? 'cut' : state.guessDir;
       if (state.trainMode === 'polarity') {
-        if (!effectiveDir) return alert('Escolha Subida ou Descida.');
+        if (!effectiveDir) {
+          state.validationError = 'Escolha Subida ou Descida antes de verificar.';
+          renderPercepcao(root);
+          return;
+        }
+        state.validationError = '';
         const ok = effectiveDir === state.target.dir;
         state.answered = true;
         recordBandResult(state.source, state.target.freq, ok);
@@ -1525,8 +1598,11 @@
       }
       if (state.trainMode === 'region') {
         if (!state.guessRegion || (!state.guessDir && state.challenge !== 'dip')) {
-          return alert('Escolha região e direção.');
+          state.validationError = 'Escolha região e direção antes de verificar.';
+          renderPercepcao(root);
+          return;
         }
+        state.validationError = '';
         const ok = state.guessRegion === state.target.region && effectiveDir === state.target.dir;
         state.answered = true;
         recordBandResult(state.source, state.target.freq, ok);
@@ -1534,8 +1610,11 @@
         return;
       }
       if (!state.guessRegion || (!state.guessDir && state.challenge !== 'dip') || !state.guessFreq) {
-        return alert('Escolha região, direção e banda ISO.');
+        state.validationError = 'Escolha região, direção e banda ISO antes de verificar.';
+        renderPercepcao(root);
+        return;
       }
+      state.validationError = '';
       const ok =
         state.guessRegion === state.target.region &&
         effectiveDir === state.target.dir &&
@@ -1556,7 +1635,8 @@
         state.previewFreq,
         state.previewGain,
         0.24,
-        state.labBand
+        state.labBand,
+        { region: state.labRegion, gainDb: state.labRegionGain }
       );
     }
     if (state.answered && state.mode === 'teste') {
@@ -1566,7 +1646,8 @@
         state.target.freq,
         gainDb,
         isDip ? 0.11 : 0.24,
-        'full'
+        'full',
+        null
       );
     }
   }
@@ -1581,10 +1662,15 @@
     `;
   }
 
-  function renderPlaceholder(root, title) {
+  function renderPlaceholder(root, title, desc) {
     root.innerHTML = `
       ${renderHud({ showModeToggle: false })}
-      <div class="card"><h3>${title}</h3><p>Módulo em construção.</p></div>
+      <div class="card">
+        <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#d8c9ff">Em breve</span>
+        <h3 style="margin:6px 0 8px">${title}</h3>
+        <p style="margin:0 0 14px;color:#cfc5e6;line-height:1.6">${desc}</p>
+        <a class="btn btn-primary" href="#/percepcao">Voltar para 1. Aprendizagem inicial →</a>
+      </div>
     `;
   }
 
@@ -1598,10 +1684,27 @@
     updateActiveNav(hash);
     if (hash === '#/percepcao') renderPercepcao(root);
     else if (hash === '#/equalizacao') renderEqualizacao(root);
-    else if (hash === '#/teoria') renderPlaceholder(root, '4. Teoria Musical');
-    else if (hash === '#/escuta-ativa') renderPlaceholder(root, '5. Escuta Ativa & Biblioteca');
-    else if (hash === '#/biblioteca') renderPlaceholder(root, 'Biblioteca');
-    else renderHome(root);
+    else if (hash === '#/teoria') {
+      renderPlaceholder(
+        root,
+        '4. Teoria Musical',
+        'Módulo planejado para campo harmônico, graus, ciclo das quintas e intervalos.'
+      );
+    } else if (hash === '#/escuta-ativa') {
+      renderPlaceholder(
+        root,
+        '5. Escuta Ativa & Biblioteca',
+        'Módulo planejado para análise de mixagem, escuta crítica e referências sonoras.'
+      );
+    } else if (hash === '#/biblioteca') {
+      renderPlaceholder(
+        root,
+        'Biblioteca',
+        'Acervo de referências e materiais de apoio em preparação.'
+      );
+    } else {
+      renderHome(root);
+    }
     scrollTopNow();
   }
 
