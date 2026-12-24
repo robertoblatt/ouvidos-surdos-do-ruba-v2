@@ -167,9 +167,14 @@ class RubaAudioEngine {
     this.applyCompareMode('A');
   }
 
-  setTestEQ(freq, gainDb) {
-    this.eqFreq = Number(freq) || 1000;
-    this.eqGainDb = Number(gainDb) || 0;
+  setTestEQ(freq, gainDb, q) {
+    const parsedFreq = Number(freq);
+    const parsedGain = Number(gainDb);
+    this.eqFreq = Number.isFinite(parsedFreq) && parsedFreq > 0 ? parsedFreq : 1000;
+    this.eqGainDb = Number.isFinite(parsedGain) ? parsedGain : 0;
+    if (q !== undefined && q !== null && Number.isFinite(Number(q))) {
+      this.eqQ = Math.max(0.3, Math.min(18, Number(q)));
+    }
     this.applyCompareMode(this.compareMode);
   }
 
@@ -268,7 +273,6 @@ class RubaAudioEngine {
   }
 
   async start() {
-    const wasPlaying = this.isPlaying;
     try {
       await this.ensureContext();
       this.stopSourceOnly();
@@ -290,7 +294,7 @@ class RubaAudioEngine {
       return true;
     } catch (err) {
       this.stopSourceOnly();
-      this.isPlaying = wasPlaying ? false : false;
+      this.isPlaying = false;
       return false;
     }
   }
