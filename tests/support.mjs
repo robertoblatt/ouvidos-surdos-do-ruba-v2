@@ -82,6 +82,13 @@ export async function openApp(browser, baseUrl, hash = '#/teste') {
   return { context, page, pageErrors };
 }
 
+export async function waitForCalibration(page) {
+  await page.waitForFunction(() => {
+    const a = window.rubaAudio;
+    return Boolean(a && a.calibrationReady && !a.calibrationPending);
+  });
+}
+
 export async function statsOf(page) {
   return page.evaluate(() => {
     try {

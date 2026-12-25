@@ -36,16 +36,19 @@ continua sendo validação externa obrigatória.
   4ª ordem, resposta ao impulso comparada à resposta do motor (magnitude e
   fase), limite de Nyquist e entradas inválidas.
 - **P1-4 (`dsp-loudness.test.mjs`)**: pareamento A/B com K-weighting
-  independente em ruído rosa e Jazz, agora com gating BS.1770-4 e A/B
-  medido no arquivo inteiro, pico de amostra, true peak por
-  sobreamostragem 4× e fonte hostil em 0 dBFS.
+  independente em ruído rosa e Jazz, gating BS.1770-4, A/B medido no
+  arquivo inteiro, pico de amostra, true peak por sobreamostragem 4× e
+  fonte hostil em 0 dBFS.
 - **P1-A/P1-C (`p1-full.test.mjs`)**: fonte sintética de 164 s com pico
   tardio; análise integral de pico de amostra, true peak e loudness;
-  responsividade da UI durante a análise; headroom por trial calculado
-  sobre o arquivo inteiro; true peak 4× no trecho tardio.
-- **P1-B (`p1-full.test.mjs`)**: calibração usando os valores-alvo finais
-  após automação, invalidação de job antigo e bloqueio do botão de
-  resposta enquanto a calibração está pendente.
+  responsividade da UI; headroom integral; true peak 4× no trecho tardio.
+- **P1-B (`p1-full.test.mjs`)**: calibração por valores-alvo finais,
+  snapshot de configuração, invalidação de job antigo, bloqueio de
+  resposta/Play/A-B durante a preparação, parada da reprodução ao iniciar
+  novo trial, prefetch do próximo trial e troca por cache hit.
+- **P1-C (`p1-full.test.mjs`)**: true peak 4× integral nas cinco fontes
+  reais, incluindo A e B, com comparação contra OfflineAudioContext 4×,
+  margem conservadora do FIR e verificação de sample peak/clipping.
 - **P1-D (`p1-full.test.mjs`)**: gating, silêncio, sinal curto, mono,
   estéreo e fallback explicitamente rotulado.
 
@@ -56,7 +59,12 @@ continua sendo validação externa obrigatória.
 - Reconstrução real do DAC: o true peak 4× é uma estimativa digital.
 - O runtime usa um FIR 4× de 8 taps por fase para estimar true peak; os
   testes de aceitação usam `OfflineAudioContext` em 4× como referência
-  independente nos trechos medidos.
+  independente. A comparação nas cinco fontes reais e o ensaio hostil
+  justificam uma margem conservadora de 2 dB no headroom.
+- O prefetch prepara um único próximo trial em background; ele é
+  invalidado por mudança de modo, fonte ou nível. Cache miss em trial com
+  parâmetros novos ainda é CPU-bound; os tempos medidos estão no relatório
+  do Gate 1.
 - Estado nativo `interrupted`, sessão de áudio do iPadOS, troca de rota
   Bluetooth/USB e comportamento do Safari real. Isso exige dispositivo físico.
 - Fontes com menos de 400 ms não têm LUFS integrado BS.1770-4; o motor

@@ -14,6 +14,10 @@ const RUBA_BUTTERWORTH4_Q_DB = [
 const RUBA_ALLPASS_Q = Math.SQRT1_2;
 const RUBA_HEADROOM_TARGET_DB = -6;
 const RUBA_TRUE_PEAK_TARGET_DB = -1;
+// Margem acima do FIR 4x de 8 taps. A comparação com OfflineAudioContext 4x
+// nas cinco fontes reais mediu subestimação máxima de 0,073 dB; 2 dB cobre
+// essa diferença e a resolução finita do interpolador em conteúdo hostil.
+const RUBA_TRUE_PEAK_SAFETY_DB = 2;
 const RUBA_MASTER_MAX = 0.92;
 
 function rubaDesignBiquad(type, frequency, gainDb, q, sampleRate, options = {}) {
@@ -407,6 +411,14 @@ class RubaAudioEngine {
     this.calibrationPromise = null;
     this.calibrationJobSignature = '';
     this.calibrationCache = new Map();
+    this.commonAnalysisCache = new Map();
+    this.targetAnalysisCache = new Map();
+    this.commonAnalysisJobs = new Map();
+    this.targetAnalysisJobs = new Map();
+    this.trialJobs = new Map();
+    this.prefetchJobs = new Map();
+    this.prefetchGeneration = 0;
+    this.prefetchSignature = '';
     this.analysisChunkFrames = 16384;
   }
 
@@ -778,10 +790,15 @@ class RubaAudioEngine {
    * tipos/frequências/ganhos que applyLabBand() e applyRegionEQ() vão deixar
    * nos nós depois de setTargetAtTime terminar.
    */
-  buildTargetAnalysis(sampleRate) {
+  buildTargetAnalysis(sampleRate, config = {}) {
     const q0 = RUBA_BUTTERWORTH4_Q_DB[0];
     const q1 = RUBA_BUTTERWORTH4_Q_DB[1];
     const allpassQ = RUBA_ALLPASS_Q;
+    const labBand = config.labBand === undefined ? this.labBand : config.labBand;
+    const regionEq = config.regionEq || this.regionEq;
+    const eqFreq = config.eqFreq === undefined ? this.eqFreq : config.eqFreq;
+    const eqGainDb = config.eqGainDb === undefined ? this.eqGainDb : config.eqGainDb;
+    const eqQ = config.eqQ === undefined ? this.eqQ : config.eqQ;
     const common = [];
     const add = (type, frequency, gainDb, q, options) => {
       common.push(rubaDesignBiquad(type, frequency, gainDb, q, sampleRate, options));
@@ -800,15 +817,15 @@ class RubaAudioEngine {
     };
 
     let labGain = 1;
-    if (this.labBand === 'low') {
+    if (labBand === 'low') {
       addLabLowpass(250);
       addLabAllpass(3000);
       labGain = 1.18;
-    } else if (this.labBand === 'mid') {
+    } else if (labBand === 'mid') {
       addLabHighpass(250);
       addLabLowpass(3000);
       labGain = 1.06;
-    } else if (this.labBand === 'high') {
+    } else if (labBand === 'high') {
       addLabAllpass(250);
       addLabHighpass(3000);
       labGain = 1.15;
@@ -818,8 +835,8 @@ class RubaAudioEngine {
       labGain = 1.0;
     }
 
-    const region = this.regionEq && this.regionEq.region;
-    const regionGain = this.regionEq ? Number(this.regionEq.gainDb) || 0 : 0;
+    const region = regionEq && regionEq.region;
+    const regionGain = regionEq ? Number(regionEq.gainDb) || 0 : 0;
     if (region === 'low') {
       add('lowshelf', 250, regionGain, 1, { shelfFixedSlope: true });
     } else if (region === 'mid') {
@@ -829,8 +846,8 @@ class RubaAudioEngine {
     }
 
     const bFilters = common.slice();
-    if (Math.abs(this.eqGainDb) > 1e-7) {
-      bFilters.push(rubaDesignBiquad('peaking', this.eqFreq, this.eqGainDb, this.eqQ, sampleRate));
+    if (Math.abs(eqGainDb) > 1e-7) {
+      bFilters.push(rubaDesignBiquad('peaking', eqFreq, eqGainDb, eqQ, sampleRate));
     }
 
     return {
@@ -842,18 +859,203 @@ class RubaAudioEngine {
     };
   }
 
-  getCalibrationSignature() {
+  getCalibrationSignature(config = {}) {
+    const labBand = config.labBand === undefined ? this.labBand : config.labBand;
+    const regionEq = config.regionEq || this.regionEq;
+    const eqFreq = config.eqFreq === undefined ? this.eqFreq : config.eqFreq;
+    const eqGainDb = config.eqGainDb === undefined ? this.eqGainDb : config.eqGainDb;
+    const eqQ = config.eqQ === undefined ? this.eqQ : config.eqQ;
     return [
       this.sourceType,
       this.sourceType === 'buffer' ? this.audioBufferId : this.pinkBufferId,
-      this.labBand,
-      this.regionEq.region,
-      this.regionEq.gainDb,
-      this.eqFreq,
-      this.eqGainDb,
-      this.eqQ,
+      labBand,
+      regionEq.region,
+      regionEq.gainDb,
+      eqFreq,
+      eqGainDb,
+      eqQ,
       this.ctx ? this.ctx.sampleRate : 0
     ].join('|');
+  }
+
+  normalizeTrialConfig(config = {}) {
+    const regionEq = config.regionEq || this.regionEq;
+    return {
+      labBand: config.labBand === undefined ? this.labBand : config.labBand,
+      regionEq: { region: regionEq.region, gainDb: regionEq.gainDb },
+      eqFreq: config.eqFreq === undefined ? this.eqFreq : config.eqFreq,
+      eqGainDb: config.eqGainDb === undefined ? this.eqGainDb : config.eqGainDb,
+      eqQ: config.eqQ === undefined ? this.eqQ : config.eqQ
+    };
+  }
+
+  getCommonAnalysisKey(config = {}) {
+    const labBand = config.labBand === undefined ? this.labBand : config.labBand;
+    const regionEq = config.regionEq || this.regionEq;
+    return [
+      this.getSourceId(),
+      labBand,
+      regionEq.region,
+      regionEq.gainDb,
+      this.ctx ? this.ctx.sampleRate : 0
+    ].join('|');
+  }
+
+  async ensureCommonAnalysis(config = {}) {
+    const key = this.getCommonAnalysisKey(config);
+    if (this.commonAnalysisCache.has(key)) return this.commonAnalysisCache.get(key);
+    if (this.commonAnalysisJobs.has(key)) return this.commonAnalysisJobs.get(key);
+
+    const job = (async () => {
+      const buffer = this.getAnalysisBuffer();
+      if (!buffer) return null;
+      const target = this.buildTargetAnalysis(buffer.sampleRate, config);
+      const analyzer = new RubaSignalAnalyzer({ chunkFrames: this.analysisChunkFrames });
+      const result = await analyzer.analyze(buffer, target.commonFilters, target.gainScalar);
+      if (result) this.commonAnalysisCache.set(key, result);
+      return result;
+    })();
+    this.commonAnalysisJobs.set(key, job);
+    job.then(
+      () => { if (this.commonAnalysisJobs.get(key) === job) this.commonAnalysisJobs.delete(key); },
+      () => { if (this.commonAnalysisJobs.get(key) === job) this.commonAnalysisJobs.delete(key); }
+    );
+    return job;
+  }
+
+  async ensureTargetAnalysis(config = {}) {
+    const key = this.getCalibrationSignature(config);
+    if (this.targetAnalysisCache.has(key)) return this.targetAnalysisCache.get(key);
+    if (this.targetAnalysisJobs.has(key)) return this.targetAnalysisJobs.get(key);
+
+    const job = (async () => {
+      const buffer = this.getAnalysisBuffer();
+      if (!buffer) return null;
+      const target = this.buildTargetAnalysis(buffer.sampleRate, config);
+      const analyzer = new RubaSignalAnalyzer({ chunkFrames: this.analysisChunkFrames });
+      const result = await analyzer.analyze(buffer, target.bFilters, target.gainScalar);
+      if (result) this.targetAnalysisCache.set(key, result);
+      return result;
+    })();
+    this.targetAnalysisJobs.set(key, job);
+    job.then(
+      () => { if (this.targetAnalysisJobs.get(key) === job) this.targetAnalysisJobs.delete(key); },
+      () => { if (this.targetAnalysisJobs.get(key) === job) this.targetAnalysisJobs.delete(key); }
+    );
+    return job;
+  }
+
+  /*
+   * P1-B: calcula a calibração final para uma configuração explícita, sem
+   * aplicar nada aos nós e sem alterar o estado de preparação da rodada.
+   * É a base do recalibrate() e do prefetch do próximo trial.
+   */
+  async computeTrial(config = {}) {
+    config = this.normalizeTrialConfig(config);
+    const signature = this.getCalibrationSignature(config);
+    if (this.calibrationCache.has(signature)) return this.calibrationCache.get(signature);
+    if (this.trialJobs.has(signature)) return this.trialJobs.get(signature);
+
+    const sourceId = this.getSourceId();
+    const job = (async () => {
+      await this.ensureSourceAnalysis();
+      if (this.getSourceId() !== sourceId) return null;
+
+      const a = await this.ensureCommonAnalysis(config);
+      if (!a || this.getSourceId() !== sourceId) return null;
+      const b = await this.ensureTargetAnalysis(config);
+      if (!b || this.getSourceId() !== sourceId) return null;
+
+      let abTrim = 1;
+      let abMethod = 'silence';
+      if (a.loudness.method === 'bs1770-4-gated'
+        && b.loudness.method === 'bs1770-4-gated'
+        && Number.isFinite(a.loudness.integratedLufs)
+        && Number.isFinite(b.loudness.integratedLufs)) {
+        abTrim = Math.pow(10, (a.loudness.integratedLufs - b.loudness.integratedLufs) / 20);
+        abMethod = 'bs1770-4-gated';
+      } else if (a.loudness.meanSquare > 0 && b.loudness.meanSquare > 0) {
+        abTrim = Math.sqrt(a.loudness.meanSquare / b.loudness.meanSquare);
+        abMethod = 'k-weighted-short-fallback';
+      }
+      abTrim = this.clamp(Number.isFinite(abTrim) ? abTrim : 1, 0.1, 10);
+
+      const targetSamplePeak = Math.pow(10, RUBA_HEADROOM_TARGET_DB / 20);
+      const targetTruePeak = Math.pow(10, RUBA_TRUE_PEAK_TARGET_DB / 20);
+      const weightedSamplePeak = Math.max(a.samplePeak, b.samplePeak * abTrim);
+      const weightedTruePeakRaw = Math.max(a.truePeak, b.truePeak * abTrim);
+      const truePeakSafetyFactor = Math.pow(10, RUBA_TRUE_PEAK_SAFETY_DB / 20);
+      const weightedTruePeak = weightedTruePeakRaw * truePeakSafetyFactor;
+      let headroomTrim = 1;
+      if (weightedSamplePeak > 0) {
+        headroomTrim = Math.min(headroomTrim, targetSamplePeak / (weightedSamplePeak * RUBA_MASTER_MAX));
+      }
+      if (weightedTruePeak > 0) {
+        headroomTrim = Math.min(headroomTrim, targetTruePeak / (weightedTruePeak * RUBA_MASTER_MAX));
+      }
+      headroomTrim = Number.isFinite(headroomTrim) ? Math.max(0.0001, headroomTrim) : 1;
+
+      const fallback = abMethod !== 'bs1770-4-gated';
+      const calibration = {
+        signature,
+        meanSquareA: a.loudness.meanSquare,
+        meanSquareB: b.loudness.meanSquare,
+        loudnessA: a.loudness.integratedLufs,
+        loudnessB: b.loudness.integratedLufs,
+        loudnessMethodA: a.loudness.method,
+        loudnessMethodB: b.loudness.method,
+        loudnessMethod: abMethod,
+        fallback,
+        momentaryMaxLufsA: a.loudness.momentaryMaxLufs,
+        momentaryMaxLufsB: b.loudness.momentaryMaxLufs,
+        abTrimGainForB: abTrim,
+        samplePeakA: a.samplePeak,
+        samplePeakB: b.samplePeak,
+        truePeakA: a.truePeak,
+        truePeakB: b.truePeak,
+        weightedSamplePeak,
+        weightedTruePeakRaw,
+        weightedTruePeak,
+        truePeakSafetyDb: RUBA_TRUE_PEAK_SAFETY_DB,
+        headroomTrim,
+        headroomTargetDb: RUBA_HEADROOM_TARGET_DB,
+        truePeakTargetDb: RUBA_TRUE_PEAK_TARGET_DB,
+        masterMax: RUBA_MASTER_MAX,
+        blockCountA: a.loudness.blockCount,
+        blockCountB: b.loudness.blockCount,
+        framesAnalyzed: a.frames,
+        channelsAnalyzed: a.channelsAnalyzed,
+        truncatedChannels: a.truncatedChannels || b.truncatedChannels
+      };
+      if (this.getSourceId() === sourceId) this.calibrationCache.set(signature, calibration);
+      return calibration;
+    })();
+    this.trialJobs.set(signature, job);
+    job.then(
+      () => { if (this.trialJobs.get(signature) === job) this.trialJobs.delete(signature); },
+      () => { if (this.trialJobs.get(signature) === job) this.trialJobs.delete(signature); }
+    );
+    return job;
+  }
+
+  prefetchTrial(config = {}) {
+    config = this.normalizeTrialConfig(config);
+    const signature = this.getCalibrationSignature(config);
+    if (this.calibrationCache.has(signature)) return Promise.resolve(this.calibrationCache.get(signature));
+    if (this.prefetchJobs.has(signature)) return this.prefetchJobs.get(signature);
+    const job = this.computeTrial(config);
+    this.prefetchJobs.set(signature, job);
+    job.then(
+      () => { if (this.prefetchJobs.get(signature) === job) this.prefetchJobs.delete(signature); },
+      () => { if (this.prefetchJobs.get(signature) === job) this.prefetchJobs.delete(signature); }
+    );
+    return job;
+  }
+
+  stopPlaybackForCalibration() {
+    this.playToken += 1;
+    this.stopSourceOnly();
+    this.isPlaying = false;
   }
 
   async ensureSourceAnalysis() {
@@ -926,8 +1128,9 @@ class RubaAudioEngine {
     const initialBuffer = this.getAnalysisBuffer();
     if (!initialBuffer || !initialBuffer.length) return false;
 
+    const config = this.normalizeTrialConfig({});
     const sourceId = this.getSourceId();
-    const signature = this.getCalibrationSignature();
+    const signature = this.getCalibrationSignature(config);
     if (this.calibrationCache.has(signature)) {
       const cached = this.calibrationCache.get(signature);
       this.calibrationGeneration += 1;
@@ -951,108 +1154,21 @@ class RubaAudioEngine {
     this.calibrationPending = true;
     this.calibrationReady = false;
     this.calibrationError = '';
+    if (this.isPlaying) this.stopPlaybackForCalibration();
     this.emitCalibrationState();
 
     const promise = (async () => {
       try {
-        // P1-A: a fonte tem sua própria análise integral (pico, true peak e
-        // loudness). O trial só começa depois que ela está disponível.
-        await this.ensureSourceAnalysis();
-        if (generation !== this.calibrationGeneration || this.getSourceId() !== sourceId) {
+        const calibration = await this.computeTrial(config);
+        if (!calibration || generation !== this.calibrationGeneration || this.getSourceId() !== sourceId) {
           return false;
         }
-
-        const buffer = this.getAnalysisBuffer();
-        if (!buffer) throw new Error('buffer');
-        const target = this.buildTargetAnalysis(buffer.sampleRate);
-        const isCancelled = () => generation !== this.calibrationGeneration
-          || this.getSourceId() !== sourceId;
-        const analyzerA = new RubaSignalAnalyzer({
-          chunkFrames: this.analysisChunkFrames,
-          isCancelled
-        });
-        const analyzerB = new RubaSignalAnalyzer({
-          chunkFrames: this.analysisChunkFrames,
-          isCancelled
-        });
-        const a = await analyzerA.analyze(buffer, target.commonFilters, target.gainScalar);
-        if (!a) return false;
-        const b = await analyzerB.analyze(buffer, target.bFilters, target.gainScalar);
-        if (!b || generation !== this.calibrationGeneration) return false;
-
-        let abTrim = 1;
-        let abMethod = 'silence';
-        if (a.loudness.method === 'bs1770-4-gated'
-          && b.loudness.method === 'bs1770-4-gated'
-          && Number.isFinite(a.loudness.integratedLufs)
-          && Number.isFinite(b.loudness.integratedLufs)) {
-          abTrim = Math.pow(10, (a.loudness.integratedLufs - b.loudness.integratedLufs) / 20);
-          abMethod = 'bs1770-4-gated';
-        } else if (a.loudness.meanSquare > 0 && b.loudness.meanSquare > 0) {
-          abTrim = Math.sqrt(a.loudness.meanSquare / b.loudness.meanSquare);
-          abMethod = 'k-weighted-short-fallback';
-        }
-        abTrim = this.clamp(Number.isFinite(abTrim) ? abTrim : 1, 0.1, 10);
-
-        // P1-C: teto de pico de amostra e de true peak 4x, com atenuação
-        // estática. O alvo de amostra -6 dBFS deixa margem para o critério
-        // de -3 dBFS; o true peak é limitado separadamente a -1 dBTP.
-        const targetSamplePeak = Math.pow(10, RUBA_HEADROOM_TARGET_DB / 20);
-        const targetTruePeak = Math.pow(10, RUBA_TRUE_PEAK_TARGET_DB / 20);
-        const weightedSamplePeak = Math.max(a.samplePeak, b.samplePeak * abTrim);
-        const weightedTruePeak = Math.max(a.truePeak, b.truePeak * abTrim);
-        let headroomTrim = 1;
-        if (weightedSamplePeak > 0) {
-          headroomTrim = Math.min(headroomTrim, targetSamplePeak / (weightedSamplePeak * RUBA_MASTER_MAX));
-        }
-        if (weightedTruePeak > 0) {
-          headroomTrim = Math.min(headroomTrim, targetTruePeak / (weightedTruePeak * RUBA_MASTER_MAX));
-        }
-        headroomTrim = Number.isFinite(headroomTrim) ? Math.max(0.0001, headroomTrim) : 1;
-
-        const fallback = abMethod !== 'bs1770-4-gated';
-        this.abTrimGainForB = abTrim;
-        this.trimGainLevel = headroomTrim;
-        this.smoothParam(this.trimGain.gain, this.trimGainLevel, 0.015);
-        this.applyCompareMode(this.compareMode);
-        this.calibration = {
-          signature,
-          meanSquareA: a.loudness.meanSquare,
-          meanSquareB: b.loudness.meanSquare,
-          loudnessA: a.loudness.integratedLufs,
-          loudnessB: b.loudness.integratedLufs,
-          loudnessMethodA: a.loudness.method,
-          loudnessMethodB: b.loudness.method,
-          loudnessMethod: abMethod,
-          fallback,
-          momentaryMaxLufsA: a.loudness.momentaryMaxLufs,
-          momentaryMaxLufsB: b.loudness.momentaryMaxLufs,
-          abTrimGainForB: abTrim,
-          samplePeakA: a.samplePeak,
-          samplePeakB: b.samplePeak,
-          truePeakA: a.truePeak,
-          truePeakB: b.truePeak,
-          weightedSamplePeak,
-          weightedTruePeak,
-          headroomTrim: this.trimGainLevel,
-          headroomTargetDb: RUBA_HEADROOM_TARGET_DB,
-          truePeakTargetDb: RUBA_TRUE_PEAK_TARGET_DB,
-          masterMax: RUBA_MASTER_MAX,
-          blockCountA: a.loudness.blockCount,
-          blockCountB: b.loudness.blockCount,
-          framesAnalyzed: a.frames,
-          channelsAnalyzed: a.channelsAnalyzed,
-          truncatedChannels: a.truncatedChannels || b.truncatedChannels
-        };
+        this.applyCalibration(calibration);
+        this.calibration = calibration;
         this.calibrationSignature = signature;
         this.calibrationPending = false;
         this.calibrationReady = true;
         this.calibrationError = '';
-        this.calibrationCache.set(signature, this.calibration);
-        while (this.calibrationCache.size > 32) {
-          const oldest = this.calibrationCache.keys().next().value;
-          this.calibrationCache.delete(oldest);
-        }
         this.emitCalibrationState();
         return true;
       } catch (err) {
@@ -1183,6 +1299,10 @@ class RubaAudioEngine {
     const token = ++this.playToken;
     this.lastError = '';
     try {
+      if (this.calibrationPending) {
+        this.lastError = 'Aguarde a calibração da rodada.';
+        return false;
+      }
       const contextOk = await this.ensureContext();
       if (token !== this.playToken) return false;
       if (!contextOk) return false;

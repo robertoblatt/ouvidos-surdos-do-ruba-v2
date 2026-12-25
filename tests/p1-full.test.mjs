@@ -115,12 +115,18 @@ test('P1-B: calibração final, invalidação e bloqueio de respostas', { timeou
     });
     const whilePending = await page.evaluate(() => ({
       checkDisabled: document.querySelector('#checkAnswerBtn').disabled,
+      playDisabled: document.querySelector('#playToggleBtn').disabled,
+      abADisabled: document.querySelector('[data-ab="A"]').disabled,
+      abBDisabled: document.querySelector('[data-ab="B"]').disabled,
       pending: window.rubaAudio.calibrationPending,
       ready: window.rubaAudio.calibrationReady
     }));
     assert.equal(whilePending.pending, true);
     assert.equal(whilePending.ready, false);
     assert.equal(whilePending.checkDisabled, true, 'não pode responder durante a calibração');
+    assert.equal(whilePending.playDisabled, true, 'não pode tocar durante a calibração');
+    assert.equal(whilePending.abADisabled, true, 'não pode alternar A/B durante a calibração');
+    assert.equal(whilePending.abBDisabled, true, 'não pode alternar A/B durante a calibração');
 
     await page.waitForFunction(() => {
       const a = window.rubaAudio;
@@ -128,10 +134,14 @@ test('P1-B: calibração final, invalidação e bloqueio de respostas', { timeou
     });
     const ready = await page.evaluate(() => ({
       checkDisabled: document.querySelector('#checkAnswerBtn').disabled,
+      playDisabled: document.querySelector('#playToggleBtn').disabled,
+      abBDisabled: document.querySelector('[data-ab="B"]').disabled,
       ready: window.rubaAudio.calibrationReady
     }));
     assert.equal(ready.ready, true);
     assert.equal(ready.checkDisabled, false);
+    assert.equal(ready.playDisabled, false);
+    assert.equal(ready.abBDisabled, false);
 
     await page.locator('[data-src="pink"]').click();
     await page.waitForFunction(() => {
@@ -196,6 +206,103 @@ test('P1-B: calibração final, invalidação e bloqueio de respostas', { timeou
     assert.equal(targetResult.finalState.freq, 12000);
     assert.match(targetResult.finalState.signature, /\|12000\|/);
     assert.equal(targetResult.finalState.sourceType, 'pink');
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('P1-B: prefetch do próximo trial e troca por cache hit', { timeout: 180000 }, async () => {
+  const { context, page, pageErrors } = await openApp(browser, baseUrl, '#/teste');
+  try {
+    await page.waitForFunction(() => {
+      const a = window.rubaAudio;
+      return a.calibrationReady && !a.calibrationPending;
+    });
+    await page.locator('[data-src="rock"]').click();
+    await page.waitForFunction(() => {
+      const a = window.rubaAudio;
+      return a.sourceType === 'buffer'
+        && a.calibrationReady
+        && !a.calibrationPending
+        && document.querySelector('[data-src="rock"]')?.classList.contains('is-active');
+    });
+
+    await page.locator('[data-guess-dir]').first().click();
+    await page.locator('#checkAnswerBtn').click();
+    await page.waitForFunction(() => window.rubaAudio.prefetchJobs.size > 0, { timeout: 10000 }).catch(() => {});
+    await page.waitForFunction(() => window.rubaAudio.prefetchJobs.size === 0, { timeout: 90000 });
+
+    const before = await page.evaluate(() => ({
+      cacheKeys: [...window.rubaAudio.calibrationCache.keys()],
+      prefetchJobs: window.rubaAudio.prefetchJobs.size
+    }));
+    const clickedAt = Date.now();
+    await page.locator('#newRoundBtn').click();
+    await page.waitForFunction(() => {
+      const a = window.rubaAudio;
+      return a.calibrationReady && !a.calibrationPending;
+    });
+    const elapsed = Date.now() - clickedAt;
+    const after = await page.evaluate(() => ({
+      signature: window.rubaAudio.calibration.signature,
+      cacheKeys: [...window.rubaAudio.calibrationCache.keys()],
+      playDisabled: document.querySelector('#playToggleBtn').disabled,
+      abDisabled: document.querySelector('[data-ab="B"]').disabled
+    }));
+
+    assert.equal(before.prefetchJobs, 0);
+    assert.ok(before.cacheKeys.includes(after.signature),
+      'o próximo trial deveria já estar no cache antes de Nova rodada');
+    assert.ok(elapsed < 500, `troca impreparada levou ${elapsed} ms`);
+    assert.equal(after.playDisabled, false);
+    assert.equal(after.abDisabled, false);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('P1-B: mudança de trial interrompe reprodução e bloqueia o chain intermediário', { timeout: 120000 }, async () => {
+  const { context, page, pageErrors } = await openApp(browser, baseUrl, '#/teste');
+  try {
+    await page.waitForFunction(() => {
+      const a = window.rubaAudio;
+      return a.calibrationReady && !a.calibrationPending;
+    });
+    await page.locator('#playToggleBtn').click();
+    await page.waitForFunction(() => window.rubaAudio.isPlaying === true);
+
+    await page.locator('[data-level="3"]').click();
+    await page.waitForFunction(() => window.rubaAudio.calibrationPending === true);
+    const during = await page.evaluate(() => ({
+      isPlaying: window.rubaAudio.isPlaying,
+      hasSource: Boolean(window.rubaAudio.sourceNode),
+      playDisabled: document.querySelector('#playToggleBtn').disabled,
+      abDisabled: document.querySelector('[data-ab="B"]').disabled,
+      checkDisabled: document.querySelector('#checkAnswerBtn').disabled
+    }));
+    assert.equal(during.isPlaying, false);
+    assert.equal(during.hasSource, false);
+    assert.equal(during.playDisabled, true);
+    assert.equal(during.abDisabled, true);
+    assert.equal(during.checkDisabled, true);
+    const directStart = await page.evaluate(async () => {
+      const a = window.rubaAudio;
+      if (!a.calibrationPending) return null;
+      const started = await a.start();
+      return { started, isPlaying: a.isPlaying, hasSource: Boolean(a.sourceNode) };
+    });
+    assert.equal(directStart.started, false, 'o motor também deve recusar start durante a preparação');
+    assert.equal(directStart.isPlaying, false);
+    assert.equal(directStart.hasSource, false);
+
+    await page.waitForFunction(() => {
+      const a = window.rubaAudio;
+      return a.calibrationReady && !a.calibrationPending;
+    });
+    await page.locator('#playToggleBtn').click();
+    await page.waitForFunction(() => window.rubaAudio.isPlaying === true);
     assert.deepEqual(pageErrors, []);
   } finally {
     await context.close();
@@ -316,6 +423,162 @@ test('P1-C: headroom integral e true peak 4x com pico tardio', { timeout: 120000
     assert.ok(result.calibration.trim < 1, 'o headroom deve considerar o pico tardio, não os 2 s iniciais');
     assert.ok(result.lateSamplePeakDb <= -3, `pico de amostra tardio: ${result.lateSamplePeakDb} dBFS`);
     assert.ok(result.lateTruePeakDb <= -1, `true peak 4x tardio: ${result.lateTruePeakDb} dBTP`);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('P1-C: true peak integral em todas as fontes reais', { timeout: 900000 }, async () => {
+  const { context, page, pageErrors } = await openApp(browser, baseUrl, '#/teste');
+  try {
+    const result = await page.evaluate(async () => {
+      const a = window.rubaAudio;
+      if (a.ctx.state !== 'running') await a.ctx.resume();
+      a.setVolume(100);
+      const sr = a.ctx.sampleRate;
+      const sources = [
+        ['jazz', './jazz.mp3'],
+        ['piano', './piano-C.wav'],
+        ['pop', './pop.mp3'],
+        ['rock', './rock.mp3'],
+        ['rock-pop', './rock-pop.mp3']
+      ];
+      const cloneFilter = (oc, node) => {
+        const filter = oc.createBiquadFilter();
+        filter.type = node.type;
+        filter.frequency.value = node.frequency.value;
+        filter.Q.value = node.Q.value;
+        filter.gain.value = node.gain.value;
+        return filter;
+      };
+      const peak = (buffer) => {
+        let max = 0;
+        for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+          const data = buffer.getChannelData(ch);
+          for (let i = 0; i < data.length; i++) max = Math.max(max, Math.abs(data[i]));
+        }
+        return max;
+      };
+      const renderAndPeak = async (sourceBuffer, side, mult) => {
+        const osr = sr * mult;
+        const oc = new OfflineAudioContext(2, Math.floor(osr * sourceBuffer.duration), osr);
+        const source = oc.createBufferSource();
+        source.buffer = sourceBuffer;
+        const chain = [
+          cloneFilter(oc, a.labLowA),
+          cloneFilter(oc, a.labLowB),
+          cloneFilter(oc, a.labHighA),
+          cloneFilter(oc, a.labHighB),
+          oc.createGain(),
+          cloneFilter(oc, a.shelfLow),
+          cloneFilter(oc, a.midPeak),
+          cloneFilter(oc, a.shelfHigh),
+          oc.createGain(),
+          cloneFilter(oc, a.testFilter),
+          oc.createGain(),
+          oc.createGain(),
+          oc.createGain()
+        ];
+        chain[4].gain.value = a.labGain.gain.value;
+        chain[8].gain.value = a.regionTrim.gain.value;
+        chain[9].frequency.value = 12000;
+        chain[9].Q.value = 1.4;
+        chain[9].gain.value = side === 'B' ? 6 : 0;
+        chain[10].gain.value = side === 'B' ? a.abTrimGainForB : 1;
+        chain[11].gain.value = a.trimGainLevel;
+        chain[12].gain.value = a.masterGain.gain.value;
+        let previous = source;
+        for (const node of chain) {
+          previous.connect(node);
+          previous = node;
+        }
+        previous.connect(oc.destination);
+        source.start(0);
+        return peak(await oc.startRendering());
+      };
+
+      const rows = [];
+      for (const [name, url] of sources) {
+        const loaded = await a.loadUrl(url);
+        if (!loaded.ok) throw new Error(`falha ao carregar ${name}: ${loaded.reason}`);
+        a.calibrationCache.clear();
+        a.commonAnalysisCache.clear();
+        a.targetAnalysisCache.clear();
+        a.calibrationSignature = '';
+        a.applyLabBand('high');
+        a.applyRegionEQ('high', 6);
+        a.setTestEQ(12000, 6, 1.4);
+        a.applyCompareMode('B');
+        const startedAt = performance.now();
+        await a.recalibrate();
+        const calibrationMs = performance.now() - startedAt;
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        const trim = a.trimGainLevel;
+        const abTrim = a.abTrimGainForB;
+        const master = a.masterGain.gain.value;
+        const cal = a.calibration;
+        const a4 = await renderAndPeak(a.audioBuffer, 'A', 4);
+        const b4 = await renderAndPeak(a.audioBuffer, 'B', 4);
+        const b1 = await renderAndPeak(a.audioBuffer, 'B', 1);
+        const a1 = await renderAndPeak(a.audioBuffer, 'A', 1);
+        const factorB = abTrim * trim * master;
+        const factorA = trim * master;
+        const safetyFactor = Math.pow(10, cal.truePeakSafetyDb / 20);
+        rows.push({
+          name,
+          duration: a.audioBuffer.duration,
+          calibrationMs,
+          framesAnalyzed: cal.framesAnalyzed,
+          frames: a.audioBuffer.length,
+          method: cal.loudnessMethod,
+          fallback: cal.fallback,
+          trim,
+          abTrim,
+          master,
+          samplePeakA: cal.samplePeakA,
+          samplePeakB: cal.samplePeakB,
+          truePeakA: cal.truePeakA,
+          truePeakB: cal.truePeakB,
+          rawSampleOfflineA: a1 / factorA,
+          rawSampleOfflineB: b1 / factorB,
+          rawTrueOfflineA: a4 / factorA,
+          rawTrueOfflineB: b4 / factorB,
+          finalSampleA: a1,
+          finalSampleB: b1,
+          finalTrueA: a4,
+          finalTrueB: b4,
+          safetyFactor
+        });
+      }
+      return rows;
+    });
+
+    const summary = result.map((row) => ({
+      source: row.name,
+      frames: row.frames,
+      calibrationMs: Math.round(row.calibrationMs),
+      truePeakErrorADb: 20 * Math.log10(row.truePeakA / row.rawTrueOfflineA),
+      truePeakErrorBDb: 20 * Math.log10(row.truePeakB / row.rawTrueOfflineB),
+      finalTruePeakADb: 20 * Math.log10(row.finalTrueA),
+      finalTruePeakBDb: 20 * Math.log10(row.finalTrueB)
+    }));
+    console.log('P1-C true peak integral:', JSON.stringify(summary));
+
+    for (const row of result) {
+      assert.equal(row.framesAnalyzed, row.frames, `${row.name}: análise não integral`);
+      assert.equal(row.method, 'bs1770-4-gated', `${row.name}: método`);
+      assert.equal(row.fallback, false, `${row.name}: fallback`);
+      assert.ok(row.finalSampleA <= 10 ** (-3 / 20), `${row.name}: pico A ${20 * Math.log10(row.finalSampleA)} dBFS`);
+      assert.ok(row.finalSampleB <= 10 ** (-3 / 20), `${row.name}: pico B ${20 * Math.log10(row.finalSampleB)} dBFS`);
+      assert.ok(row.finalTrueA <= 10 ** (-1 / 20), `${row.name}: true peak A ${20 * Math.log10(row.finalTrueA)} dBTP`);
+      assert.ok(row.finalTrueB <= 10 ** (-1 / 20), `${row.name}: true peak B ${20 * Math.log10(row.finalTrueB)} dBTP`);
+      assert.ok(row.finalSampleA < 1 && row.finalSampleB < 1 && row.finalTrueB < 1, `${row.name}: clipping`);
+      assert.ok(row.truePeakA * row.safetyFactor >= row.rawTrueOfflineA - 1e-4,
+        `${row.name}: FIR 4x A subestimou o Offline além da margem`);
+      assert.ok(row.truePeakB * row.safetyFactor >= row.rawTrueOfflineB - 1e-4,
+        `${row.name}: FIR 4x B subestimou o Offline além da margem`);
+    }
     assert.deepEqual(pageErrors, []);
   } finally {
     await context.close();

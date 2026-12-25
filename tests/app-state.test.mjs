@@ -1,6 +1,6 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { launchBrowser, openApp, startServer, statsOf, totalStatsTries } from './support.mjs';
+import { launchBrowser, openApp, startServer, statsOf, totalStatsTries, waitForCalibration } from './support.mjs';
 
 let server;
 let browser;
@@ -212,6 +212,7 @@ test('P1-2: recria o grafo após ctx.close()', { timeout: 90000 }, async () => {
 test('P1-2: stop vence um start() que aguarda resume()', { timeout: 90000 }, async () => {
   const { context, page, pageErrors } = await openApp(browser, baseUrl, '#/teste');
   try {
+    await waitForCalibration(page);
     const result = await page.evaluate(async () => {
       const a = window.rubaAudio;
       if (a.isPlaying) a.stop();
@@ -245,6 +246,7 @@ test('P1-2: stop vence um start() que aguarda resume()', { timeout: 90000 }, asy
 test('P1-2: suspended retoma em start()', { timeout: 90000 }, async () => {
   const { context, page, pageErrors } = await openApp(browser, baseUrl, '#/teste');
   try {
+    await waitForCalibration(page);
     const result = await page.evaluate(async () => {
       const a = window.rubaAudio;
       if (a.isPlaying) a.stop();

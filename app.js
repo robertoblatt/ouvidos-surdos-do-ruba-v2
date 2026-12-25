@@ -951,6 +951,7 @@
     calibrationError: '',
     calibrationFallback: false,
     calibrationMethod: null,
+    preparedRound: null,
     roundId: 0,
     snapshot: null,
     recordedRoundId: 0,
@@ -1024,12 +1025,23 @@
     return ISO_BANDS;
   }
 
-  function pickNewRound() {
-    state.roundId += 1;
+  function randomRoundTarget() {
     const pool = getRoundPool();
     const band = pool[Math.floor(Math.random() * pool.length)];
     const dir = Math.random() > 0.5 ? 'boost' : 'cut';
-    state.target = { freq: band.freq, dir, region: band.region };
+    return { freq: band.freq, dir, region: band.region };
+  }
+
+  function pickNewRound(preparedTarget) {
+    state.roundId += 1;
+    const prepared = state.preparedRound;
+    state.preparedRound = null;
+    const usablePrepared = prepared
+      && prepared.levelDb === state.levelDb
+      && prepared.source === state.source
+      && prepared.trainMode === state.trainMode;
+    const target = preparedTarget || (usablePrepared ? prepared.target : randomRoundTarget());
+    state.target = { freq: target.freq, dir: target.dir, region: target.region };
     state.guessRegion = null;
     state.guessDir = null;
     state.guessFreq = null;
@@ -1040,6 +1052,29 @@
     state.compare = 'A';
     state.snapshot = makeRoundSnapshot();
     applyTargetEQ();
+  }
+
+  function maybePrepareNextRound() {
+    if (state.mode !== 'teste' || !state.answered || state.preparedRound) return;
+    const audio = window.rubaAudio;
+    if (!audio || audio.calibrationPending || !audio.calibrationReady || !audio.testFilter) return;
+    const target = randomRoundTarget();
+    const levelDb = state.levelDb;
+    state.preparedRound = {
+      target,
+      levelDb,
+      source: state.source,
+      trainMode: state.trainMode
+    };
+    if (typeof audio.prefetchTrial !== 'function') return;
+    const gainDb = target.dir === 'boost' ? levelDb : -levelDb;
+    audio.prefetchTrial({
+      labBand: audio.labBand,
+      regionEq: { ...audio.regionEq },
+      eqFreq: target.freq,
+      eqGainDb: gainDb,
+      eqQ: PEAK_Q
+    });
   }
 
   /* =========================================================================
@@ -1379,6 +1414,8 @@
     const locked = state.mode === 'teste'
       && (state.answered || state.calibrationPending || !state.calibrationReady);
     const lockedAttr = locked ? 'disabled' : '';
+    const audioLocked = state.calibrationPending || !state.calibrationReady;
+    const audioLockedAttr = audioLocked ? 'disabled' : '';
     const isPolarity = state.trainMode === 'polarity';
     const isRegion = state.trainMode === 'region';
 
@@ -1447,7 +1484,7 @@
         <h3 style="margin:4px 0 8px">Bancada prática · Fonte de áudio, Player &amp; Controles</h3>
         ${renderSourceRow()}
         <div class="compare-controls" style="margin-top:12px;margin-bottom:4px">
-          <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
+          <button type="button" class="btn btn-primary" id="playToggleBtn" ${audioLockedAttr}>${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
           <div class="vol-wrap">
             <span>🔊 Volume</span>
             <input type="range" id="volSlider" min="0" max="100" value="${state.volume}" aria-label="Volume" />
@@ -1778,7 +1815,7 @@
         <p class="ruba-compare-anchor">${testAnchorText}</p>
         <h3>Compare (A = Original · B = Colorido)</h3>
         <div class="compare-controls">
-          <button type="button" class="btn btn-primary" id="playToggleBtn">${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
+          <button type="button" class="btn btn-primary" id="playToggleBtn" ${audioLockedAttr}>${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
           <div class="vol-wrap">
             <span>🔊 Volume</span>
             <input type="range" id="volSlider" min="0" max="100" value="${state.volume}" aria-label="Volume" />
@@ -1786,11 +1823,11 @@
           </div>
         </div>
         <div class="ab-grid">
-          <button type="button" class="ab-card ${state.compare === 'A' ? 'is-active' : ''}" data-ab="A">
+          <button type="button" class="ab-card ${state.compare === 'A' ? 'is-active' : ''}" data-ab="A" ${audioLockedAttr}>
             <strong>A · Original</strong>
             <small>Sem alteração de equalização</small>
           </button>
-          <button type="button" class="ab-card ${state.compare === 'B' ? 'is-active' : ''}" data-ab="B">
+          <button type="button" class="ab-card ${state.compare === 'B' ? 'is-active' : ''}" data-ab="B" ${audioLockedAttr}>
             <strong>B · Colorido</strong>
             <small>Com EQ Peaking (Boost ou Cut)</small>
           </button>
@@ -1979,6 +2016,7 @@
     });
 
     root.querySelector('#playToggleBtn')?.addEventListener('click', async () => {
+      if (state.calibrationPending || !state.calibrationReady) return;
       state.audioError = '';
       if (audio.isPlaying) {
         audio.stop();
@@ -2075,6 +2113,7 @@
 
     root.querySelectorAll('[data-ab]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (state.calibrationPending || !state.calibrationReady) return;
         state.compare = btn.dataset.ab;
         audio.applyCompareMode(state.compare);
         renderPercepcao(root);
@@ -2169,6 +2208,7 @@
     if (window.rubaAudio && window.rubaAudio.ctx && window.rubaAudio.ctx.state === 'running') {
       scheduleGraphRefresh(root);
     }
+    maybePrepareNextRound();
   }
 
   function renderEqualizacao(root) {
@@ -2227,6 +2267,10 @@
     if (!root) return;
     const locked = state.mode === 'teste'
       && (state.answered || state.calibrationPending || !state.calibrationReady);
+    const audioLocked = state.calibrationPending || !state.calibrationReady;
+    root.querySelectorAll('#playToggleBtn, [data-ab]').forEach((button) => {
+      button.disabled = audioLocked;
+    });
     root.querySelectorAll('[data-level], [data-guess-dir], [data-guess-region], [data-guess-freq], #checkAnswerBtn')
       .forEach((button) => {
         button.disabled = locked;
