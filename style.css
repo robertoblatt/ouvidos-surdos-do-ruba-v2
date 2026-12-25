@@ -1736,3 +1736,79 @@ html[data-theme="light"] .lab-graph-wrap {
   opacity: 0.52;
   cursor: not-allowed;
 }
+
+/* Correções de contenção e legibilidade do Laboratório Sonoro */
+.lab-carnival-mark {
+  display: block;
+  width: 200px;
+  height: 48px;
+  flex: 0 0 auto;
+  padding: 0;
+}
+.lab-carnival-mark span {
+  display: none;
+}
+.lab-analysis-card,
+.lab-analysis-card details,
+.lab-analysis-grid,
+.lab-analysis-grid > *,
+.lab-meters,
+.lab-meter,
+.lab-meter-wide,
+.lab-eq-head,
+.lab-eq-toolbar,
+.lab-eq-fields,
+.lab-field,
+.lab-field-controls,
+.lab-profile-row,
+.lab-profile-select,
+.lab-profile-name,
+.lab-export-card,
+.lab-export-card > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.lab-meter strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.35;
+}
+.lab-meter span {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.lab-hint,
+.lab-disclaimer,
+.lab-warning,
+.lab-ab-status,
+.lab-export-preview,
+.lab-q-analogy p,
+.lab-q-demo p,
+.lab-field > span,
+.lab-profile-row .lab-hint {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.lab-export-preview {
+  word-break: break-word;
+}
+.lab-meter-wide {
+  grid-column: 1 / -1;
+}
+@media (max-width: 760px) {
+  .lab-carnival-mark {
+    display: block;
+    width: 130px;
+    height: 32px;
+    margin-top: 4px;
+  }
+}
+@media (max-width: 520px) {
+  .lab-meters {
+    grid-template-columns: 1fr;
+  }
+  .lab-meter strong {
+    font-size: 0.82rem;
+  }
+}

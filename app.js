@@ -2667,10 +2667,11 @@
       if (cls) node.classList.add(cls);
     };
     if (!metrics) return;
-    set('labMeterSample', `${metrics.samplePeakDb.toFixed(2)} dBFS`, metrics.clipping ? 'is-warn' : 'is-ok');
-    set('labMeterTrue', `${metrics.truePeakDb.toFixed(2)} dBTP (est.)`, metrics.truePeak > 10 ** (-1 / 20) ? 'is-warn' : 'is-ok');
-    set('labMeterRms', `${metrics.rmsDb.toFixed(2)} dBFS`);
-    set('labMeterHeadroom', metrics.headroomDb === null ? '—' : `${metrics.headroomDb.toFixed(2)} dB`);
+    const silent = metrics.samplePeak < 1e-7;
+    set('labMeterSample', silent ? '—' : `${metrics.samplePeakDb.toFixed(2)} dBFS`, metrics.clipping ? 'is-warn' : 'is-ok');
+    set('labMeterTrue', silent ? '—' : `${metrics.truePeakDb.toFixed(2)} dBTP (est.)`, metrics.truePeak > 10 ** (-1 / 20) ? 'is-warn' : 'is-ok');
+    set('labMeterRms', silent ? '—' : `${metrics.rmsDb.toFixed(2)} dBFS`);
+    set('labMeterHeadroom', silent || metrics.headroomDb === null ? '—' : `${metrics.headroomDb.toFixed(2)} dB`);
     set('labMeterClip', metrics.clipping ? 'SIM' : 'não', metrics.clipping ? 'is-warn' : 'is-ok');
     set('labMeterCorr', metrics.stereo
       ? (metrics.correlation === null ? '—' : metrics.correlation.toFixed(2))
@@ -2857,9 +2858,29 @@
             <h3 style="margin:4px 0 6px">Ouça, experimente, compare e guarde seu perfil</h3>
             <p style="margin:0;color:var(--text-muted);font-size:.96rem">O equalizador paramétrico abaixo é exclusivo deste laboratório e não altera as demais práticas do app.</p>
           </div>
-          <div class="lab-carnival-mark" aria-hidden="true">
-            <span></span><span></span><span></span><span></span><span></span>
-          </div>
+          <svg class="lab-carnival-mark" viewBox="0 0 220 54" aria-hidden="true">
+            <g fill="none" stroke-linecap="round" opacity=".82">
+              <path d="M4 28 C 22 10 38 46 56 28 S 90 10 108 28 S 142 46 160 28 S 194 10 216 28" stroke="#5ec2b7" stroke-width="1.8"/>
+              <path d="M4 31 C 25 48 41 12 62 31 S 96 48 117 31 S 151 12 172 31 S 198 45 216 31" stroke="#9d7bff" stroke-width="1.3"/>
+              <path d="M8 25 C 30 16 48 37 70 25 S 104 16 126 25 S 160 37 182 25 S 206 18 214 25" stroke="#f59e0b" stroke-width="1" opacity=".65"/>
+            </g>
+            <g fill="#5ec2b7" opacity=".42">
+              <rect x="20" y="44" width="2.5" height="6" rx="1"/>
+              <rect x="34" y="40" width="2.5" height="10" rx="1"/>
+              <rect x="48" y="46" width="2.5" height="4" rx="1"/>
+              <rect x="62" y="41" width="2.5" height="9" rx="1"/>
+              <rect x="76" y="45" width="2.5" height="5" rx="1"/>
+              <rect x="90" y="39" width="2.5" height="11" rx="1"/>
+              <rect x="104" y="44" width="2.5" height="6" rx="1"/>
+              <rect x="118" y="42" width="2.5" height="8" rx="1"/>
+              <rect x="132" y="47" width="2.5" height="3" rx="1"/>
+              <rect x="146" y="40" width="2.5" height="10" rx="1"/>
+              <rect x="160" y="45" width="2.5" height="5" rx="1"/>
+              <rect x="174" y="38" width="2.5" height="12" rx="1"/>
+              <rect x="188" y="43" width="2.5" height="7" rx="1"/>
+              <rect x="202" y="41" width="2.5" height="9" rx="1"/>
+            </g>
+          </svg>
         </div>
         ${renderSourceRow({ lab: true })}
         <div class="compare-controls" style="margin-top:12px;margin-bottom:4px">
@@ -2873,11 +2894,11 @@
         <div class="lab-compare-row">
           <button type="button" class="ab-card ${state.compare === 'A' ? 'is-active' : ''}" data-lab-ab="A">
             <strong>A · Original</strong>
-            <small>Sem o equalizador paramétrico</small>
+            <small>Áudio sem sua equalização.</small>
           </button>
           <button type="button" class="ab-card ${state.compare === 'B' ? 'is-active' : ''}" data-lab-ab="B" ${abLocked ? 'disabled' : ''}>
-            <strong>B · Equalizado</strong>
-            <small>Com o perfil atual</small>
+            <strong>B · Experimente sua equalização</strong>
+            <small>Equalize a faixa ao seu gosto e compare suas escolhas com o áudio original.</small>
           </button>
           ${renderTransitionControl()}
         </div>

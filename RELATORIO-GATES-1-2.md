@@ -27,7 +27,7 @@ Implementado na mesma fonte, com ramos A e B:
 - A = cadeia comum, sem filtro de teste/Laboratório e sem `abTrim`.
 - B = cadeia comum + filtro de teste + banco do Laboratório + `abTrim`.
 - O ganho do filtro de teste permanece no valor-alvo; quem alterna A/B são os ganhos dos ramos.
-- Modos: **direta** (padrão), **crossfade linear** e **fade-out/fade-in** com gap curto.
+- Modos: **direta** (padrão), **crossfade linear** e **fade-out/fade-in** com gap curto; rampas de 650 ms no crossfade e 700 ms no fade, direta em 8 ms.
 - Crossfade com ganhos complementares; histerese desnecessária. Para sinais correlacionados, a soma convexa não ultrapassa o maior pico de A/B.
 - Inversão no meio da rampa usa `cancelAndHoldAtTime` quando disponível e fallback sem salto.
 - Nova reprodução/`start()` cancela a rampa e aplica o alvo direto; não deixa callback ou automação órfã.
@@ -120,11 +120,11 @@ Comando: `npm test` (equivalente a `node --test tests/*.test.mjs`).
 
 - Gate 1: **20/20** (baseline documentada).
 - Gate 2A: **2 testes**.
-- Gate 2B1: **5 testes**.
+- Gate 2B1: **8 testes**.
 - Gate 2B2: **1 teste**.
 - Gate 2C: **1 teste**.
-- Total da suíte: **29 testes**.
-- Full run desta rodada: **29/29 testes**, **154,5 s**, sem falhas.
+- Total da suíte: **32 testes**.
+- Full run desta rodada: **32/32 testes**, **154,4 s**, sem falhas.
 
 Limitações e validações externas permanecem:
 
@@ -137,7 +137,54 @@ Limitações e validações externas permanecem:
 - Sem Web Worker; A/B do Laboratório e trial do Gate 1 continuam sujeitos a cache miss CPU-bound.
 - SPL e resposta acústica do fone/caixa não medidas.
 
-## 7. Arquivos principais alterados
+## 7. Correções finais do 3. Laboratório Sonoro
+
+### 7.1 Volume — causa e correção
+
+No estado anterior, o EQ neutro já não tinha o corte fixo de +12 dB no trim estático: a medição deu trim **1,000** (fonte rosa com sample 0,495 e true 0,501). O volume baixo restante vinha de três fatores:
+
+1. alvo de headroom de sample em **−6 dBFS** (com true peak −1 dBTP e margem de 2 dB), mais conservador que o necessário para o true peak;
+2. trim limitado a **1,0** (não aproveitava fontes abaixo do alvo);
+3. curva de volume global `volume^1,55`, que entregava apenas **0,314** de ganho mestre em 50%.
+
+Correção, somente no laboratório:
+
+- alvo de sample **−3 dBFS**; true peak continua em **−1 dBTP com margem de 2 dB**;
+- trim estático limitado a **+6 dB** (fator 2) e calculado pela resposta real da curva atual;
+- curva de volume do laboratório `volume^0,5`, mantendo o máximo de 100% igual (0,92);
+- A/B trim continua vinculado à assinatura e compensado quando eleva B; sem compressor/limiter.
+
+Medição nesta fonte (ruído rosa), volume 50%:
+
+| Configuração | abTrim | Trim antes | Trim depois | Master 50% antes | Master 50% depois | True peak antes | True peak depois |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| EQ neutro | 1,000 | 1,000 | 1,534 | 0,314 | 0,651 | −15,65 dBTP | −5,61 dBTP |
+| Corte −12 dB em 1 kHz | 1,116 | 0,896 | 1,374 | 0,314 | 0,651 | −16,79 dBTP | −6,75 dBTP |
+| Reforço +6 dB em 1 kHz | 0,894 | 0,552 | 0,769 | 0,314 | 0,651 | −20,38 dBTP | −11,17 dBTP |
+| Limite +12 dB em 1 kHz | 0,724 | 0,277 | 0,386 | 0,314 | 0,651 | −26,80 dBTP | −17,59 dBTP |
+
+A 100% o master sobe 3 dB nessa tabela; o teste hostil 0 dBFS com +12 dB e o teste com piano real continuam passando abaixo de −1 dBTP. O ganho de saída total em neutro a 50% subiu cerca de **+10 dB**.
+
+### 7.2 A/B, rótulos e audição contínua
+
+- A 1.6 entra em **A · Original**; A fica disponível durante a preparação; B só é liberado após a calibração.
+- Rótulos: A “Áudio sem sua equalização.”; B “B · Experimente sua equalização” / “Equalize a faixa ao seu gosto e compare suas escolhas com o áudio original.”
+- Transições efetivas nos três modos e nos dois sentidos; sem recriação da fonte nem reinício (testado por identidade de `sourceNode` e `playToken`); alternância rápida cancelada sem corte rígido.
+- A/B neutro: diferença máxima medida entre os ramos **0,000886** (cerca de −61 dBFS), com dez bandas em 0 dB e `abTrim` 1.
+- Alterações de Fc/Ganho/Q aplicam imediatamente no ramo B; a preparação A/B não chama `start()` nem para a reprodução.
+
+### 7.3 Visual
+
+- Painel ANÁLISE: textos longos e métricas passaram a quebrar linha; `min-width:0` nos filhos dos grids; uma coluna de medidores em telas pequenas. A verificação DOM em 390 px não encontrou `scrollWidth > clientWidth` nos cartões do laboratório.
+- O detalhe de identidade virou uma composição discreta de ondas/linhas espectrais e barras, no cabeçalho do laboratório, visível também no mobile.
+
+### 7.4 Testes
+
+- Gate 2B1 passou a ter 8 testes, incluindo A/B neutro, transições do laboratório sem reinício e contenção mobile do painel.
+- A suíte total ficou com 32 testes.
+- Foi gerada uma gravação real das transições no Chrome (`test-results/lab-ab-transitions.mp3`). O modelo não possui entrada de áudio, portanto a audição subjetiva final precisa ser feita por uma pessoa; os valores de sinal, o arquivo e as verificações de UI estão disponíveis.
+
+## 8. Arquivos principais alterados
 
 - `audio-engine.js`: ramos A/B, transições, filtro de teste, banco do Laboratório, headroom estático, analisadores, A/B trim e métricas ao vivo.
 - `app.js`: modo A/B, Laboratório, perfis, export/import, painel ANÁLISE, didática do Q.
@@ -145,6 +192,6 @@ Limitações e validações externas permanecem:
 - `tests/gate2a.test.mjs` e `tests/gate2b.test.mjs`: cobertura dos Gates 2A/2B/2C.
 - `tests/README.md`: matriz de testes e limites.
 
-## 8. Status
+## 9. Status
 
 Gate 2A, 2B1, 2B2 e 2C implementados e validados em software. O Gate 1 permanece a referência estável. A compatibilidade Safari/iPadOS e as integrações externas condicionais **não** foram declaradas como comprovadas.

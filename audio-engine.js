@@ -14,6 +14,7 @@ const RUBA_BUTTERWORTH4_Q_DB = [
 const RUBA_ALLPASS_Q = Math.SQRT1_2;
 const RUBA_HEADROOM_TARGET_DB = -6;
 const RUBA_TRUE_PEAK_TARGET_DB = -1;
+const RUBA_LAB_HEADROOM_TARGET_DB = -3;
 // Margem acima do FIR 4x de 8 taps. A comparação com OfflineAudioContext 4x
 // nas cinco fontes reais mediu subestimação máxima de 0,073 dB; 2 dB cobre
 // essa diferença e a resolução finita do interpolador em conteúdo hostil.
@@ -445,7 +446,7 @@ class RubaAudioEngine {
     this.regionEq = { region: 'none', gainDb: 0 };  // 'none' | 'low' | 'mid' | 'high'
     this.compareMode = 'A';                         // 'A' | 'B'
     this.transitionMode = 'direct';                 // 'direct' | 'crossfade' | 'fade'
-    this.transitionDuration = 0.25;
+    this.transitionDuration = 0.65;
     this.transitionGap = 0.05;
     this.eqFreq = 1000;
     this.eqGainDb = 6;
@@ -466,6 +467,7 @@ class RubaAudioEngine {
     this.labStaticTrim = null;
     this.labStaticTrimBase = null;
     this.labMode = false;
+    this.labVolumeExponent = 0.5;
     this.analyser = null;
     this.analyserL = null;
     this.analyserR = null;
@@ -698,8 +700,10 @@ class RubaAudioEngine {
 
   updateMasterGain() {
     if (!this.masterGain || !this.ctx) return;
-    // Curva perceptual suave para controle de volume em fones e caixas
-    const effective = Math.pow(this.volume, 1.55) * 0.92;
+    // No laboratório o controle usa uma curva menos íngreme para manter a
+    // audição confortável em níveis médios, sem alterar o máximo de 100%.
+    const exponent = this.labMode ? this.labVolumeExponent : 1.55;
+    const effective = Math.pow(this.volume, exponent) * 0.92;
     this.smoothParam(this.masterGain.gain, effective, 0.015);
   }
 
@@ -950,11 +954,15 @@ class RubaAudioEngine {
     if (!source) return null;
     const maxBoost = Math.pow(10, Math.max(0, Math.min(this.labEqMaxBoostDb, maxBoostDb)) / 20);
     const trueSafety = Math.pow(10, RUBA_TRUE_PEAK_SAFETY_DB / 20);
-    const targetSample = Math.pow(10, RUBA_HEADROOM_TARGET_DB / 20);
+    // O laboratório pode usar até -3 dBFS de pico de amostra e -1 dBTP
+    // com a margem de 2 dB; os demais modos continuam em -6 dBFS.
+    const targetSample = Math.pow(10, RUBA_LAB_HEADROOM_TARGET_DB / 20);
     const targetTrue = Math.pow(10, RUBA_TRUE_PEAK_TARGET_DB / 20);
     const weightedSample = source.samplePeak * maxBoost;
     const weightedTrue = source.truePeak * maxBoost * trueSafety;
-    let trim = 1;
+    // Limita a compensação a +6 dB para fontes muito baixas; acima disso
+    // seria ganho indiscriminado, não recuperação de headroom.
+    let trim = 2;
     if (weightedSample > 0) trim = Math.min(trim, targetSample / (weightedSample * RUBA_MASTER_MAX));
     if (weightedTrue > 0) trim = Math.min(trim, targetTrue / (weightedTrue * RUBA_MASTER_MAX));
     return Number.isFinite(trim) ? Math.max(0.0001, trim) : 1;
@@ -973,7 +981,8 @@ class RubaAudioEngine {
   }
 
   setLabAbTrim(value) {
-    const safe = this.clamp(Number(value) || 1, 0.1, 10);
+    const flat = this.labEqBypass || this.labEqBands.every((band) => Math.abs(Number(band.gainDb) || 0) < 1e-9);
+    const safe = flat ? 1 : this.clamp(Number(value) || 1, 0.1, 10);
     this.labEqAbTrim = safe;
     this.abTrimGainForB = safe;
     if (this.abTrim) this.smoothParam(this.abTrim.gain, safe, 0.015);
@@ -1003,6 +1012,7 @@ class RubaAudioEngine {
     const source = await this.ensureSourceAnalysis();
     if (!source) return null;
     this.labMode = true;
+    this.updateMasterGain();
     this.labEqActive = true;
     this.labEqBypass = false;
     this.eqGainDb = 0;
@@ -1032,6 +1042,7 @@ class RubaAudioEngine {
     this.labMode = false;
     this.labEqActive = false;
     this.applyLabEq(this.labEqBands, true, false);
+    this.updateMasterGain();
   }
 
   getCompositeResponse(freqs) {

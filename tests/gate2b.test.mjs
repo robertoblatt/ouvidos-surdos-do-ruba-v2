@@ -75,6 +75,7 @@ test('Gate 2B1: Laboratório é o item 3, sai do Carnaval e Praticar sai do menu
 test('Gate 2B1: dez bandas livres, teto combinado, curva real, bypass e reset', { timeout: 120000 }, async () => {
   const { context, page, pageErrors } = await openLab(browser, baseUrl);
   try {
+    await page.waitForTimeout(120);
     const initial = await page.evaluate(() => ({
       nodes: window.rubaAudio.labEqNodes.length,
       chips: document.querySelectorAll('[data-lab-band]').length,
@@ -157,14 +158,23 @@ test('Gate 2B1: dez bandas livres, teto combinado, curva real, bypass e reset', 
 test('Gate 2B1: audição livre continua, A/B aguarda, perfil persiste', { timeout: 180000 }, async () => {
   const { context, page, pageErrors } = await openLab(browser, baseUrl);
   try {
+    await page.waitForTimeout(120);
     const initial = await page.evaluate(() => ({
       compare: window.rubaAudio.compareMode,
       aActive: document.querySelector('[data-lab-ab="A"]').classList.contains('is-active'),
-      trim: window.rubaAudio.labStaticTrimBase
+      trim: window.rubaAudio.labStaticTrimBase,
+      master: window.rubaAudio.masterGain.gain.value,
+      aText: document.querySelector('[data-lab-ab="A"]').textContent,
+      bText: document.querySelector('[data-lab-ab="B"]').textContent
     }));
     assert.equal(initial.compare, 'A', 'o Laboratório deve iniciar em A original');
     assert.equal(initial.aActive, true);
-    assert.ok(initial.trim > 0);
+    assert.ok(initial.trim > 1, 'EQ neutro não deve carregar corte permanente de +12 dB');
+    assert.ok(initial.master > 0.6, 'a curva de volume do laboratório deve entregar nível útil em 50%');
+    assert.match(initial.aText, /A · Original/);
+    assert.match(initial.aText, /Áudio sem sua equalização\./);
+    assert.match(initial.bText, /B · Experimente sua equalização/);
+    assert.match(initial.bText, /Equalize a faixa ao seu gosto e compare suas escolhas com o áudio original\./);
 
     await page.locator('#labPlayToggleBtn').click();
     await page.waitForFunction(() => window.rubaAudio.isPlaying === true);
@@ -440,6 +450,199 @@ test('Gate 2B1: headroom do Laboratório em fonte real (piano) com +12 dB', { ti
     assert.equal(result.frames, result.bufferFrames);
     assert.ok(result.cap.maxDb <= 12.01);
     assert.ok(20 * Math.log10(result.truePeak4x) <= -1, `headroom do Laboratório em piano: ${20 * Math.log10(result.truePeak4x)} dBTP`);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('Gate 2B1: A/B neutro com dez bandas em 0 dB soa equivalente', { timeout: 120000 }, async () => {
+  const { context, page, pageErrors } = await openLab(browser, baseUrl);
+  try {
+    const result = await page.evaluate(async () => {
+      const a = window.rubaAudio;
+      if (a.ctx.state !== 'running') await a.ctx.resume();
+      a.setVolume(100);
+      a.applyLabEq(a.labEqBands.map((band) => ({ ...band, gainDb: 0, enabled: true })), false, true);
+      a.setLabAbTrim(1);
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      const sr = a.ctx.sampleRate;
+      const buffer = a.pinkBuffer || a.getAnalysisBuffer();
+      const clone = (oc, node) => {
+        const filter = oc.createBiquadFilter();
+        filter.type = node.type;
+        filter.frequency.value = node.frequency.value;
+        filter.Q.value = node.Q.value;
+        filter.gain.value = node.gain.value;
+        return filter;
+      };
+      const makeCommon = (oc) => {
+        const nodes = [
+          clone(oc, a.labLowA), clone(oc, a.labLowB), clone(oc, a.labHighA), clone(oc, a.labHighB),
+          oc.createGain(), clone(oc, a.shelfLow), clone(oc, a.midPeak), clone(oc, a.shelfHigh), oc.createGain()
+        ];
+        nodes[4].gain.value = a.labGain.gain.value;
+        nodes[8].gain.value = a.regionTrim.gain.value;
+        return nodes;
+      };
+      const render = async (isB) => {
+        const oc = new OfflineAudioContext(2, sr * 2, sr);
+        const source = oc.createBufferSource();
+        source.buffer = buffer;
+        const common = makeCommon(oc);
+        let previous = source;
+        for (const node of common) { previous.connect(node); previous = node; }
+        const afterCommon = common[common.length - 1];
+        const trim = oc.createGain();
+        const master = oc.createGain();
+        trim.gain.value = a.labStaticTrim;
+        master.gain.value = a.masterGain.gain.value;
+        if (isB) {
+          const test = clone(oc, a.testFilter);
+          const eq = a.labEqNodes.map((node) => clone(oc, node));
+          const ab = oc.createGain();
+          ab.gain.value = a.labEqAbTrim;
+          previous = test;
+          afterCommon.connect(test);
+          for (const node of eq) { previous.connect(node); previous = node; }
+          previous.connect(ab);
+          ab.connect(trim);
+        } else {
+          afterCommon.connect(trim);
+        }
+        trim.connect(master);
+        master.connect(oc.destination);
+        source.start(0);
+        const rendered = await oc.startRendering();
+        return rendered.getChannelData(0);
+      };
+      const aData = await render(false);
+      const bData = await render(true);
+      let maxDiff = 0;
+      for (let i = 0; i < aData.length; i++) maxDiff = Math.max(maxDiff, Math.abs(aData[i] - bData[i]));
+      return {
+        maxDiff,
+        abTrim: a.labEqAbTrim,
+        testGain: a.testFilter.gain.value,
+        bands: a.labEqBands.map((band) => band.gainDb)
+      };
+    });
+    assert.equal(result.abTrim, 1);
+    assert.equal(result.testGain, 0);
+    assert.deepEqual(result.bands, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert.ok(result.maxDiff < 2e-3, `A/B neutro divergiu: ${result.maxDiff}`);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('Gate 2B1: transições do Laboratório nos três modos sem reiniciar a música', { timeout: 120000 }, async () => {
+  const { context, page, pageErrors } = await openLab(browser, baseUrl);
+  try {
+    await page.locator('#labPlayToggleBtn').click();
+    await page.waitForFunction(() => window.rubaAudio.isPlaying === true);
+    await page.waitForFunction(() => {
+      const b = document.querySelector('[data-lab-ab="B"]');
+      return Boolean(b && !b.disabled);
+    }, { timeout: 30000 });
+    const baseDuration = await page.evaluate(() => window.rubaAudio.transitionDuration);
+    assert.ok(baseDuration >= 0.5 && baseDuration <= 0.8, `duração de transição fora da faixa: ${baseDuration}`);
+    await page.evaluate(() => {
+      window.__labSource = window.rubaAudio.sourceNode;
+      window.__labPlayToken = window.rubaAudio.playToken;
+      window.rubaAudio.transitionDuration = 2;
+    });
+    const sourceUnchanged = async () => {
+      const value = await page.evaluate(() => ({
+        sameSource: window.rubaAudio.sourceNode === window.__labSource,
+        sameToken: window.rubaAudio.playToken === window.__labPlayToken,
+        playing: window.rubaAudio.isPlaying
+      }));
+      assert.equal(value.sameSource, true, 'A/B não deve recriar a fonte');
+      assert.equal(value.sameToken, true, 'A/B não deve reiniciar a reprodução');
+      assert.equal(value.playing, true);
+    };
+    const settle = async (target) => {
+      await page.evaluate(() => { window.rubaAudio.transitionDuration = 0.01; });
+      await page.locator(`[data-lab-ab="${target}"]`).click();
+      await page.waitForTimeout(250);
+    };
+    const startLong = async (target) => {
+      await page.evaluate(() => { window.rubaAudio.transitionDuration = 2; });
+      await page.locator(`[data-lab-ab="${target}"]`).click();
+    };
+
+    await page.locator('[data-transition-mode="crossfade"]').click();
+    await settle('A');
+    await startLong('B');
+    await page.waitForTimeout(200);
+    let g = await page.evaluate(() => ({ a: window.rubaAudio.branchAGain.gain.value, b: window.rubaAudio.branchBGain.gain.value }));
+    assert.ok(g.a > 0.02 && g.a < 0.98 && g.b > 0.02 && g.b < 0.98);
+    await sourceUnchanged();
+    await settle('B');
+
+    await page.locator('[data-transition-mode="fade"]').click();
+    await settle('A');
+    await startLong('B');
+    await page.waitForTimeout(1100);
+    g = await page.evaluate(() => ({ a: window.rubaAudio.branchAGain.gain.value, b: window.rubaAudio.branchBGain.gain.value }));
+    assert.ok(g.a < 0.08 && g.b < 0.08, 'fade deve passar pelo silêncio');
+    await sourceUnchanged();
+    await settle('B');
+
+    await page.locator('[data-transition-mode="crossfade"]').click();
+    await startLong('B');
+    await page.waitForTimeout(150);
+    await page.locator('[data-lab-ab="A"]').click();
+    await page.waitForTimeout(80);
+    g = await page.evaluate(() => ({ a: window.rubaAudio.branchAGain.gain.value, b: window.rubaAudio.branchBGain.gain.value }));
+    assert.ok(g.a > 0 && g.b > 0, 'alternância rápida deve ser cancelada sem corte rígido');
+    await sourceUnchanged();
+    await settle('A');
+
+    await page.locator('[data-transition-mode="direct"]').click();
+    await page.locator('[data-lab-ab="B"]').click();
+    await page.waitForTimeout(120);
+    g = await page.evaluate(() => ({ a: window.rubaAudio.branchAGain.gain.value, b: window.rubaAudio.branchBGain.gain.value }));
+    assert.ok(g.a < 0.05 && g.b > 0.95, 'direta deve trocar imediatamente');
+    await sourceUnchanged();
+    await page.locator('[data-lab-ab="A"]').click();
+    await page.waitForTimeout(120);
+    await sourceUnchanged();
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('Gate 2B1: painel ANÁLISE e cartões não vazam no mobile', { timeout: 90000 }, async () => {
+  const { context, page, pageErrors } = await openLab(browser, baseUrl);
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+    await page.locator('details').evaluate((details) => { details.open = true; });
+    await page.waitForTimeout(250);
+    const overflow = await page.evaluate(() => {
+      const out = [];
+      const selector = '.lab-analysis-card, .lab-analysis-card *, .lab-eq-card, .lab-eq-card *, .lab-q-card, .lab-q-card *, .lab-profiles-card, .lab-profiles-card *, .lab-export-card, .lab-export-card *';
+      for (const element of document.querySelectorAll(selector)) {
+        if (element.closest('.lab-band-list')) continue;
+        if (element.clientWidth > 0 && element.scrollWidth > element.clientWidth + 1) {
+          out.push({
+            tag: element.tagName,
+            id: element.id,
+            className: String(element.className || '').slice(0, 60),
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth
+          });
+        }
+      }
+      return { out, pageOverflow: document.documentElement.scrollWidth > window.innerWidth + 1 };
+    });
+    assert.deepEqual(overflow.out, [], 'há conteúdo vazando para fora dos cartões');
+    assert.equal(overflow.pageOverflow, false);
+    assert.equal(await page.locator('.lab-carnival-mark').count(), 1);
     assert.deepEqual(pageErrors, []);
   } finally {
     await context.close();
