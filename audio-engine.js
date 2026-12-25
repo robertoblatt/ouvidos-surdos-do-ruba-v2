@@ -13,8 +13,8 @@ const RUBA_BUTTERWORTH4_Q_DB = [
 ];
 const RUBA_ALLPASS_Q = Math.SQRT1_2;
 const RUBA_HEADROOM_TARGET_DB = -6;
+const RUBA_TRUE_PEAK_TARGET_DB = -1;
 const RUBA_MASTER_MAX = 0.92;
-const RUBA_ANALYSIS_SECONDS = 2;
 
 function rubaDesignBiquad(type, frequency, gainDb, q, sampleRate, options = {}) {
   const qInDb = options.qInDb === true;
@@ -132,6 +132,213 @@ function rubaProcessBiquad(coef, state, x) {
   return y;
 }
 
+/*
+ * Interpolador 4x para estimativa de true peak. É um FIR de janela
+ * (Hann) com 8 taps por fase; o pico em 4x inclui as amostras originais
+ * (fase 0) e as três fases interpoladas. Não é decodificação do DAC:
+ * é uma estimativa digital de pico inter-amostra.
+ */
+const RUBA_TP_M = 4;
+const RUBA_TRUE_PEAK_PHASES = (() => {
+  const phases = [];
+  for (let phase = 1; phase < 4; phase++) {
+    const h = new Float64Array(2 * RUBA_TP_M);
+    let sum = 0;
+    for (let j = 0; j < 2 * RUBA_TP_M; j++) {
+      const k = -RUBA_TP_M + 1 + j;
+      const t = k - phase / 4;
+      const sinc = Math.abs(t) < 1e-9 ? 1 : Math.sin(Math.PI * t) / (Math.PI * t);
+      const window = Math.abs(t) >= RUBA_TP_M
+        ? 0
+        : 0.5 + 0.5 * Math.cos(Math.PI * t / RUBA_TP_M);
+      h[j] = sinc * window;
+      sum += h[j];
+    }
+    if (sum !== 0) {
+      for (let j = 0; j < h.length; j++) h[j] /= sum;
+    }
+    phases.push(h);
+  }
+  return phases;
+})();
+
+function rubaComputeLoudness(chunkSums, hopFrames, frames, totalK, channelCount, samplePeak) {
+  const meanSquare = frames > 0 ? totalK / frames : 0;
+  const result = {
+    method: 'silence',
+    integratedLufs: null,
+    momentaryMaxLufs: null,
+    shortTermMaxLufs: null,
+    blockCount: 0,
+    meanSquare,
+    frames,
+    channelCount
+  };
+
+  if (!(samplePeak > 1e-9) || !(totalK > 1e-18)) return result;
+
+  const toLufs = (power) => (power > 0 ? -0.691 + 10 * Math.log10(power) : null);
+  const blocks = [];
+  for (let i = 0; i + 4 <= chunkSums.length; i++) {
+    const power = (chunkSums[i] + chunkSums[i + 1] + chunkSums[i + 2] + chunkSums[i + 3]) / (4 * hopFrames);
+    const lufs = toLufs(power);
+    if (lufs !== null) blocks.push({ power, lufs });
+  }
+
+  // Menos de uma janela de 400 ms: não é BS.1770-4 integrado.
+  if (frames < 0.4 * (hopFrames * 10) || !blocks.length) {
+    result.method = 'k-weighted-short-fallback';
+    result.integratedLufs = toLufs(meanSquare);
+    return result;
+  }
+
+  result.method = 'bs1770-4-gated';
+  result.blockCount = blocks.length;
+  result.momentaryMaxLufs = Math.max(...blocks.map((block) => block.lufs));
+
+  if (chunkSums.length >= 30) {
+    let shortTermMax = -Infinity;
+    for (let i = 0; i + 30 <= chunkSums.length; i++) {
+      let sum = 0;
+      for (let j = 0; j < 30; j++) sum += chunkSums[i + j];
+      const lufs = toLufs(sum / (30 * hopFrames));
+      if (lufs !== null && lufs > shortTermMax) shortTermMax = lufs;
+    }
+    result.shortTermMaxLufs = Number.isFinite(shortTermMax) ? shortTermMax : null;
+  }
+
+  const absolute = blocks.filter((block) => block.lufs > -70);
+  if (!absolute.length) {
+    result.method = 'bs1770-4-below-absolute-gate';
+    return result;
+  }
+  const absoluteMean = absolute.reduce((sum, block) => sum + block.power, 0) / absolute.length;
+  const relativeThreshold = toLufs(absoluteMean) - 10;
+  const gated = absolute.filter((block) => block.lufs > relativeThreshold);
+  if (!gated.length) {
+    result.method = 'bs1770-4-below-relative-gate';
+    return result;
+  }
+  const gatedMean = gated.reduce((sum, block) => sum + block.power, 0) / gated.length;
+  result.integratedLufs = toLufs(gatedMean);
+  return result;
+}
+
+class RubaSignalAnalyzer {
+  constructor(options = {}) {
+    this.chunkFrames = Number(options.chunkFrames) || 16384;
+    this.isCancelled = typeof options.isCancelled === 'function' ? options.isCancelled : () => false;
+  }
+
+  async analyze(buffer, filters, gainScalar = 1) {
+    const frames = buffer.length;
+    const sampleRate = buffer.sampleRate;
+    const channels = Math.min(2, buffer.numberOfChannels);
+    const hopFrames = Math.max(1, Math.floor(sampleRate * 0.1));
+    const maxHops = Math.floor(frames / hopFrames);
+    const chunkSums = new Float64Array(maxHops);
+    const kWeighting = rubaKWeighting(sampleRate);
+    const phases = RUBA_TRUE_PEAK_PHASES;
+    let samplePeak = 0;
+    let truePeak = 0;
+    let totalK = 0;
+
+    for (let ch = 0; ch < channels; ch++) {
+      const data = buffer.getChannelData(ch);
+      const filterStates = filters.map(() => [0, 0]);
+      const kState1 = [0, 0];
+      const kState2 = [0, 0];
+      const ring = new Float64Array(2 * RUBA_TP_M);
+      let ringIndex = 0;
+      let hopSum = 0;
+      let hopCount = 0;
+      let hopIndex = 0;
+
+      for (let start = 0; start < frames; start += this.chunkFrames) {
+        const end = Math.min(frames, start + this.chunkFrames);
+        for (let i = start; i < end; i++) {
+          let x = data[i];
+          for (let f = 0; f < filters.length; f++) {
+            x = rubaProcessBiquad(filters[f], filterStates[f], x);
+          }
+          x *= gainScalar;
+
+          const absX = Math.abs(x);
+          if (absX > samplePeak) samplePeak = absX;
+
+          ring[ringIndex] = x;
+          ringIndex = (ringIndex + 1) & 7;
+          if (i >= RUBA_TP_M) {
+            for (let phase = 0; phase < phases.length; phase++) {
+              const h = phases[phase];
+              let interpolated = 0;
+              for (let j = 0; j < 8; j++) {
+                interpolated += h[j] * ring[(i - 7 + j) & 7];
+              }
+              const value = Math.abs(interpolated);
+              if (value > truePeak) truePeak = value;
+            }
+          }
+
+          x = rubaProcessBiquad(kWeighting[0], kState1, x);
+          x = rubaProcessBiquad(kWeighting[1], kState2, x);
+          const power = x * x;
+          totalK += power;
+          hopSum += power;
+          hopCount += 1;
+          if (hopCount === hopFrames) {
+            if (hopIndex < maxHops) chunkSums[hopIndex] += hopSum;
+            hopIndex += 1;
+            hopSum = 0;
+            hopCount = 0;
+          }
+        }
+        if (this.isCancelled()) return null;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+
+      // Flush do interpolador para os últimos M samples.
+      for (let flush = 0; flush < RUBA_TP_M; flush++) {
+        const i = frames + flush;
+        ring[ringIndex] = 0;
+        ringIndex = (ringIndex + 1) & 7;
+        if (i >= RUBA_TP_M) {
+          for (let phase = 0; phase < phases.length; phase++) {
+            const h = phases[phase];
+            let interpolated = 0;
+            for (let j = 0; j < 8; j++) {
+              interpolated += h[j] * ring[(i - 7 + j) & 7];
+            }
+            const value = Math.abs(interpolated);
+            if (value > truePeak) truePeak = value;
+          }
+        }
+      }
+    }
+
+    if (truePeak < samplePeak) truePeak = samplePeak;
+    const loudness = rubaComputeLoudness(
+      chunkSums,
+      hopFrames,
+      frames,
+      totalK,
+      channels,
+      samplePeak
+    );
+
+    return {
+      samplePeak,
+      truePeak,
+      loudness,
+      frames,
+      duration: buffer.duration,
+      channelsAnalyzed: channels,
+      sourceChannels: buffer.numberOfChannels,
+      truncatedChannels: buffer.numberOfChannels > channels
+    };
+  }
+}
+
 class RubaAudioEngine {
   constructor() {
     this.ctx = null;
@@ -188,6 +395,19 @@ class RubaAudioEngine {
     this.audioBufferId = 0;
     this.pinkBufferId = 0;
     this.kWeightingCache = null;
+    this.sourceAnalysisCache = new Map();
+    this.sourceAnalysis = null;
+    this.sourceAnalysisPromise = null;
+    this.sourceAnalysisId = 0;
+    this.sourceAnalysisGeneration = 0;
+    this.calibrationPending = false;
+    this.calibrationReady = false;
+    this.calibrationError = '';
+    this.calibrationGeneration = 0;
+    this.calibrationPromise = null;
+    this.calibrationJobSignature = '';
+    this.calibrationCache = new Map();
+    this.analysisChunkFrames = 16384;
   }
 
   clamp(val, min, max) {
@@ -537,94 +757,93 @@ class RubaAudioEngine {
       if (!this.pinkBuffer) {
         if (!this.ctx) return null;
         this.pinkBuffer = this.createPinkNoiseBuffer();
+        queueMicrotask(() => {
+          this.ensureSourceAnalysis().catch(() => {});
+        });
       }
       return this.pinkBuffer;
     }
     return null;
   }
 
-  collectAnalysisFilters() {
-    const filters = [];
-    const sampleRate = this.ctx.sampleRate;
-    const addNode = (node) => {
-      if (!node) return;
-      const type = node.type;
-      const frequency = Number(node.frequency.value);
-      const q = Number(node.Q.value);
-      const gain = Number(node.gain.value);
-      if (type === 'lowpass' || type === 'highpass') {
-        filters.push(rubaDesignBiquad(type, frequency, 0, q, sampleRate, { qInDb: true }));
-      } else if (type === 'lowshelf' || type === 'highshelf') {
-        if (Math.abs(gain) > 1e-7) {
-          filters.push(rubaDesignBiquad(type, frequency, gain, q, sampleRate, { shelfFixedSlope: true }));
-        }
-      } else if (type === 'peaking') {
-        if (Math.abs(gain) > 1e-7) {
-          filters.push(rubaDesignBiquad('peaking', frequency, gain, q, sampleRate));
-        }
-      } else if (type === 'allpass' || type === 'bandpass' || type === 'notch') {
-        filters.push(rubaDesignBiquad(type, frequency, 0, q, sampleRate));
-      }
-    };
-
-    addNode(this.labLowA);
-    addNode(this.labLowB);
-    addNode(this.labHighA);
-    addNode(this.labHighB);
-    addNode(this.shelfLow);
-    addNode(this.midPeak);
-    addNode(this.shelfHigh);
-    return filters;
+  getSourceId() {
+    if (this.sourceType === 'buffer') return 'buffer|' + this.audioBufferId;
+    if (this.sourceType === 'pink') return 'pink|' + this.pinkBufferId;
+    return 'none';
   }
 
-  analyzeSide(buffer, filters, gainScalar) {
-    const sampleRate = buffer.sampleRate;
-    const frames = Math.min(buffer.length, Math.max(1, Math.floor(sampleRate * RUBA_ANALYSIS_SECONDS)));
-    const channels = Math.min(2, Math.max(1, buffer.numberOfChannels));
-    const kWeighting = this.kWeightingCache && this.kWeightingCache.sampleRate === sampleRate
-      ? this.kWeightingCache.filters
-      : rubaKWeighting(sampleRate);
-    if (!this.kWeightingCache || this.kWeightingCache.sampleRate !== sampleRate) {
-      this.kWeightingCache = { sampleRate, filters: kWeighting };
+  /*
+   * P1-B: os filtros da calibração vêm dos valores-alvo da rodada, nunca
+   * dos AudioParam em transição. A cadeia final é reproduzida com os mesmos
+   * tipos/frequências/ganhos que applyLabBand() e applyRegionEQ() vão deixar
+   * nos nós depois de setTargetAtTime terminar.
+   */
+  buildTargetAnalysis(sampleRate) {
+    const q0 = RUBA_BUTTERWORTH4_Q_DB[0];
+    const q1 = RUBA_BUTTERWORTH4_Q_DB[1];
+    const allpassQ = RUBA_ALLPASS_Q;
+    const common = [];
+    const add = (type, frequency, gainDb, q, options) => {
+      common.push(rubaDesignBiquad(type, frequency, gainDb, q, sampleRate, options));
+    };
+    const addLabAllpass = (frequency) => {
+      add('allpass', frequency, 0, allpassQ);
+      add('allpass', frequency, 0, allpassQ);
+    };
+    const addLabLowpass = (frequency) => {
+      add('lowpass', frequency, 0, q0, { qInDb: true });
+      add('lowpass', frequency, 0, q1, { qInDb: true });
+    };
+    const addLabHighpass = (frequency) => {
+      add('highpass', frequency, 0, q0, { qInDb: true });
+      add('highpass', frequency, 0, q1, { qInDb: true });
+    };
+
+    let labGain = 1;
+    if (this.labBand === 'low') {
+      addLabLowpass(250);
+      addLabAllpass(3000);
+      labGain = 1.18;
+    } else if (this.labBand === 'mid') {
+      addLabHighpass(250);
+      addLabLowpass(3000);
+      labGain = 1.06;
+    } else if (this.labBand === 'high') {
+      addLabAllpass(250);
+      addLabHighpass(3000);
+      labGain = 1.15;
+    } else {
+      addLabAllpass(250);
+      addLabAllpass(3000);
+      labGain = 1.0;
     }
 
-    let sumSq = 0;
-    let peak = 0;
-    let count = 0;
+    const region = this.regionEq && this.regionEq.region;
+    const regionGain = this.regionEq ? Number(this.regionEq.gainDb) || 0 : 0;
+    if (region === 'low') {
+      add('lowshelf', 250, regionGain, 1, { shelfFixedSlope: true });
+    } else if (region === 'mid') {
+      add('peaking', 1000, regionGain, 0.65);
+    } else if (region === 'high') {
+      add('highshelf', 3000, regionGain, 1, { shelfFixedSlope: true });
+    }
 
-    for (let ch = 0; ch < channels; ch++) {
-      const data = buffer.getChannelData(ch);
-      const states = filters.map(() => [0, 0]);
-      const kState1 = [0, 0];
-      const kState2 = [0, 0];
-      for (let i = 0; i < frames; i++) {
-        let x = data[i];
-        for (let f = 0; f < filters.length; f++) {
-          x = rubaProcessBiquad(filters[f], states[f], x);
-        }
-        x *= gainScalar;
-        const abs = Math.abs(x);
-        if (abs > peak) peak = abs;
-        x = rubaProcessBiquad(kWeighting[0], kState1, x);
-        x = rubaProcessBiquad(kWeighting[1], kState2, x);
-        sumSq += x * x;
-        count += 1;
-      }
+    const bFilters = common.slice();
+    if (Math.abs(this.eqGainDb) > 1e-7) {
+      bFilters.push(rubaDesignBiquad('peaking', this.eqFreq, this.eqGainDb, this.eqQ, sampleRate));
     }
 
     return {
-      meanSquare: count ? sumSq / count : 0,
-      peak
+      commonFilters: common,
+      bFilters,
+      labGain,
+      regionTrim: 1,
+      gainScalar: labGain
     };
   }
 
-  recalibrate() {
-    if (!this.prepareContext()) return false;
-    if (!this.testFilter || !this.ctx) return false;
-    const buffer = this.getAnalysisBuffer();
-    if (!buffer || !buffer.length) return false;
-
-    const signature = [
+  getCalibrationSignature() {
+    return [
       this.sourceType,
       this.sourceType === 'buffer' ? this.audioBufferId : this.pinkBufferId,
       this.labBand,
@@ -633,53 +852,225 @@ class RubaAudioEngine {
       this.eqFreq,
       this.eqGainDb,
       this.eqQ,
-      this.ctx.sampleRate
+      this.ctx ? this.ctx.sampleRate : 0
     ].join('|');
-    if (signature === this.calibrationSignature && this.calibration) return true;
+  }
 
-    try {
-      const commonFilters = this.collectAnalysisFilters();
-      const gainScalar = Number(this.labGain.gain.value) * Number(this.regionTrim.gain.value);
-      const a = this.analyzeSide(buffer, commonFilters, gainScalar);
-      const bFilters = commonFilters.slice();
-      if (Math.abs(this.eqGainDb) > 1e-7) {
-        bFilters.push(rubaDesignBiquad('peaking', this.eqFreq, this.eqGainDb, this.eqQ, buffer.sampleRate));
-      }
-      const b = this.analyzeSide(buffer, bFilters, gainScalar);
-
-      let abTrim = 1;
-      if (a.meanSquare > 0 && b.meanSquare > 0) {
-        abTrim = Math.sqrt(a.meanSquare / b.meanSquare);
-      }
-      abTrim = this.clamp(Number.isFinite(abTrim) ? abTrim : 1, 0.1, 10);
-
-      const weightedPeak = Math.max(a.peak, b.peak * abTrim);
-      const targetSamplePeak = Math.pow(10, RUBA_HEADROOM_TARGET_DB / 20);
-      const headroomTrim = weightedPeak > 0
-        ? Math.min(1, targetSamplePeak / (weightedPeak * RUBA_MASTER_MAX))
-        : 1;
-
-      this.abTrimGainForB = abTrim;
-      this.trimGainLevel = Number.isFinite(headroomTrim) ? Math.max(0.0001, headroomTrim) : 0.92;
-      this.smoothParam(this.trimGain.gain, this.trimGainLevel, 0.015);
-      this.applyCompareMode(this.compareMode);
-      this.calibration = {
-        signature,
-        meanSquareA: a.meanSquare,
-        meanSquareB: b.meanSquare,
-        abTrimGainForB: abTrim,
-        samplePeakA: a.peak,
-        samplePeakB: b.peak,
-        headroomTrim: this.trimGainLevel,
-        headroomTargetDb: RUBA_HEADROOM_TARGET_DB,
-        masterMax: RUBA_MASTER_MAX
-      };
-      this.calibrationSignature = signature;
-      return true;
-    } catch (err) {
-      this.lastError = 'Não foi possível calibrar o ganho do trial.';
-      return false;
+  async ensureSourceAnalysis() {
+    const buffer = this.getAnalysisBuffer();
+    if (!buffer || !buffer.length) return null;
+    const sourceId = this.getSourceId();
+    if (this.sourceAnalysisCache.has(sourceId)) {
+      const cached = this.sourceAnalysisCache.get(sourceId);
+      if (this.getSourceId() === sourceId) this.sourceAnalysis = cached;
+      return cached;
     }
+    if (this.sourceAnalysisPromise && this.sourceAnalysisId === sourceId) {
+      return this.sourceAnalysisPromise;
+    }
+
+    const generation = ++this.sourceAnalysisGeneration;
+    this.sourceAnalysisId = sourceId;
+    const isCancelled = () => generation !== this.sourceAnalysisGeneration
+      || this.getSourceId() !== sourceId;
+    const analyzer = new RubaSignalAnalyzer({
+      chunkFrames: this.analysisChunkFrames,
+      isCancelled
+    });
+
+    this.sourceAnalysisPromise = (async () => {
+      const result = await analyzer.analyze(buffer, [], 1);
+      if (!result || isCancelled()) return null;
+      this.sourceAnalysisCache.set(sourceId, result);
+      if (this.getSourceId() === sourceId) this.sourceAnalysis = result;
+      return result;
+    })().catch((err) => {
+      this.lastError = 'Não foi possível analisar o arquivo completo.';
+      return null;
+    });
+    const currentPromise = this.sourceAnalysisPromise;
+    currentPromise.then(
+      () => {
+        if (this.sourceAnalysisPromise === currentPromise) this.sourceAnalysisPromise = null;
+      },
+      () => {
+        if (this.sourceAnalysisPromise === currentPromise) this.sourceAnalysisPromise = null;
+      }
+    );
+    return this.sourceAnalysisPromise;
+  }
+
+  applyCalibration(cal) {
+    this.abTrimGainForB = cal.abTrimGainForB;
+    this.trimGainLevel = cal.headroomTrim;
+    if (this.trimGain) this.smoothParam(this.trimGain.gain, this.trimGainLevel, 0.015);
+    this.applyCompareMode(this.compareMode);
+  }
+
+  emitCalibrationState() {
+    if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+    const detail = {
+      pending: this.calibrationPending,
+      ready: this.calibrationReady,
+      error: this.calibrationError,
+      method: this.calibration ? this.calibration.loudnessMethod : null,
+      fallback: this.calibration ? this.calibration.fallback : false,
+      signature: this.calibrationSignature
+    };
+    window.dispatchEvent(new window.CustomEvent('ruba-calibration', { detail }));
+  }
+
+  async recalibrate() {
+    if (!this.prepareContext()) return false;
+    if (!this.testFilter || !this.ctx) return false;
+    const initialBuffer = this.getAnalysisBuffer();
+    if (!initialBuffer || !initialBuffer.length) return false;
+
+    const sourceId = this.getSourceId();
+    const signature = this.getCalibrationSignature();
+    if (this.calibrationCache.has(signature)) {
+      const cached = this.calibrationCache.get(signature);
+      this.calibrationGeneration += 1;
+      this.calibrationPromise = null;
+      this.calibrationJobSignature = '';
+      this.applyCalibration(cached);
+      this.calibration = cached;
+      this.calibrationSignature = signature;
+      this.calibrationPending = false;
+      this.calibrationReady = true;
+      this.calibrationError = '';
+      this.emitCalibrationState();
+      return true;
+    }
+    if (this.calibrationPromise && this.calibrationJobSignature === signature) {
+      return this.calibrationPromise;
+    }
+
+    const generation = ++this.calibrationGeneration;
+    this.calibrationJobSignature = signature;
+    this.calibrationPending = true;
+    this.calibrationReady = false;
+    this.calibrationError = '';
+    this.emitCalibrationState();
+
+    const promise = (async () => {
+      try {
+        // P1-A: a fonte tem sua própria análise integral (pico, true peak e
+        // loudness). O trial só começa depois que ela está disponível.
+        await this.ensureSourceAnalysis();
+        if (generation !== this.calibrationGeneration || this.getSourceId() !== sourceId) {
+          return false;
+        }
+
+        const buffer = this.getAnalysisBuffer();
+        if (!buffer) throw new Error('buffer');
+        const target = this.buildTargetAnalysis(buffer.sampleRate);
+        const isCancelled = () => generation !== this.calibrationGeneration
+          || this.getSourceId() !== sourceId;
+        const analyzerA = new RubaSignalAnalyzer({
+          chunkFrames: this.analysisChunkFrames,
+          isCancelled
+        });
+        const analyzerB = new RubaSignalAnalyzer({
+          chunkFrames: this.analysisChunkFrames,
+          isCancelled
+        });
+        const a = await analyzerA.analyze(buffer, target.commonFilters, target.gainScalar);
+        if (!a) return false;
+        const b = await analyzerB.analyze(buffer, target.bFilters, target.gainScalar);
+        if (!b || generation !== this.calibrationGeneration) return false;
+
+        let abTrim = 1;
+        let abMethod = 'silence';
+        if (a.loudness.method === 'bs1770-4-gated'
+          && b.loudness.method === 'bs1770-4-gated'
+          && Number.isFinite(a.loudness.integratedLufs)
+          && Number.isFinite(b.loudness.integratedLufs)) {
+          abTrim = Math.pow(10, (a.loudness.integratedLufs - b.loudness.integratedLufs) / 20);
+          abMethod = 'bs1770-4-gated';
+        } else if (a.loudness.meanSquare > 0 && b.loudness.meanSquare > 0) {
+          abTrim = Math.sqrt(a.loudness.meanSquare / b.loudness.meanSquare);
+          abMethod = 'k-weighted-short-fallback';
+        }
+        abTrim = this.clamp(Number.isFinite(abTrim) ? abTrim : 1, 0.1, 10);
+
+        // P1-C: teto de pico de amostra e de true peak 4x, com atenuação
+        // estática. O alvo de amostra -6 dBFS deixa margem para o critério
+        // de -3 dBFS; o true peak é limitado separadamente a -1 dBTP.
+        const targetSamplePeak = Math.pow(10, RUBA_HEADROOM_TARGET_DB / 20);
+        const targetTruePeak = Math.pow(10, RUBA_TRUE_PEAK_TARGET_DB / 20);
+        const weightedSamplePeak = Math.max(a.samplePeak, b.samplePeak * abTrim);
+        const weightedTruePeak = Math.max(a.truePeak, b.truePeak * abTrim);
+        let headroomTrim = 1;
+        if (weightedSamplePeak > 0) {
+          headroomTrim = Math.min(headroomTrim, targetSamplePeak / (weightedSamplePeak * RUBA_MASTER_MAX));
+        }
+        if (weightedTruePeak > 0) {
+          headroomTrim = Math.min(headroomTrim, targetTruePeak / (weightedTruePeak * RUBA_MASTER_MAX));
+        }
+        headroomTrim = Number.isFinite(headroomTrim) ? Math.max(0.0001, headroomTrim) : 1;
+
+        const fallback = abMethod !== 'bs1770-4-gated';
+        this.abTrimGainForB = abTrim;
+        this.trimGainLevel = headroomTrim;
+        this.smoothParam(this.trimGain.gain, this.trimGainLevel, 0.015);
+        this.applyCompareMode(this.compareMode);
+        this.calibration = {
+          signature,
+          meanSquareA: a.loudness.meanSquare,
+          meanSquareB: b.loudness.meanSquare,
+          loudnessA: a.loudness.integratedLufs,
+          loudnessB: b.loudness.integratedLufs,
+          loudnessMethodA: a.loudness.method,
+          loudnessMethodB: b.loudness.method,
+          loudnessMethod: abMethod,
+          fallback,
+          momentaryMaxLufsA: a.loudness.momentaryMaxLufs,
+          momentaryMaxLufsB: b.loudness.momentaryMaxLufs,
+          abTrimGainForB: abTrim,
+          samplePeakA: a.samplePeak,
+          samplePeakB: b.samplePeak,
+          truePeakA: a.truePeak,
+          truePeakB: b.truePeak,
+          weightedSamplePeak,
+          weightedTruePeak,
+          headroomTrim: this.trimGainLevel,
+          headroomTargetDb: RUBA_HEADROOM_TARGET_DB,
+          truePeakTargetDb: RUBA_TRUE_PEAK_TARGET_DB,
+          masterMax: RUBA_MASTER_MAX,
+          blockCountA: a.loudness.blockCount,
+          blockCountB: b.loudness.blockCount,
+          framesAnalyzed: a.frames,
+          channelsAnalyzed: a.channelsAnalyzed,
+          truncatedChannels: a.truncatedChannels || b.truncatedChannels
+        };
+        this.calibrationSignature = signature;
+        this.calibrationPending = false;
+        this.calibrationReady = true;
+        this.calibrationError = '';
+        this.calibrationCache.set(signature, this.calibration);
+        while (this.calibrationCache.size > 32) {
+          const oldest = this.calibrationCache.keys().next().value;
+          this.calibrationCache.delete(oldest);
+        }
+        this.emitCalibrationState();
+        return true;
+      } catch (err) {
+        if (generation === this.calibrationGeneration) {
+          this.calibrationPending = false;
+          this.calibrationReady = false;
+          this.calibrationError = 'Não foi possível calibrar o ganho do trial.';
+          this.lastError = this.calibrationError;
+          this.emitCalibrationState();
+        }
+        return false;
+      }
+    })();
+
+    this.calibrationPromise = promise;
+    const result = await promise;
+    if (this.calibrationPromise === promise) this.calibrationPromise = null;
+    return result;
   }
 
   cacheAudioBuffer(url, decoded) {
@@ -729,6 +1120,8 @@ class RubaAudioEngine {
       this.sourceType = 'buffer';
       this.audioBufferId = ++this.bufferId;
       this.calibrationSignature = '';
+      this.sourceAnalysis = null;
+      this.ensureSourceAnalysis().catch(() => {});
       if (this.isPlaying) {
         await this.start();
       }
@@ -762,6 +1155,8 @@ class RubaAudioEngine {
     this.sourceType = 'buffer';
     this.audioBufferId = ++this.bufferId;
     this.calibrationSignature = '';
+    this.sourceAnalysis = null;
+    this.ensureSourceAnalysis().catch(() => {});
     if (this.isPlaying) {
       await this.start();
     }

@@ -91,7 +91,7 @@ test('P1-3: resposta do motor bate com impulso/DFT (magnitude e fase)', { timeou
       a.applyRegionEQ('none', 0);
       a.setTestEQ(1000, 6, 1.4);
       a.applyCompareMode('B');
-      a.recalibrate();
+      await a.recalibrate();
       await new Promise((resolve) => setTimeout(resolve, 450));
 
       const sr = a.ctx.sampleRate;

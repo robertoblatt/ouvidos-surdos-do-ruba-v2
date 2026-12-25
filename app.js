@@ -946,6 +946,11 @@
     guessFreq: null,
     answered: false,
     lastCorrect: null,
+    calibrationPending: false,
+    calibrationReady: false,
+    calibrationError: '',
+    calibrationFallback: false,
+    calibrationMethod: null,
     roundId: 0,
     snapshot: null,
     recordedRoundId: 0,
@@ -1136,6 +1141,15 @@
         </label>
       </div>
       ${state.loadingSource ? `<p style="font-size:.95rem;color:var(--cyan);margin:8px 0 0">Carregando faixa...</p>` : ''}
+      <p id="calibrationStatus" style="font-size:.9rem;color:${state.calibrationError ? 'var(--accent-amber)' : 'var(--text-muted)'};margin:8px 0 0" role="status">${
+        state.calibrationPending
+          ? 'Calibrando análise completa (pico, true peak e loudness BS.1770-4)...'
+          : state.calibrationError
+            ? escapeHtml(state.calibrationError)
+            : state.calibrationReady && state.calibrationFallback
+              ? 'Fallback K-weighted: sinal curto/silencioso; não é BS.1770-4 completo.'
+              : ''
+      }</p>
       ${state.audioError ? `<p style="font-size:.95rem;color:var(--accent-amber);margin:8px 0 0">${escapeHtml(state.audioError)}</p>` : ''}
       ${state.fileName && state.source === 'file' ? `<p style="font-size:.95rem;color:var(--cyan);margin:8px 0 0">Arquivo local: ${escapeHtml(state.fileName)}</p>` : ''}
     `;
@@ -1362,7 +1376,8 @@
     // de getFrequencyResponse() dos nós reais, não de uma curva ilustrativa.
     audio.prepareContext();
     audio.recalibrate();
-    const locked = state.mode === 'teste' && state.answered;
+    const locked = state.mode === 'teste'
+      && (state.answered || state.calibrationPending || !state.calibrationReady);
     const lockedAttr = locked ? 'disabled' : '';
     const isPolarity = state.trainMode === 'polarity';
     const isRegion = state.trainMode === 'region';
@@ -2095,7 +2110,8 @@
     });
 
     root.querySelector('#checkAnswerBtn')?.addEventListener('click', () => {
-      if (!state.snapshot || state.answered || state.recordedRoundId === state.roundId) return;
+      if (!state.snapshot || state.answered || state.recordedRoundId === state.roundId
+        || state.calibrationPending || !state.calibrationReady) return;
       const snapshot = state.snapshot;
       if (state.trainMode === 'polarity') {
         if (!state.guessDir) {
@@ -2194,6 +2210,44 @@
       state.compare = 'A';
     }
   }
+
+  function calibrationStatusText() {
+    if (state.calibrationPending) {
+      return 'Calibrando análise completa (pico, true peak e loudness BS.1770-4)...';
+    }
+    if (state.calibrationError) return state.calibrationError;
+    if (state.calibrationReady && state.calibrationFallback) {
+      return 'Fallback K-weighted: sinal curto/silencioso; não é BS.1770-4 completo.';
+    }
+    return '';
+  }
+
+  function syncCalibrationUi() {
+    const root = document.getElementById('app-root');
+    if (!root) return;
+    const locked = state.mode === 'teste'
+      && (state.answered || state.calibrationPending || !state.calibrationReady);
+    root.querySelectorAll('[data-level], [data-guess-dir], [data-guess-region], [data-guess-freq], #checkAnswerBtn')
+      .forEach((button) => {
+        button.disabled = locked;
+      });
+    const status = root.querySelector('#calibrationStatus');
+    if (status) {
+      status.textContent = calibrationStatusText();
+      status.style.color = state.calibrationError ? 'var(--accent-amber)' : 'var(--text-muted)';
+    }
+    if (state.calibrationReady) drawCurrentGraphs(root);
+  }
+
+  window.addEventListener('ruba-calibration', (event) => {
+    const detail = event.detail || {};
+    state.calibrationPending = !!detail.pending;
+    state.calibrationReady = !!detail.ready;
+    state.calibrationError = detail.error || '';
+    state.calibrationFallback = !!detail.fallback;
+    state.calibrationMethod = detail.method || null;
+    syncCalibrationUi();
+  });
 
   function router() {
     const rawHash = window.location.hash || '#/inicio';

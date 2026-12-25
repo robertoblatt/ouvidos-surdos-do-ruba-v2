@@ -36,16 +36,31 @@ continua sendo validação externa obrigatória.
   4ª ordem, resposta ao impulso comparada à resposta do motor (magnitude e
   fase), limite de Nyquist e entradas inválidas.
 - **P1-4 (`dsp-loudness.test.mjs`)**: pareamento A/B com K-weighting
-  independente em ruído rosa e Jazz, pico de amostra, true peak por
+  independente em ruído rosa e Jazz, agora com gating BS.1770-4 e A/B
+  medido no arquivo inteiro, pico de amostra, true peak por
   sobreamostragem 4× e fonte hostil em 0 dBFS.
+- **P1-A/P1-C (`p1-full.test.mjs`)**: fonte sintética de 164 s com pico
+  tardio; análise integral de pico de amostra, true peak e loudness;
+  responsividade da UI durante a análise; headroom por trial calculado
+  sobre o arquivo inteiro; true peak 4× no trecho tardio.
+- **P1-B (`p1-full.test.mjs`)**: calibração usando os valores-alvo finais
+  após automação, invalidação de job antigo e bloqueio do botão de
+  resposta enquanto a calibração está pendente.
+- **P1-D (`p1-full.test.mjs`)**: gating, silêncio, sinal curto, mono,
+  estéreo e fallback explicitamente rotulado.
 
 ## O que a suíte NÃO mede
 
 - SPL no ouvido, resposta acústica do fone/caixa, ganho real do sistema de
   saída, conforto, fadiga ou segurança auditiva em dB SPL.
 - Reconstrução real do DAC: o true peak 4× é uma estimativa digital.
+- O runtime usa um FIR 4× de 8 taps por fase para estimar true peak; os
+  testes de aceitação usam `OfflineAudioContext` em 4× como referência
+  independente nos trechos medidos.
 - Estado nativo `interrupted`, sessão de áudio do iPadOS, troca de rota
   Bluetooth/USB e comportamento do Safari real. Isso exige dispositivo físico.
-- Limitação conhecida: o pareamento/headroom é calculado sobre os primeiros
-  2 s do buffer, não sobre a faixa inteira. Picos posteriores não são
-  considerados por esta versão.
+- Fontes com menos de 400 ms não têm LUFS integrado BS.1770-4; o motor
+  usa e identifica o fallback K-weighted. Silêncio é identificado como
+  `silence` e não recebe valor integrado.
+- O headroom é atenuação estática; não há limiter nem compressor nesta
+  etapa. A validação acústica e em iPadOS continua pendente.
