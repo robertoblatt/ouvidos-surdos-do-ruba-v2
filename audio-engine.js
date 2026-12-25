@@ -1,10 +1,143 @@
+/*
+ * Respostas usadas para calibrar a cadeia. O playback continua 100% em nós
+ * nativos da Web Audio API; estas funções são apenas análise offline.
+ *
+ * Importante: a Web Audio API interpreta Q de lowpass/highpass em dB e ignora
+ * Q em lowshelf/highshelf (S=1 é o slope fixo da especificação). O desenho de
+ * coeficientes abaixo reproduz essa semântica para que a análise de loudness
+ * e o gráfico não dependam de uma aproximação "de livro".
+ */
+const RUBA_BUTTERWORTH4_Q_DB = [
+  20 * Math.log10(0.5411961001461969),
+  20 * Math.log10(1.3065629648763766)
+];
+const RUBA_ALLPASS_Q = Math.SQRT1_2;
+const RUBA_HEADROOM_TARGET_DB = -6;
+const RUBA_MASTER_MAX = 0.92;
+const RUBA_ANALYSIS_SECONDS = 2;
+
+function rubaDesignBiquad(type, frequency, gainDb, q, sampleRate, options = {}) {
+  const qInDb = options.qInDb === true;
+  const shelfFixedSlope = options.shelfFixedSlope === true;
+  const f = Math.min(Math.max(Number(frequency) || 1000, 1), sampleRate * 0.49);
+  const w0 = 2 * Math.PI * f / sampleRate;
+  const cos = Math.cos(w0);
+  const sin = Math.sin(w0);
+  const A = Math.pow(10, (Number(gainDb) || 0) / 40);
+  let alpha;
+  if (type === 'lowpass' || type === 'highpass') {
+    const qLin = qInDb ? Math.pow(10, (Number(q) || 0) / 20) : (Number(q) || 1);
+    alpha = sin / (2 * Math.max(qLin, 1e-4));
+  } else if (type === 'lowshelf' || type === 'highshelf') {
+    if (shelfFixedSlope) {
+      // Web Audio API: Q não é usado em shelves; S=1.
+      alpha = (sin / 2) * Math.SQRT2;
+    } else {
+      alpha = sin / (2 * Math.max(Number(q) || 1, 1e-4));
+    }
+  } else {
+    alpha = sin / (2 * Math.max(Number(q) || 1, 1e-4));
+  }
+
+  let b0;
+  let b1;
+  let b2;
+  let a0;
+  let a1;
+  let a2;
+
+  if (type === 'lowpass') {
+    b0 = (1 - cos) / 2;
+    b1 = 1 - cos;
+    b2 = b0;
+    a0 = 1 + alpha;
+    a1 = -2 * cos;
+    a2 = 1 - alpha;
+  } else if (type === 'highpass') {
+    b0 = (1 + cos) / 2;
+    b1 = -(1 + cos);
+    b2 = b0;
+    a0 = 1 + alpha;
+    a1 = -2 * cos;
+    a2 = 1 - alpha;
+  } else if (type === 'peaking') {
+    b0 = 1 + alpha * A;
+    b1 = -2 * cos;
+    b2 = 1 - alpha * A;
+    a0 = 1 + alpha / A;
+    a1 = -2 * cos;
+    a2 = 1 - alpha / A;
+  } else if (type === 'lowshelf') {
+    const s = 2 * Math.sqrt(A) * alpha;
+    b0 = A * ((A + 1) - (A - 1) * cos + s);
+    b1 = 2 * A * ((A - 1) - (A + 1) * cos);
+    b2 = A * ((A + 1) - (A - 1) * cos - s);
+    a0 = (A + 1) + (A - 1) * cos + s;
+    a1 = -2 * ((A - 1) + (A + 1) * cos);
+    a2 = (A + 1) + (A - 1) * cos - s;
+  } else if (type === 'highshelf') {
+    const s = 2 * Math.sqrt(A) * alpha;
+    b0 = A * ((A + 1) + (A - 1) * cos + s);
+    b1 = -2 * A * ((A - 1) + (A + 1) * cos);
+    b2 = A * ((A + 1) + (A - 1) * cos - s);
+    a0 = (A + 1) - (A - 1) * cos + s;
+    a1 = 2 * ((A - 1) - (A + 1) * cos);
+    a2 = (A + 1) - (A - 1) * cos - s;
+  } else if (type === 'allpass') {
+    b0 = 1 - alpha;
+    b1 = -2 * cos;
+    b2 = 1 + alpha;
+    a0 = 1 + alpha;
+    a1 = -2 * cos;
+    a2 = 1 - alpha;
+  } else if (type === 'bandpass') {
+    b0 = alpha;
+    b1 = 0;
+    b2 = -alpha;
+    a0 = 1 + alpha;
+    a1 = -2 * cos;
+    a2 = 1 - alpha;
+  } else if (type === 'notch') {
+    b0 = 1;
+    b1 = -2 * cos;
+    b2 = 1;
+    a0 = 1 + alpha;
+    a1 = -2 * cos;
+    a2 = 1 - alpha;
+  } else {
+    return { b0: 1, b1: 0, b2: 0, a1: 0, a2: 0 };
+  }
+
+  const safeA0 = Math.abs(a0) < 1e-12 ? 1 : a0;
+  return {
+    b0: b0 / safeA0,
+    b1: b1 / safeA0,
+    b2: b2 / safeA0,
+    a1: a1 / safeA0,
+    a2: a2 / safeA0
+  };
+}
+
+function rubaKWeighting(sampleRate) {
+  return [
+    rubaDesignBiquad('highshelf', 1681.974450955533, 3.999843853973347, 0.7071752369554196, sampleRate),
+    rubaDesignBiquad('highpass', 38.13547087602444, 0, 0.5003270373238773, sampleRate)
+  ];
+}
+
+function rubaProcessBiquad(coef, state, x) {
+  const y = coef.b0 * x + state[0];
+  state[0] = coef.b1 * x - coef.a1 * y + state[1];
+  state[1] = coef.b2 * x - coef.a2 * y;
+  return y;
+}
+
 class RubaAudioEngine {
   constructor() {
     this.ctx = null;
     this.inputBus = null;
     this.masterGain = null;
     this.trimGain = null;
-    this.limiter = null;
 
     // 1.1 Isolamento (cascata 24 dB/oct para corte mais fiel)
     this.labLowA = null;
@@ -31,10 +164,12 @@ class RubaAudioEngine {
     this.cacheOrder = [];
     this.maxCacheEntries = 6;
     this.loadToken = 0;
+    this.playToken = 0;
     this.activeFetchController = null;
     this.isPlaying = false;
     this.sourceType = 'pink';
     this.volume = 0.5;
+    this.lastError = '';
 
     // Estados de processamento
     this.labBand = 'full';                          // 'full' | 'low' | 'mid' | 'high'
@@ -43,6 +178,16 @@ class RubaAudioEngine {
     this.eqFreq = 1000;
     this.eqGainDb = 6;
     this.eqQ = 1.4;
+
+    // P1-4: compensação estática de loudness e headroom (sem compressor).
+    this.abTrimGainForB = 1;
+    this.trimGainLevel = 0.92;
+    this.calibration = null;
+    this.calibrationSignature = '';
+    this.bufferId = 0;
+    this.audioBufferId = 0;
+    this.pinkBufferId = 0;
+    this.kWeightingCache = null;
   }
 
   clamp(val, min, max) {
@@ -51,9 +196,19 @@ class RubaAudioEngine {
 
   smoothParam(param, targetValue, timeConstant = 0.018) {
     if (!param || !this.ctx) return;
+    if (!Number.isFinite(Number(targetValue))) return;
+    const safeTarget = Number(targetValue);
     const now = this.ctx.currentTime;
+    // Parâmetros de um contexto suspenso não avançam com o tempo. Aplicar
+    // direto evita que o gráfico/rodada mostre um estado intermediário que
+    // nunca termina de chegar ao alvo antes do primeiro play.
+    if (this.ctx.state !== 'running') {
+      param.cancelScheduledValues(now);
+      param.value = safeTarget;
+      return;
+    }
     param.cancelScheduledValues(now);
-    param.setTargetAtTime(targetValue, now, timeConstant);
+    param.setTargetAtTime(safeTarget, now, timeConstant);
   }
 
   makeFilter(type, freq = 1000, q = 0.707, gain = 0) {
@@ -65,46 +220,57 @@ class RubaAudioEngine {
     return f;
   }
 
-  async ensureContext() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AudioCtx();
+  prepareContext() {
+    if (this.ctx && this.ctx.state !== 'closed') return this.ctx;
+    if (this.ctx && this.ctx.state === 'closed') {
+      // Um contexto fechado invalida todos os nós. Não há como reutilizar a
+      // cadeia; reconstruímos o grafo com os mesmos estados do motor.
+      this.stopSourceOnly();
+      this.sourceNode = null;
+      this.isPlaying = false;
+    }
+    this.ctx = null;
+    return this.createGraph();
+  }
 
-      this.inputBus = this.ctx.createGain();
+  createGraph() {
+    let ctx;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      ctx = new AudioCtx();
+      this.ctx = ctx;
+      this.eqFreq = this.clamp(this.eqFreq, 20, Math.min(20000, ctx.sampleRate * 0.49));
+
+      this.inputBus = ctx.createGain();
       this.inputBus.gain.value = 1.0;
 
-      // 1.1 Filtros de isolamento (2 estágios = ~24 dB/oitava)
-      this.labLowA = this.makeFilter('allpass', 250, 0.707);
-      this.labLowB = this.makeFilter('allpass', 250, 0.707);
-      this.labHighA = this.makeFilter('allpass', 3000, 0.707);
-      this.labHighB = this.makeFilter('allpass', 3000, 0.707);
-      this.labGain = this.ctx.createGain();
+      // 1.1 Filtros de isolamento. O Q é configurado em applyLabBand:
+      // lowpass/highpass usam Q em dB; allpass usa Q clássico.
+      this.labLowA = this.makeFilter('allpass', 250, RUBA_ALLPASS_Q);
+      this.labLowB = this.makeFilter('allpass', 250, RUBA_ALLPASS_Q);
+      this.labHighA = this.makeFilter('allpass', 3000, RUBA_ALLPASS_Q);
+      this.labHighB = this.makeFilter('allpass', 3000, RUBA_ALLPASS_Q);
+      this.labGain = ctx.createGain();
 
-      // 1.2 Ganho regional
+      // 1.2 Ganho regional. Q é ignorado em shelves pela Web Audio API;
+      // mantemos o valor apenas por compatibilidade e usamos S=1 na análise.
       this.shelfLow = this.makeFilter('lowshelf', 250, 0.707, 0);
       this.midPeak = this.makeFilter('peaking', 1000, 0.65, 0);
       this.shelfHigh = this.makeFilter('highshelf', 3000, 0.707, 0);
-      this.regionTrim = this.ctx.createGain();
+      this.regionTrim = ctx.createGain();
 
       // 1.3 / 2.x EQ Paramétrico (A/B)
       this.testFilter = this.makeFilter('peaking', this.eqFreq, this.eqQ, 0);
-      this.abTrim = this.ctx.createGain();
+      this.abTrim = ctx.createGain();
 
-      // Trim de segurança + Limiter
-      this.trimGain = this.ctx.createGain();
-      this.trimGain.gain.value = 0.92;
+      // Ganho estático de headroom. Substitui o compressor dinâmico.
+      this.trimGain = ctx.createGain();
+      this.trimGain.gain.value = this.trimGainLevel;
 
-      this.limiter = this.ctx.createDynamicsCompressor();
-      this.limiter.threshold.value = -1.2;
-      this.limiter.knee.value = 4;
-      this.limiter.ratio.value = 16;
-      this.limiter.attack.value = 0.002;
-      this.limiter.release.value = 0.14;
-
-      this.masterGain = this.ctx.createGain();
+      this.masterGain = ctx.createGain();
       this.updateMasterGain();
 
-      // Cadeia DSP serial
+      // Cadeia DSP serial, sem compressor dinâmico.
       this.inputBus.connect(this.labLowA);
       this.labLowA.connect(this.labLowB);
       this.labLowB.connect(this.labHighA);
@@ -119,19 +285,40 @@ class RubaAudioEngine {
       this.regionTrim.connect(this.testFilter);
       this.testFilter.connect(this.abTrim);
       this.abTrim.connect(this.trimGain);
+      this.trimGain.connect(this.masterGain);
+      this.masterGain.connect(ctx.destination);
 
-      this.trimGain.connect(this.limiter);
-      this.limiter.connect(this.masterGain);
-      this.masterGain.connect(this.ctx.destination);
+      ctx.onstatechange = () => {
+        if (this.ctx === ctx && ctx.state === 'closed') this.isPlaying = false;
+      };
 
       this.applyLabBand(this.labBand);
       this.applyRegionEQ(this.regionEq.region, this.regionEq.gainDb);
       this.applyCompareMode(this.compareMode);
+      return ctx;
+    } catch (err) {
+      this.lastError = 'Não foi possível criar o contexto de áudio.';
+      this.ctx = null;
+      return null;
     }
+  }
 
-    if (this.ctx.state === 'suspended') {
-      await this.ctx.resume();
+  async ensureContext() {
+    const ctx = this.prepareContext();
+    if (!ctx) return false;
+    if (ctx.state !== 'running') {
+      try {
+        await ctx.resume();
+      } catch (err) {
+        this.lastError = 'O navegador não permitiu iniciar o áudio.';
+        return false;
+      }
     }
+    if (ctx.state !== 'running') {
+      this.lastError = 'O áudio do navegador está interrompido.';
+      return false;
+    }
+    return true;
   }
 
   createPinkNoiseBuffer() {
@@ -165,6 +352,8 @@ class RubaAudioEngine {
       output[i] = this.clamp(output[i] * scale, -0.95, 0.95);
     }
 
+    this.bufferId += 1;
+    this.pinkBufferId = this.bufferId;
     return buffer;
   }
 
@@ -176,7 +365,9 @@ class RubaAudioEngine {
   }
 
   setVolume(percent) {
-    this.volume = this.clamp(Number(percent) / 100, 0, 1);
+    const parsed = Number(percent);
+    if (!Number.isFinite(parsed)) return;
+    this.volume = this.clamp(parsed / 100, 0, 1);
     this.updateMasterGain();
   }
 
@@ -185,50 +376,40 @@ class RubaAudioEngine {
     if (!this.ctx) return;
 
     const tc = 0.018;
-    if (this.labBand === 'low') {
-      this.labLowA.type = 'lowpass';
-      this.labLowB.type = 'lowpass';
-      this.smoothParam(this.labLowA.frequency, 250, tc);
-      this.smoothParam(this.labLowB.frequency, 250, tc);
-      this.smoothParam(this.labLowA.Q, 0.707, tc);
-      this.smoothParam(this.labLowB.Q, 0.707, tc);
+    const setStage = (node, type, frequency, q) => {
+      node.type = type;
+      this.smoothParam(node.frequency, frequency, tc);
+      this.smoothParam(node.Q, q, tc);
+    };
 
-      this.labHighA.type = 'allpass';
-      this.labHighB.type = 'allpass';
+    // Butterworth de 4ª ordem real: os dois estágios usam Qs diferentes.
+    // Em lowpass/highpass o AudioParam Q da Web Audio API é dB.
+    const q0 = RUBA_BUTTERWORTH4_Q_DB[0];
+    const q1 = RUBA_BUTTERWORTH4_Q_DB[1];
+
+    if (this.labBand === 'low') {
+      setStage(this.labLowA, 'lowpass', 250, q0);
+      setStage(this.labLowB, 'lowpass', 250, q1);
+      setStage(this.labHighA, 'allpass', 3000, RUBA_ALLPASS_Q);
+      setStage(this.labHighB, 'allpass', 3000, RUBA_ALLPASS_Q);
       this.smoothParam(this.labGain.gain, 1.18, tc);
     } else if (this.labBand === 'mid') {
-      this.labLowA.type = 'highpass';
-      this.labLowB.type = 'highpass';
-      this.smoothParam(this.labLowA.frequency, 250, tc);
-      this.smoothParam(this.labLowB.frequency, 250, tc);
-      this.smoothParam(this.labLowA.Q, 0.707, tc);
-      this.smoothParam(this.labLowB.Q, 0.707, tc);
-
-      this.labHighA.type = 'lowpass';
-      this.labHighB.type = 'lowpass';
-      this.smoothParam(this.labHighA.frequency, 3000, tc);
-      this.smoothParam(this.labHighB.frequency, 3000, tc);
-      this.smoothParam(this.labHighA.Q, 0.707, tc);
-      this.smoothParam(this.labHighB.Q, 0.707, tc);
-
+      setStage(this.labLowA, 'highpass', 250, q0);
+      setStage(this.labLowB, 'highpass', 250, q1);
+      setStage(this.labHighA, 'lowpass', 3000, q0);
+      setStage(this.labHighB, 'lowpass', 3000, q1);
       this.smoothParam(this.labGain.gain, 1.06, tc);
     } else if (this.labBand === 'high') {
-      this.labLowA.type = 'allpass';
-      this.labLowB.type = 'allpass';
-
-      this.labHighA.type = 'highpass';
-      this.labHighB.type = 'highpass';
-      this.smoothParam(this.labHighA.frequency, 3000, tc);
-      this.smoothParam(this.labHighB.frequency, 3000, tc);
-      this.smoothParam(this.labHighA.Q, 0.707, tc);
-      this.smoothParam(this.labHighB.Q, 0.707, tc);
-
+      setStage(this.labLowA, 'allpass', 250, RUBA_ALLPASS_Q);
+      setStage(this.labLowB, 'allpass', 250, RUBA_ALLPASS_Q);
+      setStage(this.labHighA, 'highpass', 3000, q0);
+      setStage(this.labHighB, 'highpass', 3000, q1);
       this.smoothParam(this.labGain.gain, 1.15, tc);
     } else {
-      this.labLowA.type = 'allpass';
-      this.labLowB.type = 'allpass';
-      this.labHighA.type = 'allpass';
-      this.labHighB.type = 'allpass';
+      setStage(this.labLowA, 'allpass', 250, RUBA_ALLPASS_Q);
+      setStage(this.labLowB, 'allpass', 250, RUBA_ALLPASS_Q);
+      setStage(this.labHighA, 'allpass', 3000, RUBA_ALLPASS_Q);
+      setStage(this.labHighB, 'allpass', 3000, RUBA_ALLPASS_Q);
       this.smoothParam(this.labGain.gain, 1.0, tc);
     }
   }
@@ -247,11 +428,9 @@ class RubaAudioEngine {
     this.smoothParam(this.shelfLow.gain, lowGain, tc);
     this.smoothParam(this.midPeak.gain, midGain, tc);
     this.smoothParam(this.shelfHigh.gain, highGain, tc);
-
-    // Compensação leve para não inflar o A/B em boosts grandes
-    const maxAbs = Math.max(Math.abs(lowGain), Math.abs(midGain), Math.abs(highGain));
-    const trimDb = maxAbs > 0 ? -Math.min(2.5, maxAbs * 0.22) : 0;
-    this.smoothParam(this.regionTrim.gain, Math.pow(10, trimDb / 20), tc);
+    // O headroom é estático e calculado por trial em recalibrate(); o antigo
+    // trim heurístico por região era assimétrico (cortes ficavam mais baixos).
+    this.smoothParam(this.regionTrim.gain, 1, tc);
   }
 
   resetAllFilters() {
@@ -263,8 +442,9 @@ class RubaAudioEngine {
   setTestEQ(freq, gainDb, q) {
     const parsedFreq = Number(freq);
     const parsedGain = Number(gainDb);
+    const maxFrequency = this.ctx ? Math.min(20000, this.ctx.sampleRate * 0.49) : 20000;
     this.eqFreq = Number.isFinite(parsedFreq)
-      ? this.clamp(parsedFreq, 20, 20000)
+      ? this.clamp(parsedFreq, 20, maxFrequency)
       : 1000;
     this.eqGainDb = Number.isFinite(parsedGain)
       ? this.clamp(parsedGain, -15, 15)
@@ -286,20 +466,22 @@ class RubaAudioEngine {
     this.smoothParam(this.testFilter.frequency, this.eqFreq, tc);
     this.smoothParam(this.testFilter.Q, this.eqQ, tc);
     this.smoothParam(this.testFilter.gain, activeGain, tc);
-
-    // Pequena compensação em boosts estreitos para manter a comparação honesta
-    const trimDb = activeGain > 0 ? -Math.min(1.8, activeGain * 0.16) : 0;
-    this.smoothParam(this.abTrim.gain, Math.pow(10, trimDb / 20), tc);
+    // P1-4: compensação estática medida por K-weighting no trial.
+    this.smoothParam(this.abTrim.gain, this.compareMode === 'B' ? this.abTrimGainForB : 1, tc);
   }
 
-  getFrequencyResponse(freqs) {
+  getCompositeResponse(freqs) {
     if (!this.ctx || !this.testFilter || !Array.isArray(freqs) || !freqs.length) {
       return null;
     }
-    const fArr = new Float32Array(freqs);
+    const nyquistSafe = this.ctx.sampleRate * 0.49;
+    const clean = freqs.map((f) => Math.max(0, Math.min(Number(f), nyquistSafe)));
+    if (clean.some((f) => !Number.isFinite(f))) return null;
+    const fArr = new Float32Array(clean);
     const mag = new Float32Array(freqs.length);
     const phase = new Float32Array(freqs.length);
     const totalDb = new Float32Array(freqs.length);
+    const totalPhase = new Float32Array(freqs.length);
 
     const nodes = [
       this.labLowA,
@@ -316,9 +498,188 @@ class RubaAudioEngine {
       node.getFrequencyResponse(fArr, mag, phase);
       for (let i = 0; i < mag.length; i++) {
         totalDb[i] += 20 * Math.log10(Math.max(mag[i], 1e-6));
+        totalPhase[i] += phase[i];
       }
     }
-    return totalDb;
+
+    // Ganhos lineares reais do caminho de EQ/headroom. O masterGain é o
+    // controle de volume do usuário e fica fora da curva de EQ (rotulado na UI).
+    const gains = [this.labGain, this.regionTrim, this.abTrim, this.trimGain, this.masterGain]
+      .filter(Boolean)
+      .map((node) => Number(node.gain.value))
+      .filter((value) => Number.isFinite(value));
+    let gainDb = 0;
+    for (const value of gains) gainDb += 20 * Math.log10(Math.max(value, 1e-9));
+    for (let i = 0; i < totalDb.length; i++) totalDb[i] += gainDb;
+
+    return { magnitudeDb: totalDb, phase: totalPhase };
+  }
+
+  getFrequencyResponse(freqs) {
+    const response = this.getCompositeResponse(freqs);
+    return response ? response.magnitudeDb : null;
+  }
+
+  getPhaseResponse(freqs) {
+    const response = this.getCompositeResponse(freqs);
+    return response ? response.phase : null;
+  }
+
+  getContextState() {
+    return this.ctx ? this.ctx.state : 'none';
+  }
+
+  getAnalysisBuffer() {
+    if (this.sourceType === 'buffer') {
+      return this.audioBuffer || null;
+    }
+    if (this.sourceType === 'pink') {
+      if (!this.pinkBuffer) {
+        if (!this.ctx) return null;
+        this.pinkBuffer = this.createPinkNoiseBuffer();
+      }
+      return this.pinkBuffer;
+    }
+    return null;
+  }
+
+  collectAnalysisFilters() {
+    const filters = [];
+    const sampleRate = this.ctx.sampleRate;
+    const addNode = (node) => {
+      if (!node) return;
+      const type = node.type;
+      const frequency = Number(node.frequency.value);
+      const q = Number(node.Q.value);
+      const gain = Number(node.gain.value);
+      if (type === 'lowpass' || type === 'highpass') {
+        filters.push(rubaDesignBiquad(type, frequency, 0, q, sampleRate, { qInDb: true }));
+      } else if (type === 'lowshelf' || type === 'highshelf') {
+        if (Math.abs(gain) > 1e-7) {
+          filters.push(rubaDesignBiquad(type, frequency, gain, q, sampleRate, { shelfFixedSlope: true }));
+        }
+      } else if (type === 'peaking') {
+        if (Math.abs(gain) > 1e-7) {
+          filters.push(rubaDesignBiquad('peaking', frequency, gain, q, sampleRate));
+        }
+      } else if (type === 'allpass' || type === 'bandpass' || type === 'notch') {
+        filters.push(rubaDesignBiquad(type, frequency, 0, q, sampleRate));
+      }
+    };
+
+    addNode(this.labLowA);
+    addNode(this.labLowB);
+    addNode(this.labHighA);
+    addNode(this.labHighB);
+    addNode(this.shelfLow);
+    addNode(this.midPeak);
+    addNode(this.shelfHigh);
+    return filters;
+  }
+
+  analyzeSide(buffer, filters, gainScalar) {
+    const sampleRate = buffer.sampleRate;
+    const frames = Math.min(buffer.length, Math.max(1, Math.floor(sampleRate * RUBA_ANALYSIS_SECONDS)));
+    const channels = Math.min(2, Math.max(1, buffer.numberOfChannels));
+    const kWeighting = this.kWeightingCache && this.kWeightingCache.sampleRate === sampleRate
+      ? this.kWeightingCache.filters
+      : rubaKWeighting(sampleRate);
+    if (!this.kWeightingCache || this.kWeightingCache.sampleRate !== sampleRate) {
+      this.kWeightingCache = { sampleRate, filters: kWeighting };
+    }
+
+    let sumSq = 0;
+    let peak = 0;
+    let count = 0;
+
+    for (let ch = 0; ch < channels; ch++) {
+      const data = buffer.getChannelData(ch);
+      const states = filters.map(() => [0, 0]);
+      const kState1 = [0, 0];
+      const kState2 = [0, 0];
+      for (let i = 0; i < frames; i++) {
+        let x = data[i];
+        for (let f = 0; f < filters.length; f++) {
+          x = rubaProcessBiquad(filters[f], states[f], x);
+        }
+        x *= gainScalar;
+        const abs = Math.abs(x);
+        if (abs > peak) peak = abs;
+        x = rubaProcessBiquad(kWeighting[0], kState1, x);
+        x = rubaProcessBiquad(kWeighting[1], kState2, x);
+        sumSq += x * x;
+        count += 1;
+      }
+    }
+
+    return {
+      meanSquare: count ? sumSq / count : 0,
+      peak
+    };
+  }
+
+  recalibrate() {
+    if (!this.prepareContext()) return false;
+    if (!this.testFilter || !this.ctx) return false;
+    const buffer = this.getAnalysisBuffer();
+    if (!buffer || !buffer.length) return false;
+
+    const signature = [
+      this.sourceType,
+      this.sourceType === 'buffer' ? this.audioBufferId : this.pinkBufferId,
+      this.labBand,
+      this.regionEq.region,
+      this.regionEq.gainDb,
+      this.eqFreq,
+      this.eqGainDb,
+      this.eqQ,
+      this.ctx.sampleRate
+    ].join('|');
+    if (signature === this.calibrationSignature && this.calibration) return true;
+
+    try {
+      const commonFilters = this.collectAnalysisFilters();
+      const gainScalar = Number(this.labGain.gain.value) * Number(this.regionTrim.gain.value);
+      const a = this.analyzeSide(buffer, commonFilters, gainScalar);
+      const bFilters = commonFilters.slice();
+      if (Math.abs(this.eqGainDb) > 1e-7) {
+        bFilters.push(rubaDesignBiquad('peaking', this.eqFreq, this.eqGainDb, this.eqQ, buffer.sampleRate));
+      }
+      const b = this.analyzeSide(buffer, bFilters, gainScalar);
+
+      let abTrim = 1;
+      if (a.meanSquare > 0 && b.meanSquare > 0) {
+        abTrim = Math.sqrt(a.meanSquare / b.meanSquare);
+      }
+      abTrim = this.clamp(Number.isFinite(abTrim) ? abTrim : 1, 0.1, 10);
+
+      const weightedPeak = Math.max(a.peak, b.peak * abTrim);
+      const targetSamplePeak = Math.pow(10, RUBA_HEADROOM_TARGET_DB / 20);
+      const headroomTrim = weightedPeak > 0
+        ? Math.min(1, targetSamplePeak / (weightedPeak * RUBA_MASTER_MAX))
+        : 1;
+
+      this.abTrimGainForB = abTrim;
+      this.trimGainLevel = Number.isFinite(headroomTrim) ? Math.max(0.0001, headroomTrim) : 0.92;
+      this.smoothParam(this.trimGain.gain, this.trimGainLevel, 0.015);
+      this.applyCompareMode(this.compareMode);
+      this.calibration = {
+        signature,
+        meanSquareA: a.meanSquare,
+        meanSquareB: b.meanSquare,
+        abTrimGainForB: abTrim,
+        samplePeakA: a.peak,
+        samplePeakB: b.peak,
+        headroomTrim: this.trimGainLevel,
+        headroomTargetDb: RUBA_HEADROOM_TARGET_DB,
+        masterMax: RUBA_MASTER_MAX
+      };
+      this.calibrationSignature = signature;
+      return true;
+    } catch (err) {
+      this.lastError = 'Não foi possível calibrar o ganho do trial.';
+      return false;
+    }
   }
 
   cacheAudioBuffer(url, decoded) {
@@ -351,24 +712,29 @@ class RubaAudioEngine {
     this.activeFetchController = controller;
 
     try {
-      await this.ensureContext();
+      const contextOk = await this.ensureContext();
+      if (!contextOk) return { ok: false, reason: 'context' };
+      if (token !== this.loadToken) return { ok: false, reason: 'cancelled' };
       let decoded = this.urlCache[url];
       if (!decoded) {
         const res = await fetch(url, { signal: controller.signal });
         if (!res.ok) throw new Error('Falha ao carregar áudio: ' + url);
         const arr = await res.arrayBuffer();
-        if (token !== this.loadToken) return;
+        if (token !== this.loadToken) return { ok: false, reason: 'cancelled' };
         decoded = await this.decodeAudioSafe(arr);
-        if (token !== this.loadToken) return;
+        if (token !== this.loadToken) return { ok: false, reason: 'cancelled' };
         this.cacheAudioBuffer(url, decoded);
       }
       this.audioBuffer = decoded;
       this.sourceType = 'buffer';
+      this.audioBufferId = ++this.bufferId;
+      this.calibrationSignature = '';
       if (this.isPlaying) {
         await this.start();
       }
+      return { ok: true };
     } catch (err) {
-      if (err && err.name === 'AbortError') return;
+      if (err && err.name === 'AbortError') return { ok: false, reason: 'cancelled' };
       throw err;
     } finally {
       if (this.activeFetchController === controller) {
@@ -384,16 +750,29 @@ class RubaAudioEngine {
       this.activeFetchController = null;
     }
 
-    await this.ensureContext();
+    const contextOk = await this.ensureContext();
+    if (!contextOk) return { ok: false, reason: 'context' };
+    if (token !== this.loadToken) return { ok: false, reason: 'cancelled' };
     const arrayBuffer = await file.arrayBuffer();
-    if (token !== this.loadToken) return;
+    if (token !== this.loadToken) return { ok: false, reason: 'cancelled' };
     const decoded = await this.decodeAudioSafe(arrayBuffer);
-    if (token !== this.loadToken) return;
+    if (token !== this.loadToken) return { ok: false, reason: 'cancelled' };
 
     this.audioBuffer = decoded;
     this.sourceType = 'buffer';
+    this.audioBufferId = ++this.bufferId;
+    this.calibrationSignature = '';
     if (this.isPlaying) {
       await this.start();
+    }
+    return { ok: true };
+  }
+
+  cancelPendingLoad() {
+    this.loadToken += 1;
+    if (this.activeFetchController) {
+      this.activeFetchController.abort();
+      this.activeFetchController = null;
     }
   }
 
@@ -406,8 +785,12 @@ class RubaAudioEngine {
   }
 
   async start() {
+    const token = ++this.playToken;
+    this.lastError = '';
     try {
-      await this.ensureContext();
+      const contextOk = await this.ensureContext();
+      if (token !== this.playToken) return false;
+      if (!contextOk) return false;
       this.stopSourceOnly();
 
       const src = this.ctx.createBufferSource();
@@ -423,6 +806,9 @@ class RubaAudioEngine {
 
       this.sourceNode = src;
       this.isPlaying = true;
+      if (this.sourceType === 'pink' && !this.pinkBufferId) {
+        this.pinkBufferId = this.bufferId;
+      }
       this.applyLabBand(this.labBand);
       this.applyRegionEQ(this.regionEq.region, this.regionEq.gainDb);
       this.applyCompareMode(this.compareMode);
@@ -430,12 +816,14 @@ class RubaAudioEngine {
     } catch (err) {
       this.stopSourceOnly();
       this.isPlaying = false;
+      this.lastError = 'Não foi possível iniciar o áudio.';
       return false;
     }
   }
 
   stop() {
     this.loadToken++;
+    this.playToken++;
     if (this.activeFetchController) {
       this.activeFetchController.abort();
       this.activeFetchController = null;

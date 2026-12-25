@@ -376,6 +376,7 @@
             <text x="696" y="106">20 kHz</text>
           </g>
         </svg>
+        <p style="margin:8px 0 0;font-size:.76rem;color:var(--text-muted)">Esquema didático de leitura do espectro: não é a curva medida da cadeia.</p>
       </div>
     `;
   }
@@ -444,6 +445,7 @@
           <span class="ruba-step-tech">${step.tech}</span>
           <p>${step.summary}</p>
           ${renderStepGraphicSvg(stepNum)}
+          <p style="margin:6px 0 0;font-size:.74rem;color:var(--text-muted)">Esquema didático — não é a resposta medida desta sessão.</p>
         </div>
       </div>
     `;
@@ -654,22 +656,9 @@
     `;
   }
 
-  function evalRegionCurve(f, regionEq) {
-    if (!regionEq || Number(regionEq.gainDb) === 0) return 0;
-    const regGain = Number(regionEq.gainDb);
-    const regCenter = regionEq.region === 'low' ? 250 : regionEq.region === 'high' ? 3000 : 1000;
-    if (regionEq.region === 'low') {
-      return regGain * (1 / (1 + Math.pow(f / regCenter, 3)));
-    }
-    if (regionEq.region === 'high') {
-      return regGain * (1 / (1 + Math.pow(regCenter / f, 3)));
-    }
-    const dist = (Math.log10(f) - Math.log10(regCenter)) / 0.55;
-    return regGain * Math.exp(-(dist * dist));
-  }
-
-  function drawEqGraph(canvas, freq, gainDb, widthFactor = 0.24, labBand = 'full', regionEq = null, options = {}) {
+  function drawEqGraph(canvas, freq, labBand = 'full', options = {}) {
     if (!canvas) return;
+    const audio = window.rubaAudio;
     const isPanorama = Boolean(options.panorama);
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
@@ -683,20 +672,22 @@
     ctx.fillStyle = '#0e0a1a';
     ctx.fillRect(0, 0, w, h);
 
+    const sampleRate = audio && audio.ctx ? audio.ctx.sampleRate : 48000;
+    const maxFrequency = Math.min(20000, sampleRate * 0.49);
     const minLog = Math.log10(20);
-    const maxLog = Math.log10(20000);
+    const maxLog = Math.log10(maxFrequency);
     const freqToX = (f) => ((Math.log10(f) - minLog) / (maxLog - minLog)) * w;
     const midY = h / 2;
 
     const bandRanges = {
-      low: { start: 20, end: 250, fill: 'rgba(234, 88, 12, 0.14)', stroke: 'rgba(234, 88, 12, 0.55)', label: 'LPF · Passa Grave ≤ 250 Hz' },
-      mid: { start: 250, end: 3000, fill: 'rgba(52, 211, 153, 0.12)', stroke: 'rgba(52, 211, 153, 0.55)', label: 'BPF · Passa Médio 250–3k Hz' },
-      high: { start: 3000, end: 20000, fill: 'rgba(224, 242, 254, 0.12)', stroke: 'rgba(224, 242, 254, 0.55)', label: 'HPF · Passa Agudo ≥ 3k Hz' }
+      low: { start: 20, end: 250, fill: 'rgba(234, 88, 12, 0.14)', stroke: 'rgba(234, 88, 12, 0.55)', label: 'LPF · ≤ 250 Hz' },
+      mid: { start: 250, end: 3000, fill: 'rgba(52, 211, 153, 0.12)', stroke: 'rgba(52, 211, 153, 0.55)', label: 'BPF · 250 Hz–3 kHz' },
+      high: { start: 3000, end: 20000, fill: 'rgba(224, 242, 254, 0.12)', stroke: 'rgba(224, 242, 254, 0.55)', label: 'HPF · ≥ 3 kHz' }
     };
     const activeRange = bandRanges[labBand];
     if (activeRange) {
       const x0 = freqToX(activeRange.start);
-      const x1 = freqToX(activeRange.end);
+      const x1 = freqToX(Math.min(activeRange.end, maxFrequency));
       ctx.fillStyle = activeRange.fill;
       ctx.fillRect(x0, 0, Math.max(2, x1 - x0), h);
       ctx.strokeStyle = activeRange.stroke;
@@ -722,16 +713,30 @@
       ctx.fillText(`1.1: ${activeRange.label}`, 10, 16);
     }
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, midY);
-    ctx.lineTo(w, midY);
-    ctx.stroke();
+    if (!audio) {
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('Curva indisponível: motor de áudio não inicializado.', 12, h - 18);
+      return;
+    }
+    if (audio.volume <= 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('Volume em 0% — sem sinal para medir.', 12, h - 18);
+      return;
+    }
+    audio.prepareContext();
+    const pointCount = Math.max(2, Math.min(512, Math.ceil(w)));
+    const freqs = [];
+    for (let i = 0; i < pointCount; i++) {
+      freqs.push(20 * Math.pow(maxFrequency / 20, i / (pointCount - 1)));
+    }
+    const response = audio.getFrequencyResponse(freqs);
 
     ctx.fillStyle = 'rgba(195,185,222,0.8)';
     ctx.font = '11px sans-serif';
     [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach((f) => {
+      if (f > maxFrequency) return;
       const x = freqToX(f);
       ctx.strokeStyle = 'rgba(176,148,255,0.12)';
       ctx.beginPath();
@@ -741,48 +746,97 @@
       ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x - 10, h - 7);
     });
 
-    if (regionEq && Number(regionEq.gainDb) !== 0) {
-      ctx.strokeStyle = 'rgba(157, 123, 255, 0.55)';
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath();
-      for (let x = 0; x <= w; x++) {
-        const logF = minLog + (x / w) * (maxLog - minLog);
-        const f = Math.pow(10, logF);
-        const db = evalRegionCurve(f, regionEq);
-        const y = midY - (db / 9) * (h * 0.42);
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+    if (!response) {
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('Curva indisponível: resposta real não pôde ser medida.', 12, h - 18);
+      return;
+    }
+
+    let minDb = Infinity;
+    let maxDb = -Infinity;
+    for (let i = 0; i < response.length; i++) {
+      const value = Number(response[i]);
+      if (!Number.isFinite(value)) {
+        ctx.fillStyle = 'rgba(255,255,255,0.72)';
+        ctx.font = '12px sans-serif';
+        ctx.fillText('Curva indisponível: resposta contém valor inválido.', 12, h - 18);
+        return;
       }
+      minDb = Math.min(minDb, value);
+      maxDb = Math.max(maxDb, value);
+    }
+    const pad = Math.max(2, (maxDb - minDb) * 0.1);
+    let yMin = Math.floor((minDb - pad) / 3) * 3;
+    let yMax = Math.ceil((maxDb + pad) / 3) * 3;
+    if (yMax - yMin < 9) {
+      const center = (yMin + yMax) / 2;
+      yMin = Math.floor((center - 4.5) / 3) * 3;
+      yMax = yMin + 9;
+    }
+    const top = midY - h * 0.42;
+    const bottom = midY + h * 0.42;
+    const yFor = (db) => bottom - ((db - yMin) / (yMax - yMin)) * (bottom - top);
+
+    if (yMin < 0 && yMax > 0) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, yFor(0));
+      ctx.lineTo(w, yFor(0));
+      ctx.stroke();
+    }
+
+    if (freq && freq >= 20 && freq <= maxFrequency) {
+      const targetX = freqToX(freq);
+      ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath();
+      ctx.moveTo(targetX, 0);
+      ctx.lineTo(targetX, h);
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    const targetX = freqToX(freq);
-    ctx.strokeStyle = 'rgba(255,255,255,0.26)';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([2, 3]);
-    ctx.beginPath();
-    ctx.moveTo(targetX, 0);
-    ctx.lineTo(targetX, h);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    const targetLog = Math.log10(freq);
-    ctx.strokeStyle = isPanorama ? '#34d399' : (gainDb < 0 ? '#f59e0b' : '#5ec2b7');
+    const side = options.side || state.compare || 'A';
+    const curveColor = isPanorama ? '#34d399' : (side === 'A' ? '#9d7bff' : '#5ec2b7');
+    ctx.strokeStyle = curveColor;
     ctx.lineWidth = isPanorama ? 3.5 : 3.2;
     ctx.beginPath();
-    for (let x = 0; x <= w; x++) {
-      const logF = minLog + (x / w) * (maxLog - minLog);
-      const f = Math.pow(10, logF);
-      const dist = (logF - targetLog) / widthFactor;
-      const peakDb = gainDb * Math.exp(-(dist * dist));
-      const totalDb = isPanorama ? peakDb + evalRegionCurve(f, regionEq) : peakDb;
-      const y = midY - (totalDb / 9) * (h * 0.42);
-      if (x === 0) ctx.moveTo(x, y);
+    for (let i = 0; i < response.length; i++) {
+      const x = (i / (response.length - 1)) * w;
+      const y = yFor(response[i]);
+      if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.stroke();
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.font = '10.5px monospace';
+    ctx.fillText(`real ${side} · ${yMin}…${yMax} dB`, w - 8, 14);
+    ctx.textAlign = 'left';
+  }
+
+  let graphRefreshTimer = null;
+
+  function drawCurrentGraphs(root) {
+    if (!root) return;
+    if (state.mode === 'aprender') {
+      drawEqGraph(root.querySelector('#labPreviewCanvas'), state.previewFreq, state.labBand, { side: state.compare });
+      drawEqGraph(root.querySelector('#panoramaEqCanvas'), state.previewFreq, state.labBand, { panorama: true, side: state.compare });
+    } else if (state.mode === 'teste' && state.answered) {
+      drawEqGraph(root.querySelector('#resultEqCanvas'), state.target.freq, state.labBand, { side: state.compare });
+    }
+  }
+
+  function scheduleGraphRefresh(root) {
+    if (graphRefreshTimer) clearTimeout(graphRefreshTimer);
+    graphRefreshTimer = setTimeout(() => {
+      graphRefreshTimer = null;
+      if (root && root.isConnected) drawCurrentGraphs(root);
+    }, 190);
   }
 
   /* =========================================================================
@@ -873,7 +927,11 @@
     audioError: '',
     validationError: '',
     fileName: '',
-    volume: Number(localStorage.getItem('ruba_vol') || 50),
+    volume: (() => {
+      const raw = localStorage.getItem('ruba_vol');
+      const parsed = raw === null ? NaN : Number(raw);
+      return Number.isFinite(parsed) ? Math.max(0, Math.min(100, parsed)) : 50;
+    })(),
     labBand: 'full',
     labRegion: 'low',
     labRegionGain: 0,
@@ -888,20 +946,45 @@
     guessFreq: null,
     answered: false,
     lastCorrect: null,
+    roundId: 0,
+    snapshot: null,
+    recordedRoundId: 0,
+    sourceRequestId: 0,
     score: 0,
     rounds: 0
   };
 
+  function makeRoundSnapshot() {
+    return {
+      roundId: state.roundId,
+      target: { ...state.target },
+      levelDb: state.levelDb,
+      source: state.source,
+      q: PEAK_Q,
+      gainDb: state.target.dir === 'boost' ? state.levelDb : -state.levelDb
+    };
+  }
+
+  function refreshSnapshotLevel() {
+    if (!state.snapshot || state.answered) return;
+    state.snapshot.levelDb = state.levelDb;
+    state.snapshot.gainDb = state.snapshot.target.dir === 'boost'
+      ? state.levelDb
+      : -state.levelDb;
+  }
+
   function applyTargetEQ() {
     if (!window.rubaAudio || typeof window.rubaAudio.setTestEQ !== 'function') return;
-    const gainDb = state.target.dir === 'boost' ? state.levelDb : -state.levelDb;
-    window.rubaAudio.setTestEQ(state.target.freq, gainDb, PEAK_Q);
+    const snapshot = state.snapshot;
+    if (!snapshot) return;
+    window.rubaAudio.setTestEQ(snapshot.target.freq, snapshot.gainDb, snapshot.q);
     if (state.mode === 'teste') {
       window.rubaAudio.applyCompareMode(state.compare);
     }
   }
 
   function recordBandResult(source, freq, isCorrect) {
+    if (state.recordedRoundId === state.roundId) return;
     const key = `${source}:${freq}`;
     if (!stats.bands[key]) stats.bands[key] = { hits: 0, tries: 0 };
     stats.bands[key].tries += 1;
@@ -922,6 +1005,7 @@
       bucket.streak = 0;
     }
     state.lastCorrect = isCorrect;
+    state.recordedRoundId = state.roundId;
     saveStats();
   }
 
@@ -936,6 +1020,7 @@
   }
 
   function pickNewRound() {
+    state.roundId += 1;
     const pool = getRoundPool();
     const band = pool[Math.floor(Math.random() * pool.length)];
     const dir = Math.random() > 0.5 ? 'boost' : 'cut';
@@ -946,7 +1031,9 @@
     state.answered = false;
     state.lastCorrect = null;
     state.validationError = '';
+    state.recordedRoundId = 0;
     state.compare = 'A';
+    state.snapshot = makeRoundSnapshot();
     applyTargetEQ();
   }
 
@@ -1035,16 +1122,17 @@
   }
 
   function renderSourceRow() {
+    const locked = state.mode === 'teste' && state.answered;
     return `
       <div class="source-row">
         ${AUDIO_SOURCES.map((s) => `
-          <button type="button" class="pill-btn ${state.source === s.id ? 'is-active' : ''}" data-src="${s.id}">
+          <button type="button" class="pill-btn ${state.source === s.id ? 'is-active' : ''}" data-src="${s.id}" ${locked ? 'disabled' : ''}>
             ${s.label}
           </button>
         `).join('')}
-        <label class="pill-btn ${state.source === 'file' ? 'is-active' : ''}" style="display:inline-flex;align-items:center;cursor:pointer">
+        <label class="pill-btn ${state.source === 'file' ? 'is-active' : ''}" style="display:inline-flex;align-items:center;cursor:${locked ? 'not-allowed' : 'pointer'};${locked ? 'opacity:.55' : ''}">
           Carregar minha música (MP3 ou FLAC)
-          <input type="file" class="audio-file-input" accept="audio/*,.flac,.mp3" hidden />
+          <input type="file" class="audio-file-input" accept="audio/*,.flac,.mp3" hidden ${locked ? 'disabled' : ''} />
         </label>
       </div>
       ${state.loadingSource ? `<p style="font-size:.95rem;color:var(--cyan);margin:8px 0 0">Carregando faixa...</p>` : ''}
@@ -1270,6 +1358,12 @@
     ensureHeroResponsiveStyle();
     const audio = window.rubaAudio;
     audio.setVolume(state.volume);
+    // Prepara a cadeia mesmo antes do primeiro play para que o gráfico venha
+    // de getFrequencyResponse() dos nós reais, não de uma curva ilustrativa.
+    audio.prepareContext();
+    audio.recalibrate();
+    const locked = state.mode === 'teste' && state.answered;
+    const lockedAttr = locked ? 'disabled' : '';
     const isPolarity = state.trainMode === 'polarity';
     const isRegion = state.trainMode === 'region';
 
@@ -1330,6 +1424,7 @@
         <h3 style="margin:4px 0 10px">Curva de Resposta de Frequência (FR · 20 Hz – 20 kHz)</h3>
         ${renderStepMediaCard(4)}
         <canvas class="eq-canvas" id="panoramaEqCanvas" style="height:235px;margin-top:8px"></canvas>
+        <p style="margin:6px 0 0;font-size:.76rem;color:var(--text-muted)">Curva real da cadeia (volume incluído). Ícones e desenhos estáticos acima são esquemas didáticos.</p>
       </div>
 
       <div class="card card-hero ruba-section-spaced" id="pratica-audio">
@@ -1410,6 +1505,7 @@
                 <button type="button" class="pill-btn ${state.previewGain === -6 ? 'is-active' : ''}" data-preview-gain="-6">Vale -6</button>
               </div>
               <canvas class="eq-canvas" id="labPreviewCanvas"></canvas>
+              <p style="margin:6px 0 0;font-size:.74rem;color:var(--text-muted)">Curva real da cadeia (volume incluído).</p>
             </div>
           </div>
         </div>
@@ -1488,8 +1584,9 @@
 
     const resultCanvasBlock = state.answered ? `
       <div class="feedback-box">
-        <strong>Resumo da curva aplicada (${targetBand.label} · ${DIR_LABELS[state.target.dir]}):</strong>
+        <strong>Curva real da cadeia ${state.compare} — alvo ${targetBand.label} (${DIR_LABELS[state.target.dir]}):</strong>
         <canvas class="eq-canvas" id="resultEqCanvas"></canvas>
+        <p style="margin:6px 0 0;font-size:.74rem;color:var(--text-muted)">Curva medida dos nós ativos, com volume incluído; ícones de pico/corte são esquemas didáticos.</p>
       </div>
     ` : '';
 
@@ -1505,12 +1602,12 @@
           <div class="exercise-head-svg">${SVG_PEAK_ARROWS}</div>
         </div>
         <div class="step-grid-equal">
-          <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost">
+          <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost" ${lockedAttr}>
             <strong>Subida (Boost)${markTag('boost', state.target.dir, state.guessDir)}</strong>
             <small>+${state.levelDb} dB · pico para cima</small>
             ${renderDirCardSvg('boost')}
           </button>
-          <button type="button" class="dir-option dir-option-visual ${getDirCls('cut')}" data-guess-dir="cut">
+          <button type="button" class="dir-option dir-option-visual ${getDirCls('cut')}" data-guess-dir="cut" ${lockedAttr}>
             <strong>Descida (Cut)${markTag('cut', state.target.dir, state.guessDir)}</strong>
             <small>-${state.levelDb} dB · corte para baixo</small>
             ${renderDirCardSvg('cut')}
@@ -1518,7 +1615,7 @@
         </div>
         ${liveGuessBar}
         <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px">
-          <button type="button" class="btn btn-secondary" id="checkAnswerBtn">Verificar resposta</button>
+          <button type="button" class="btn btn-secondary" id="checkAnswerBtn" ${lockedAttr}>Verificar resposta</button>
           <button type="button" class="btn btn-ghost" id="newRoundBtn">Nova rodada</button>
         </div>
         ${resultCanvasBlock}
@@ -1535,11 +1632,11 @@
         <div class="step-block">
             <h4>Passo 1 — Direção (Pico)</h4>
             <div class="step-grid-equal">
-              <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost">
+              <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost" ${lockedAttr}>
                 <strong>Subida (Boost)${markTag('boost', state.target.dir, state.guessDir)}</strong>
                 ${renderDirCardSvg('boost')}
               </button>
-              <button type="button" class="dir-option dir-option-visual ${getDirCls('cut')}" data-guess-dir="cut">
+              <button type="button" class="dir-option dir-option-visual ${getDirCls('cut')}" data-guess-dir="cut" ${lockedAttr}>
                 <strong>Descida (Cut)${markTag('cut', state.target.dir, state.guessDir)}</strong>
                 ${renderDirCardSvg('cut')}
               </button>
@@ -1550,7 +1647,7 @@
           <h4>Passo 2 — Região</h4>
           <div class="step-grid-equal">
             ${['low', 'mid', 'high'].map((r) => `
-              <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}">
+              <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}" ${lockedAttr}>
                 <strong>${REGION_LABELS[r]}${markTag(r, state.target.region, state.guessRegion)}</strong>
               </button>
             `).join('')}
@@ -1559,7 +1656,7 @@
         </div>
         ${liveGuessBar}
         <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px">
-          <button type="button" class="btn btn-secondary" id="checkAnswerBtn">Verificar resposta</button>
+          <button type="button" class="btn btn-secondary" id="checkAnswerBtn" ${lockedAttr}>Verificar resposta</button>
           <button type="button" class="btn btn-ghost" id="newRoundBtn">Nova rodada</button>
         </div>
         ${resultCanvasBlock}
@@ -1576,11 +1673,11 @@
         <div class="step-block">
             <h4>Passo 1 — Direção (Pico)</h4>
             <div class="step-grid-equal">
-              <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost">
+              <button type="button" class="dir-option dir-option-visual ${getDirCls('boost')}" data-guess-dir="boost" ${lockedAttr}>
                 <strong>Boost${markTag('boost', state.target.dir, state.guessDir)}</strong>
                 ${renderDirCardSvg('boost')}
               </button>
-              <button type="button" class="dir-option dir-option-visual ${getDirCls('cut')}" data-guess-dir="cut">
+              <button type="button" class="dir-option dir-option-visual ${getDirCls('cut')}" data-guess-dir="cut" ${lockedAttr}>
                 <strong>Cut${markTag('cut', state.target.dir, state.guessDir)}</strong>
                 ${renderDirCardSvg('cut')}
               </button>
@@ -1591,7 +1688,7 @@
           <h4>Passo 2 — Região</h4>
           <div class="step-grid-equal">
             ${['low', 'mid', 'high'].map((r) => `
-              <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}">
+              <button type="button" class="dir-option ${getRegionCls(r)}" data-guess-region="${r}" ${lockedAttr}>
                 <strong>${REGION_LABELS[r]}${markTag(r, state.target.region, state.guessRegion)}</strong>
               </button>
             `).join('')}
@@ -1602,7 +1699,7 @@
           <h4>Passo 3 — Banda ISO no gráfico FR</h4>
           <div class="bands-grid">
             ${ISO_BANDS.map((b) => `
-              <button type="button" class="band-option ${getFreqCls(b.freq)}" data-guess-freq="${b.freq}">
+              <button type="button" class="band-option ${getFreqCls(b.freq)}" data-guess-freq="${b.freq}" ${lockedAttr}>
                 <strong>${b.label}${markTag(b.freq, state.target.freq, state.guessFreq)}</strong>
                 <small>${b.name}</small>
               </button>
@@ -1612,7 +1709,7 @@
         </div>
         ${liveGuessBar}
         <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:16px">
-          <button type="button" class="btn btn-secondary" id="checkAnswerBtn">Verificar resposta</button>
+          <button type="button" class="btn btn-secondary" id="checkAnswerBtn" ${lockedAttr}>Verificar resposta</button>
           <button type="button" class="btn btn-ghost" id="newRoundBtn">Nova rodada</button>
         </div>
         ${resultCanvasBlock}
@@ -1657,7 +1754,7 @@
         ${renderSourceRow()}
         <div class="level-row" style="margin-top:14px">
           ${LEVEL_OPTIONS.map((level) => `
-            <button type="button" class="pill-btn ${state.levelDb === level.db ? 'is-active' : ''}" data-level="${level.db}">${level.label}</button>
+            <button type="button" class="pill-btn ${state.levelDb === level.db ? 'is-active' : ''}" data-level="${level.db}" ${lockedAttr}>${level.label}</button>
           `).join('')}
         </div>
       </div>
@@ -1776,47 +1873,92 @@
 
     root.querySelectorAll('[data-src]').forEach((btn) => {
       btn.addEventListener('click', async () => {
+        if (state.mode === 'teste' && state.answered) return;
         const srcId = btn.dataset.src;
         const found = AUDIO_SOURCES.find((s) => s.id === srcId);
         if (!found) return;
-        state.source = srcId;
+        const requestId = ++state.sourceRequestId;
         state.audioError = '';
         if (!found.url) {
+          state.loadingSource = false;
+          audio.cancelPendingLoad();
+          const previousSourceType = audio.sourceType;
+          const wasPlaying = audio.isPlaying;
           audio.sourceType = 'pink';
-          if (audio.isPlaying) await audio.start();
+          if (wasPlaying) {
+            const started = await audio.start();
+            if (requestId !== state.sourceRequestId) return;
+            if (!started) {
+              audio.sourceType = previousSourceType;
+              state.audioError = audio.lastError || 'Não foi possível iniciar o ruído rosa.';
+              renderPercepcao(root);
+              return;
+            }
+          }
+          if (requestId !== state.sourceRequestId) return;
+          state.source = 'pink';
+          state.fileName = '';
           pickNewRound();
           renderPercepcao(root);
           return;
         }
+        // Só confirma a fonte nova depois que o motor terminar de decodificar.
+        // Até lá, state.source e a UI continuam apontando para a fonte antiga.
         state.loadingSource = true;
         renderPercepcao(root);
         try {
-          await audio.loadUrl(found.url);
+          const result = await audio.loadUrl(found.url);
+          if (requestId !== state.sourceRequestId) return;
+          if (!result || !result.ok) {
+            if (!result || result.reason !== 'cancelled') {
+              state.audioError = 'Não foi possível carregar ' + found.label + '.';
+            }
+            state.loadingSource = false;
+            renderPercepcao(root);
+            return;
+          }
+          state.source = srcId;
+          state.fileName = '';
+          state.loadingSource = false;
           pickNewRound();
         } catch {
+          if (requestId !== state.sourceRequestId) return;
           state.audioError = 'Não foi possível carregar ' + found.label + '.';
+          state.loadingSource = false;
         }
-        state.loadingSource = false;
         renderPercepcao(root);
       });
     });
 
     root.querySelectorAll('.audio-file-input').forEach((fileInput) => {
       fileInput.addEventListener('change', async (e) => {
+        if (state.mode === 'teste' && state.answered) return;
         const file = e.target.files?.[0];
         if (!file) return;
-        state.fileName = file.name;
-        state.source = 'file';
+        const requestId = ++state.sourceRequestId;
         state.audioError = '';
         state.loadingSource = true;
         renderPercepcao(root);
         try {
-          await audio.loadFile(file);
+          const result = await audio.loadFile(file);
+          if (requestId !== state.sourceRequestId) return;
+          if (!result || !result.ok) {
+            if (!result || result.reason !== 'cancelled') {
+              state.audioError = 'Não foi possível decodificar o arquivo local.';
+            }
+            state.loadingSource = false;
+            renderPercepcao(root);
+            return;
+          }
+          state.fileName = file.name;
+          state.source = 'file';
+          state.loadingSource = false;
           pickNewRound();
         } catch {
+          if (requestId !== state.sourceRequestId) return;
           state.audioError = 'Não foi possível decodificar o arquivo local.';
+          state.loadingSource = false;
         }
-        state.loadingSource = false;
         renderPercepcao(root);
       });
     });
@@ -1827,7 +1969,7 @@
         audio.stop();
       } else {
         const ok = await audio.start();
-        if (!ok) state.audioError = 'Não foi possível iniciar o áudio neste navegador.';
+        if (!ok && audio.lastError) state.audioError = audio.lastError;
       }
       renderPercepcao(root);
     });
@@ -1838,6 +1980,8 @@
       audio.setVolume(state.volume);
       const lbl = root.querySelector('#volLabel');
       if (lbl) lbl.textContent = `${state.volume}%`;
+      drawCurrentGraphs(root);
+      if (audio.ctx && audio.ctx.state === 'running') scheduleGraphRefresh(root);
     });
 
     root.querySelectorAll('[data-lab]').forEach((btn) => {
@@ -1906,7 +2050,9 @@
 
     root.querySelectorAll('[data-level]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (state.mode === 'teste' && state.answered) return;
         state.levelDb = Number(btn.dataset.level);
+        refreshSnapshotLevel();
         applyTargetEQ();
         renderPercepcao(root);
       });
@@ -1922,6 +2068,7 @@
 
     root.querySelectorAll('[data-guess-region]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (state.mode === 'teste' && state.answered) return;
         state.guessRegion = btn.dataset.guessRegion;
         state.validationError = '';
         renderPercepcao(root);
@@ -1930,6 +2077,7 @@
 
     root.querySelectorAll('[data-guess-dir]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (state.mode === 'teste' && state.answered) return;
         state.guessDir = btn.dataset.guessDir;
         state.validationError = '';
         renderPercepcao(root);
@@ -1938,6 +2086,7 @@
 
     root.querySelectorAll('[data-guess-freq]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (state.mode === 'teste' && state.answered) return;
         const f = Number(btn.dataset.guessFreq);
         state.guessFreq = state.guessFreq === f ? null : f;
         state.validationError = '';
@@ -1946,6 +2095,8 @@
     });
 
     root.querySelector('#checkAnswerBtn')?.addEventListener('click', () => {
+      if (!state.snapshot || state.answered || state.recordedRoundId === state.roundId) return;
+      const snapshot = state.snapshot;
       if (state.trainMode === 'polarity') {
         if (!state.guessDir) {
           state.validationError = 'Escolha Subida ou Descida antes de verificar.';
@@ -1953,9 +2104,11 @@
           return;
         }
         state.validationError = '';
-        const ok = state.guessDir === state.target.dir;
+        const ok = state.guessDir === snapshot.target.dir;
         state.answered = true;
-        recordBandResult(state.source, state.target.freq, ok);
+        recordBandResult(snapshot.source, snapshot.target.freq, ok);
+        state.compare = 'B';
+        audio.applyCompareMode('B');
         renderPercepcao(root);
         return;
       }
@@ -1966,9 +2119,11 @@
           return;
         }
         state.validationError = '';
-        const ok = state.guessRegion === state.target.region && state.guessDir === state.target.dir;
+        const ok = state.guessRegion === snapshot.target.region && state.guessDir === snapshot.target.dir;
         state.answered = true;
-        recordBandResult(state.source, state.target.freq, ok);
+        recordBandResult(snapshot.source, snapshot.target.freq, ok);
+        state.compare = 'B';
+        audio.applyCompareMode('B');
         renderPercepcao(root);
         return;
       }
@@ -1979,11 +2134,13 @@
       }
       state.validationError = '';
       const ok =
-        state.guessRegion === state.target.region &&
-        state.guessDir === state.target.dir &&
-        state.guessFreq === state.target.freq;
+        state.guessRegion === snapshot.target.region &&
+        state.guessDir === snapshot.target.dir &&
+        state.guessFreq === snapshot.target.freq;
       state.answered = true;
-      recordBandResult(state.source, state.target.freq, ok);
+      recordBandResult(snapshot.source, snapshot.target.freq, ok);
+      state.compare = 'B';
+      audio.applyCompareMode('B');
       renderPercepcao(root);
     });
 
@@ -1992,36 +2149,9 @@
       renderPercepcao(root);
     });
 
-    if (state.mode === 'aprender') {
-      const regionEq = { region: state.labRegion, gainDb: state.labRegionGain };
-      drawEqGraph(
-        root.querySelector('#labPreviewCanvas'),
-        state.previewFreq,
-        state.previewGain,
-        0.24,
-        state.labBand,
-        regionEq
-      );
-      drawEqGraph(
-        root.querySelector('#panoramaEqCanvas'),
-        state.previewFreq,
-        state.previewGain,
-        0.24,
-        state.labBand,
-        regionEq,
-        { panorama: true }
-      );
-    }
-    if (state.answered && state.mode === 'teste') {
-      const gainDb = state.target.dir === 'boost' ? state.levelDb : -state.levelDb;
-      drawEqGraph(
-        root.querySelector('#resultEqCanvas'),
-        state.target.freq,
-        gainDb,
-        0.24,
-        'full',
-        null
-      );
+    drawCurrentGraphs(root);
+    if (window.rubaAudio && window.rubaAudio.ctx && window.rubaAudio.ctx.state === 'running') {
+      scheduleGraphRefresh(root);
     }
   }
 
@@ -2075,6 +2205,16 @@
     }
     const root = document.getElementById('app-root');
     if (!root) return;
+    // Qualquer mudança de rota invalida carregamentos pendentes. Rotas sem
+    // player também não podem deixar uma fonte tocando em segundo plano.
+    state.sourceRequestId += 1;
+    state.loadingSource = false;
+    if (window.rubaAudio) {
+      window.rubaAudio.cancelPendingLoad();
+      if (hash !== '#/percepcao' && hash !== '#/teste') {
+        window.rubaAudio.stop();
+      }
+    }
     updateActiveNav(hash);
     if (hash === '#/percepcao') {
       state.mode = 'aprender';

@@ -1273,3 +1273,13 @@ html[data-theme="light"] .ab-card.is-active {
     display: block;
   }
 }
+
+/* P1-1: controles travados depois de verificar a rodada. */
+.btn:disabled,
+.pill-btn:disabled,
+.dir-option:disabled,
+.band-option:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: saturate(0.75);
+}
