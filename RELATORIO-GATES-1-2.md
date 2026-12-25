@@ -59,7 +59,7 @@ Nova rota `#/laboratorio`, com identidade visual do Carnaval das Frequências e 
 
 - Cálculo dedicado com o teto de **+12 dB**, a margem de true peak de **2 dB** e o `masterMax` do Gate 1.
 - O `abTrim` do pareamento A/B é incluído quando ele eleva B; nesse caso o trim estático é reduzido para manter o headroom.
-- Validado com fonte hostil 0 dBFS e perfil +12 dB em `OfflineAudioContext` 4× (`tests/gate2b.test.mjs`): saída abaixo de −1 dBTP.
+- Validado com fonte hostil 0 dBFS e com fonte real (piano), perfil +12 dB, em `OfflineAudioContext` 4× (`tests/gate2b.test.mjs`): saída abaixo de −1 dBTP.
 - É uma atenuação estática de sinal digital; não é SPL, não mede o fone/caixa e não substitui uma análise acústica.
 
 ### A/B em background
@@ -112,11 +112,11 @@ Comando: `npm test` (equivalente a `node --test tests/*.test.mjs`).
 
 - Gate 1: **20/20** (baseline documentada).
 - Gate 2A: **2 testes**.
-- Gate 2B1: **3 testes**.
+- Gate 2B1: **4 testes**.
 - Gate 2B2: **1 teste**.
 - Gate 2C: **1 teste**.
-- Total da suíte: **27 testes**.
-- Full run desta rodada: **27/27 testes**, **158,0 s**, sem falhas.
+- Total da suíte: **28 testes**.
+- Full run desta rodada: **28/28 testes**, **155,8 s**, sem falhas.
 
 Limitações e validações externas permanecem:
 

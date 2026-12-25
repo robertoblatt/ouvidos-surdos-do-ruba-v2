@@ -23,7 +23,7 @@ PLAYWRIGHT_BROWSER=webkit PLAYWRIGHT_BROWSERS_PATH="$PWD/.playwright-browsers" n
 Neste ambiente Linux o WebKit do Playwright não abriu por falta de bibliotecas
 de sistema (`libevent`, `libavif`, `libmanette`). O teste em Safari/iPadOS real
 continua sendo validação externa obrigatória. O Gate 1 teve 20 testes de
-baseline (153,8 s); com Gate 2 a suíte tem 27 testes (full run desta rodada: 27/27, 158,0 s).
+baseline (153,8 s); com Gate 2 a suíte tem 28 testes (full run: 28/28, 155,8 s).
 
 ## O que a suíte mede por software
 
@@ -58,7 +58,8 @@ baseline (153,8 s); com Gate 2 a suíte tem 27 testes (full run desta rodada: 27
 - **Gate 2B1 (`gate2b.test.mjs`)**: dez bandas paramétricas, teto combinado
   de +12 dB, aviso sem reposicionar o valor válido, curva real dos filtros,
   bypass geral e por banda, reset, perfis locais versionados, persistência
-  após recarga e headroom estático no pior caso +12 dB com fonte 0 dBFS.
+  após recarga e headroom estático no pior caso +12 dB com fonte 0 dBFS e
+  com fonte real (piano).
 - **Gate 2B2 (`gate2b.test.mjs`)**: exportação JSON versionada, texto
   paramétrico, Equalizer APO/Peace com Preamp e importação JSON validada;
   rejeição de JSON inválido sem corromper perfis.

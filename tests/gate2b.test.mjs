@@ -291,6 +291,100 @@ test('Gate 2B1: headroom estático no pior caso +12 dB com fonte 0 dBFS', { time
   }
 });
 
+test('Gate 2B1: headroom 1.6 em fonte real (piano) com +12 dB', { timeout: 180000 }, async () => {
+  const { context, page, pageErrors } = await openLab(browser, baseUrl);
+  try {
+    await page.locator('[data-src="piano"]').click();
+    await page.waitForFunction(() => {
+      const a = window.rubaAudio;
+      return a.sourceType === 'buffer' && a.labMode === true
+        && a.sourceAnalysis && a.sourceAnalysis.frames > 100000;
+    }, { timeout: 60000 });
+    await page.waitForFunction(() => {
+      const buttons = [...document.querySelectorAll('[data-lab-ab]')];
+      return buttons.length === 2 && buttons.every((button) => !button.disabled);
+    }, { timeout: 60000 });
+
+    const result = await page.evaluate(async () => {
+      const a = window.rubaAudio;
+      a.setVolume(100);
+      const sr = a.ctx.sampleRate;
+      const buffer = a.audioBuffer;
+      const bands = [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+        .map((freq, index) => ({ id: index + 1, freq, gainDb: index === 5 ? 12 : 0, q: 1.4, enabled: true }));
+      a.applyLabEq(bands, false, true);
+      await a.enterLabMode();
+      const config = {
+        labBand: 'full', regionEq: { region: 'none', gainDb: 0 },
+        eqFreq: 1000, eqGainDb: 0, eqQ: 1.4, labEq: bands, labEqBypass: false
+      };
+      const cal = await a.prefetchTrial(config);
+      a.setLabAbTrim(cal.abTrimGainForB);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const clone = (oc, node) => {
+        const filter = oc.createBiquadFilter();
+        filter.type = node.type;
+        filter.frequency.value = node.frequency.value;
+        filter.Q.value = node.Q.value;
+        filter.gain.value = node.gain.value;
+        return filter;
+      };
+      const osr = sr * 4;
+      const oc = new OfflineAudioContext(2, Math.floor(buffer.length * 4), osr);
+      const source = oc.createBufferSource();
+      source.buffer = buffer;
+      const common = [
+        clone(oc, a.labLowA), clone(oc, a.labLowB), clone(oc, a.labHighA), clone(oc, a.labHighB),
+        oc.createGain(), clone(oc, a.shelfLow), clone(oc, a.midPeak), clone(oc, a.shelfHigh), oc.createGain()
+      ];
+      common[4].gain.value = a.labGain.gain.value;
+      common[8].gain.value = a.regionTrim.gain.value;
+      let previous = source;
+      for (const node of common) { previous.connect(node); previous = node; }
+      const afterCommon = common[common.length - 1];
+      const test = clone(oc, a.testFilter);
+      const eqNodes = a.labEqNodes.map((node) => clone(oc, node));
+      const ab = oc.createGain();
+      const bGain = oc.createGain();
+      const trim = oc.createGain();
+      const master = oc.createGain();
+      ab.gain.value = a.abTrimGainForB;
+      bGain.gain.value = 1;
+      trim.gain.value = a.trimGainLevel;
+      master.gain.value = a.masterGain.gain.value;
+      afterCommon.connect(test);
+      previous = test;
+      for (const node of eqNodes) { previous.connect(node); previous = node; }
+      previous.connect(ab);
+      ab.connect(bGain);
+      bGain.connect(trim);
+      trim.connect(master);
+      master.connect(oc.destination);
+      source.start(0);
+      const rendered = await oc.startRendering();
+      let truePeak4x = 0;
+      for (let ch = 0; ch < rendered.numberOfChannels; ch++) {
+        const data = rendered.getChannelData(ch);
+        for (let i = 0; i < data.length; i++) truePeak4x = Math.max(truePeak4x, Math.abs(data[i]));
+      }
+      return {
+        truePeak4x,
+        trim: a.labStaticTrim,
+        abTrim: a.abTrimGainForB,
+        cap: a.getLabEqMaxBoost(bands, false),
+        frames: cal.framesAnalyzed,
+        bufferFrames: buffer.length
+      };
+    });
+    assert.equal(result.frames, result.bufferFrames);
+    assert.ok(result.cap.maxDb <= 12.01);
+    assert.ok(20 * Math.log10(result.truePeak4x) <= -1, `headroom 1.6 piano: ${20 * Math.log10(result.truePeak4x)} dBTP`);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await context.close();
+  }
+});
+
 test('Gate 2B2: exportação JSON/texto/APO e importação validada', { timeout: 120000 }, async () => {
   const { context, page, pageErrors } = await openLab(browser, baseUrl);
   try {
