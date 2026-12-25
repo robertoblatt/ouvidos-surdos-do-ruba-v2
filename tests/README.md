@@ -23,7 +23,7 @@ PLAYWRIGHT_BROWSER=webkit PLAYWRIGHT_BROWSERS_PATH="$PWD/.playwright-browsers" n
 Neste ambiente Linux o WebKit do Playwright não abriu por falta de bibliotecas
 de sistema (`libevent`, `libavif`, `libmanette`). O teste em Safari/iPadOS real
 continua sendo validação externa obrigatória. O Gate 1 teve 20 testes de
-baseline (153,8 s); com Gate 2 a suíte tem 29 testes (full run: 29/29, 159,1 s).
+baseline (153,8 s); com Gate 2 a suíte tem 29 testes (full run: 29/29, 154,5 s).
 
 ## O que a suíte mede por software
 
@@ -59,7 +59,7 @@ baseline (153,8 s); com Gate 2 a suíte tem 29 testes (full run: 29/29, 159,1 s)
   de +12 dB, aviso sem reposicionar o valor válido, curva real dos filtros,
   bypass geral e por banda, reset, perfis locais versionados, persistência
   após recarga, headroom estático no pior caso +12 dB com fonte 0 dBFS e
-  com fonte real (piano), além da entrada de 1.6 na trilha e na Prática 1.5.
+  com fonte real (piano), o item 3 no menu (fora do Carnaval), A original inicial e o trim recalculado pela curva atual.
 - **Gate 2B2 (`gate2b.test.mjs`)**: exportação JSON versionada, texto
   paramétrico, Equalizer APO/Peace com Preamp e importação JSON validada;
   rejeição de JSON inválido sem corromper perfis.
@@ -87,10 +87,10 @@ baseline (153,8 s); com Gate 2 a suíte tem 29 testes (full run: 29/29, 159,1 s)
   `silence` e não recebe valor integrado.
 - O headroom é atenuação estática; não há limiter nem compressor nesta
   etapa. A validação acústica e em iPadOS continua pendente.
-- O headroom da prática 1.6 usa o teto combinado de +12 dB, margem
+- O headroom do Laboratório (item 3) usa o teto combinado de +12 dB, margem
   conservadora de 2 dB no true peak e compensação do `abTrim` quando o
   pareamento A/B eleva B. O limite é de sinal digital, não de SPL.
-- A comparação A/B da 1.6 é preparada em background; a audição livre
+- A comparação A/B do Laboratório é preparada em background; a audição livre
   continua. Os testes verificam que A/B fica bloqueado durante a
   preparação, mas não medem tempo de cache miss em todos os aparelhos.
 - A importação automática em Poweramp Equalizer e Wavelet não foi

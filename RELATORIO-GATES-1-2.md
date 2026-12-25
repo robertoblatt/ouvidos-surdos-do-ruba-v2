@@ -24,15 +24,15 @@ Baseline registrada:
 
 Implementado na mesma fonte, com ramos A e B:
 
-- A = cadeia comum, sem filtro de teste/1.6 e sem `abTrim`.
-- B = cadeia comum + filtro de teste + banco de 1.6 + `abTrim`.
+- A = cadeia comum, sem filtro de teste/Laboratório e sem `abTrim`.
+- B = cadeia comum + filtro de teste + banco do Laboratório + `abTrim`.
 - O ganho do filtro de teste permanece no valor-alvo; quem alterna A/B são os ganhos dos ramos.
 - Modos: **direta** (padrão), **crossfade linear** e **fade-out/fade-in** com gap curto.
 - Crossfade com ganhos complementares; histerese desnecessária. Para sinais correlacionados, a soma convexa não ultrapassa o maior pico de A/B.
 - Inversão no meio da rampa usa `cancelAndHoldAtTime` quando disponível e fallback sem salto.
 - Nova reprodução/`start()` cancela a rampa e aplica o alvo direto; não deixa callback ou automação órfã.
 - O modo escolhido é persistido em `localStorage` (`ruba_ab_transition`).
-- Integração: testes 2.1–2.3, preview A/B da Prática 1.5 e A/B da nova 1.6. **Não** foi criado crossfade universal; mudanças internas de alvo/calibração continuam diretas.
+- Integração: testes 2.1–2.3, preview A/B da Prática 1.5 e A/B do Laboratório. **Não** foi criado crossfade universal; mudanças internas de alvo/calibração continuam diretas.
 
 Aceitação automatizada (`tests/gate2a.test.mjs`):
 
@@ -42,9 +42,9 @@ Aceitação automatizada (`tests/gate2a.test.mjs`):
 
 **Limite declarado:** a transição é de ganho dos ramos; não é um crossfade entre fontes diferentes. A troca de fonte continua com o fluxo de carregamento/parada do Gate 1.
 
-## 3. Gate 2B1 — Laboratório Sonoro (Prática 1.6)
+## 3. Gate 2B1 — 3. Laboratório Sonoro EQ. Paramétrico
 
-Nova rota `#/laboratorio`, com identidade visual do Carnaval das Frequências e banco **exclusivo** da 1.6.
+Rota `#/laboratorio`, item **3** do menu, com identidade visual própria e banco **exclusivo** do laboratório. Saiu do 1. Carnaval de Frequências e da Prática 1.5.
 
 ### Equalizador e segurança
 
@@ -55,10 +55,12 @@ Nova rota `#/laboratorio`, com identidade visual do Carnaval das Frequências e 
 - A curva exibida é a resposta real dos filtros que estão processando o áudio (`getFrequencyResponse` dos nós do banco). A validação de teto usa o mesmo desenho de biquad, conferido contra a resposta dos nós no teste.
 - **Sem compressor/limiter dinâmico.**
 
-### Headroom estático da 1.6
+### Headroom estático do Laboratório
 
 - Cálculo dedicado com o teto de **+12 dB**, a margem de true peak de **2 dB** e o `masterMax` do Gate 1.
 - O `abTrim` do pareamento A/B é incluído quando ele eleva B; nesse caso o trim estático é reduzido para manter o headroom.
+- O trim usa o **máximo real da curva atual**, limitado ao teto de +12 dB, e é recalculado de forma barata quando a curva muda. Antes ele era calculado sempre para +12 dB, o que atenuava também perfis flat e exigia volume muito alto.
+- A entrada é em **A Original**; A fica disponível durante a preparação do B. Antes o laboratório forçava B e desabilitava A até a calibração do loudness.
 - Validado com fonte hostil 0 dBFS e com fonte real (piano), perfil +12 dB, em `OfflineAudioContext` 4× (`tests/gate2b.test.mjs`): saída abaixo de −1 dBTP.
 - É uma atenuação estática de sinal digital; não é SPL, não mede o fone/caixa e não substitui uma análise acústica.
 
@@ -69,12 +71,13 @@ Nova rota `#/laboratorio`, com identidade visual do Carnaval das Frequências e 
 - A audição livre continua; apenas A/B fica bloqueado durante a preparação.
 - O `abTrim` é vinculado à mesma assinatura do snapshot.
 - Cache/preparo usam o mecanismo de prefetch do Gate 1; sem Web Worker, cache miss continua CPU-bound.
-- O modo A/B da 1.6 usa a transição do Gate 2A.
+- O A/B do Laboratório usa a transição do Gate 2A. A entrada é em **A Original**; A fica disponível de imediato e B aguarda a calibração.
 
-### Acesso e descoberta
+### Acesso e nomenclatura
 
-- A 1.6 aparece na trilha **1.1 a 1.6**, na navegação lateral e em um cartão próprio dentro da Prática 1.5, com botão “Abrir 1.6 Laboratório Sonoro”.
-- O cartão explicita que o laboratório é exclusivo da 1.6 e resume teto +12 dB, A/B em background, perfis e exportação.
+- O laboratório é o item **3. Laboratório Sonoro EQ. Paramétrico** do menu, depois do Teste (2).
+- Saiu do 1. Carnaval de Frequências e da Prática 1.5. O antigo 3 virou **4. Equalização & Alvos**; o antigo 4 virou **5. Teoria musical**.
+- A seção **Praticar** saiu do menu, junto com Escuta ativa & mixagem e Biblioteca.
 
 ### Perfis, didática e visual
 
@@ -95,7 +98,7 @@ Nova rota `#/laboratorio`, com identidade visual do Carnaval das Frequências e 
 
 ## 5. Gate 2C — Painel ANÁLISE
 
-Painel na 1.6, com:
+Painel no Laboratório, com:
 
 - espectro em tempo real;
 - RMS medido;
@@ -104,7 +107,7 @@ Painel na 1.6, com:
 - clipping;
 - headroom;
 - correlação estéreo;
-- resposta combinada real do equalizador (gráfico principal da 1.6);
+- resposta combinada real do equalizador (gráfico principal do Laboratório);
 - dados pré-calculados da fonte inteira (sample peak, true peak, loudness BS.1770-4 com gating);
 - indicação de **mono** para correlação não aplicável;
 - aviso explícito de que **RMS não é LUFS** e de que LUFS integrado/momentâneo ao vivo não é exibido sem gating.
@@ -121,7 +124,7 @@ Comando: `npm test` (equivalente a `node --test tests/*.test.mjs`).
 - Gate 2B2: **1 teste**.
 - Gate 2C: **1 teste**.
 - Total da suíte: **29 testes**.
-- Full run desta rodada: **29/29 testes**, **159,1 s**, sem falhas.
+- Full run desta rodada: **29/29 testes**, **154,5 s**, sem falhas.
 
 Limitações e validações externas permanecem:
 
@@ -131,13 +134,13 @@ Limitações e validações externas permanecem:
 - Sem biblioteca de referência de fones.
 - Sem compressor/limiter dinâmico.
 - LUFS ao vivo sem gating: não exibido.
-- Sem Web Worker; A/B da 1.6 e trial do Gate 1 continuam sujeitos a cache miss CPU-bound.
+- Sem Web Worker; A/B do Laboratório e trial do Gate 1 continuam sujeitos a cache miss CPU-bound.
 - SPL e resposta acústica do fone/caixa não medidas.
 
 ## 7. Arquivos principais alterados
 
-- `audio-engine.js`: ramos A/B, transições, filtro de teste, banco de 1.6, headroom estático, analisadores, A/B trim e métricas ao vivo.
-- `app.js`: modo A/B, Prática 1.6, perfis, export/import, painel ANÁLISE, didática do Q.
+- `audio-engine.js`: ramos A/B, transições, filtro de teste, banco do Laboratório, headroom estático, analisadores, A/B trim e métricas ao vivo.
+- `app.js`: modo A/B, Laboratório, perfis, export/import, painel ANÁLISE, didática do Q.
 - `index.html` e `style.css`: rota/nav e identidade visual.
 - `tests/gate2a.test.mjs` e `tests/gate2b.test.mjs`: cobertura dos Gates 2A/2B/2C.
 - `tests/README.md`: matriz de testes e limites.

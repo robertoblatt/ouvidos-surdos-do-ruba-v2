@@ -895,6 +895,7 @@ class RubaAudioEngine {
       this.smoothParam(node.Q, band.q, 0.015);
       this.smoothParam(node.gain, effective ? band.gainDb : 0, 0.015);
     }
+    this.refreshLabStaticTrim();
   }
 
   setLabEqActive(active) {
@@ -944,6 +945,33 @@ class RubaAudioEngine {
     return { maxDb: max, atHz: at };
   }
 
+  computeLabStaticTrim(maxBoostDb) {
+    const source = this.sourceAnalysis;
+    if (!source) return null;
+    const maxBoost = Math.pow(10, Math.max(0, Math.min(this.labEqMaxBoostDb, maxBoostDb)) / 20);
+    const trueSafety = Math.pow(10, RUBA_TRUE_PEAK_SAFETY_DB / 20);
+    const targetSample = Math.pow(10, RUBA_HEADROOM_TARGET_DB / 20);
+    const targetTrue = Math.pow(10, RUBA_TRUE_PEAK_TARGET_DB / 20);
+    const weightedSample = source.samplePeak * maxBoost;
+    const weightedTrue = source.truePeak * maxBoost * trueSafety;
+    let trim = 1;
+    if (weightedSample > 0) trim = Math.min(trim, targetSample / (weightedSample * RUBA_MASTER_MAX));
+    if (weightedTrue > 0) trim = Math.min(trim, targetTrue / (weightedTrue * RUBA_MASTER_MAX));
+    return Number.isFinite(trim) ? Math.max(0.0001, trim) : 1;
+  }
+
+  refreshLabStaticTrim() {
+    if (!this.labMode || !this.sourceAnalysis) return;
+    const peak = this.getLabEqMaxBoost(this.labEqBands, this.labEqBypass);
+    const base = this.computeLabStaticTrim(peak.maxDb);
+    if (base === null) return;
+    this.labStaticTrimBase = base;
+    const compensated = base / Math.max(1, this.labEqAbTrim);
+    this.labStaticTrim = compensated;
+    this.trimGainLevel = compensated;
+    if (this.trimGain) this.smoothParam(this.trimGain.gain, compensated, 0.015);
+  }
+
   setLabAbTrim(value) {
     const safe = this.clamp(Number(value) || 1, 0.1, 10);
     this.labEqAbTrim = safe;
@@ -984,25 +1012,18 @@ class RubaAudioEngine {
     this.labEqAbSignature = '';
     if (this.abTrim) this.smoothParam(this.abTrim.gain, 1, 0.015);
 
-    const maxBoost = Math.pow(10, this.labEqMaxBoostDb / 20);
-    const trueSafety = Math.pow(10, RUBA_TRUE_PEAK_SAFETY_DB / 20);
-    const targetSample = Math.pow(10, RUBA_HEADROOM_TARGET_DB / 20);
-    const targetTrue = Math.pow(10, RUBA_TRUE_PEAK_TARGET_DB / 20);
-    const weightedSample = source.samplePeak * maxBoost;
-    const weightedTrue = source.truePeak * maxBoost * trueSafety;
-    let trim = 1;
-    if (weightedSample > 0) trim = Math.min(trim, targetSample / (weightedSample * RUBA_MASTER_MAX));
-    if (weightedTrue > 0) trim = Math.min(trim, targetTrue / (weightedTrue * RUBA_MASTER_MAX));
-    this.labStaticTrim = Number.isFinite(trim) ? Math.max(0.0001, trim) : 1;
-    this.labStaticTrimBase = this.labStaticTrim;
+    const actualPeak = this.getLabEqMaxBoost(this.labEqBands, this.labEqBypass);
+    const trim = this.computeLabStaticTrim(actualPeak.maxDb);
+    this.labStaticTrim = trim;
+    this.labStaticTrimBase = trim;
     this.trimGainLevel = this.labStaticTrim;
     if (this.trimGain) this.smoothParam(this.trimGain.gain, this.trimGainLevel, 0.015);
     this.applyLabEq(this.labEqBands, this.labEqBypass, true);
-    this.applyCompareMode('B');
+    this.applyCompareMode('A');
     return {
       sourceId: this.getSourceId(),
       trim: this.labStaticTrim,
-      maxBoostDb: this.labEqMaxBoostDb,
+      maxBoostDb: actualPeak.maxDb,
       frames: source.frames
     };
   }

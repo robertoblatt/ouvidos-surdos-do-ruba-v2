@@ -27,29 +27,42 @@ async function openLab(browserInstance, base) {
   return opened;
 }
 
-test('Gate 2B1: 1.6 aparece na trilha e na Prática 1.5', { timeout: 90000 }, async () => {
+test('Gate 2B1: Laboratório é o item 3, sai do Carnaval e Praticar sai do menu', { timeout: 90000 }, async () => {
   const { context, page, pageErrors } = await openApp(browser, baseUrl, '#/');
   try {
-    await page.waitForFunction(() => document.body.textContent.includes('1.1 a 1.6'), { timeout: 15000 });
-    const trail = await page.evaluate(() => ({
-      step: document.body.textContent.includes('1.6 Laboratório Sonoro — equalizador paramétrico de dez bandas'),
-      count: document.body.textContent.includes('1.1 a 1.6')
+    await page.waitForFunction(() => document.body.textContent.includes('1.1 a 1.5'), { timeout: 15000 });
+    const menu = await page.evaluate(() => ({
+      items: [...document.querySelectorAll('.side-nav .nav-item')].map((a) => a.textContent.trim()),
+      hasPraticar: Boolean(document.querySelector('.side-nav .nav-group-label')),
+      trail: document.body.textContent.includes('1.1 a 1.5'),
+      old16: document.body.textContent.includes('1.6 Laboratório'),
+      labModule: document.body.textContent.includes('3. Laboratório Sonoro EQ. Paramétrico')
     }));
-    assert.equal(trail.step, true);
-    assert.equal(trail.count, true);
+    assert.deepEqual(menu.items, [
+      'Início',
+      '1. Carnaval de Frequências',
+      '2. Teste de Frequências',
+      '3. Laboratório Sonoro EQ. Paramétrico',
+      '4. Equalização & Alvos',
+      '5. Teoria musical'
+    ]);
+    assert.equal(menu.hasPraticar, false);
+    assert.equal(menu.trail, true);
+    assert.equal(menu.old16, false);
+    assert.equal(menu.labModule, true);
 
     await page.locator('a[data-route="#/percepcao"]').click();
-    await page.waitForFunction(() => Boolean(document.querySelector('#pratica-16')), { timeout: 15000 });
-    const entry = await page.evaluate(() => ({
-      cardTitle: document.querySelector('#pratica-16 h3')?.textContent || '',
-      hasLink: Boolean(document.querySelector('#openLabBtn')),
-      hasTopLink: Boolean(document.querySelector('#openLabTopBtn'))
+    await page.waitForFunction(() => Boolean(document.querySelector('#pratica-audio')), { timeout: 15000 });
+    const practice = await page.evaluate(() => ({
+      labCard: Boolean(document.querySelector('#pratica-16')),
+      topLink: Boolean(document.querySelector('#openLabTopBtn')),
+      text16: document.body.textContent.includes('1.6 Laboratório')
     }));
-    assert.match(entry.cardTitle, /Laboratório Sonoro/);
-    assert.equal(entry.hasLink, true);
-    assert.equal(entry.hasTopLink, true);
+    assert.equal(practice.labCard, false);
+    assert.equal(practice.topLink, false);
+    assert.equal(practice.text16, false);
 
-    await page.locator('#openLabBtn').click();
+    await page.locator('a[data-route="#/laboratorio"]').click();
     await page.waitForFunction(() => location.hash === '#/laboratorio'
       && window.rubaAudio?.labMode === true, { timeout: 30000 });
     assert.equal(await page.locator('h1').textContent(), 'Laboratório Sonoro');
@@ -144,22 +157,38 @@ test('Gate 2B1: dez bandas livres, teto combinado, curva real, bypass e reset', 
 test('Gate 2B1: audição livre continua, A/B aguarda, perfil persiste', { timeout: 180000 }, async () => {
   const { context, page, pageErrors } = await openLab(browser, baseUrl);
   try {
+    const initial = await page.evaluate(() => ({
+      compare: window.rubaAudio.compareMode,
+      aActive: document.querySelector('[data-lab-ab="A"]').classList.contains('is-active'),
+      trim: window.rubaAudio.labStaticTrimBase
+    }));
+    assert.equal(initial.compare, 'A', 'o Laboratório deve iniciar em A original');
+    assert.equal(initial.aActive, true);
+    assert.ok(initial.trim > 0);
+
     await page.locator('#labPlayToggleBtn').click();
     await page.waitForFunction(() => window.rubaAudio.isPlaying === true);
     await page.locator('[data-lab-band="5"]').click();
     await page.locator('#labGainNumber').fill('6');
     await page.locator('#labGainNumber').dispatchEvent('change');
     await page.waitForFunction(() => {
-      const buttons = [...document.querySelectorAll('[data-lab-ab]')];
-      return buttons.length === 2 && buttons.every((button) => button.disabled);
+      const a = document.querySelector('[data-lab-ab="A"]');
+      const b = document.querySelector('[data-lab-ab="B"]');
+      return a && b && !a.disabled && b.disabled;
     }, { timeout: 5000 });
     const pending = await page.evaluate(() => ({
       playing: window.rubaAudio.isPlaying,
-      buttons: [...document.querySelectorAll('[data-lab-ab]')].map((b) => b.disabled),
+      aDisabled: document.querySelector('[data-lab-ab="A"]').disabled,
+      bDisabled: document.querySelector('[data-lab-ab="B"]').disabled,
+      compare: window.rubaAudio.compareMode,
+      trim: window.rubaAudio.labStaticTrimBase,
       status: document.querySelector('#labAbStatus').textContent
     }));
-    assert.equal(pending.playing, true, 'a audição livre não pode parar durante a calibração A/B');
-    assert.ok(pending.buttons.every(Boolean));
+    assert.equal(pending.playing, true, 'a audição livre não pode parar durante a calibração do B');
+    assert.equal(pending.aDisabled, false, 'A original fica disponível de imediato');
+    assert.equal(pending.bDisabled, true);
+    assert.equal(pending.compare, 'A', 'a preparação do B não deve forçar B');
+    assert.ok(pending.trim < initial.trim, 'a curva atual deve orientar o trim, não o teto fixo de +12 dB');
     assert.match(pending.status, /Calibrando/);
 
     await page.waitForFunction(() => {
@@ -316,14 +345,14 @@ test('Gate 2B1: headroom estático no pior caso +12 dB com fonte 0 dBFS', { time
     assert.equal(result.frames, result.bufferFrames);
     assert.ok(result.cap.maxDb <= 12.01);
     assert.ok(result.trim > 0 && result.trim <= 1);
-    assert.ok(20 * Math.log10(result.peak) <= -1, `headroom 1.6: ${20 * Math.log10(result.peak)} dBTP`);
+    assert.ok(20 * Math.log10(result.peak) <= -1, `headroom do Laboratório: ${20 * Math.log10(result.peak)} dBTP`);
     assert.deepEqual(pageErrors, []);
   } finally {
     await context.close();
   }
 });
 
-test('Gate 2B1: headroom 1.6 em fonte real (piano) com +12 dB', { timeout: 180000 }, async () => {
+test('Gate 2B1: headroom do Laboratório em fonte real (piano) com +12 dB', { timeout: 180000 }, async () => {
   const { context, page, pageErrors } = await openLab(browser, baseUrl);
   try {
     await page.locator('[data-src="piano"]').click();
@@ -410,7 +439,7 @@ test('Gate 2B1: headroom 1.6 em fonte real (piano) com +12 dB', { timeout: 18000
     });
     assert.equal(result.frames, result.bufferFrames);
     assert.ok(result.cap.maxDb <= 12.01);
-    assert.ok(20 * Math.log10(result.truePeak4x) <= -1, `headroom 1.6 piano: ${20 * Math.log10(result.truePeak4x)} dBTP`);
+    assert.ok(20 * Math.log10(result.truePeak4x) <= -1, `headroom do Laboratório em piano: ${20 * Math.log10(result.truePeak4x)} dBTP`);
     assert.deepEqual(pageErrors, []);
   } finally {
     await context.close();

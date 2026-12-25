@@ -1158,7 +1158,7 @@
     if (!root) return;
     const locked = state.labAbPending || !state.labAbReady;
     root.querySelectorAll('[data-lab-ab]').forEach((button) => {
-      button.disabled = locked;
+      button.disabled = button.dataset.labAb === 'B' ? locked : false;
       button.classList.toggle('is-active', button.dataset.labAb === state.compare);
     });
     const status = root.querySelector('#labAbStatus');
@@ -1205,10 +1205,6 @@
     state.labAbReady = false;
     state.labAbSignature = '';
     window.rubaAudio.setLabAbTrim(1);
-    if (state.compare !== 'B') {
-      state.compare = 'B';
-      window.rubaAudio.applyCompareMode('B');
-    }
     state.labAbTimer = setTimeout(() => {
       state.labAbTimer = null;
       prepareLabAb();
@@ -1534,13 +1530,6 @@
         badgeBg: 'rgba(94,194,183,0.18)',
         badgeColor: '#6ee7b7',
         desc: 'Bancada prática interativa para operar filtros, ganho regional e bandas ISO com áudio.'
-      },
-      {
-        title: '1.6 Laboratório Sonoro — equalizador paramétrico de dez bandas',
-        badge: 'Ativo',
-        badgeBg: 'rgba(94,194,183,0.18)',
-        badgeColor: '#6ee7b7',
-        desc: 'Laboratório exclusivo com dez bandas, Fc/Q livres, perfis locais, comparação A/B em background e painel de análise.'
       }
     ];
 
@@ -1553,31 +1542,31 @@
         desc: 'Avaliação em 3 partes com comparação A/B e Caça a Picos e Vales.'
       },
       {
-        title: '3. Equalização & Alvos',
-        badge: 'Cap. 3',
+        title: '3. Laboratório Sonoro EQ. Paramétrico',
+        badge: 'Ativo',
+        badgeBg: 'rgba(94,194,183,0.18)',
+        badgeColor: '#6ee7b7',
+        desc: 'Equalizador de dez bandas com Fc, ganho e Q livres, teto combinado de +12 dB, perfis locais, A/B em background e painel de análise.'
+      },
+      {
+        title: '4. Equalização & Alvos',
+        badge: 'Cap. 4',
         badgeBg: 'rgba(245,158,11,0.16)',
         badgeColor: '#fbbf24',
         desc: 'Curvas isofônicas (Fletcher-Munson), equalização corretiva, shelves e alvos de frequência.'
       },
       {
-        title: '4. Teoria Musical',
+        title: '5. Teoria Musical',
         badge: 'Em breve',
         badgeBg: 'rgba(157,123,255,0.18)',
         badgeColor: '#d8c9ff',
         desc: 'Campo harmônico, graus, ciclo das quintas e percepção de intervalos musicais.'
-      },
-      {
-        title: '5. Escuta Ativa & Biblioteca',
-        badge: 'Em breve',
-        badgeBg: 'rgba(157,123,255,0.18)',
-        badgeColor: '#d8c9ff',
-        desc: 'Análise de mixagem, escuta crítica de timbres e acervo de referências sonoras.'
       }
     ];
 
     const badgeTone = (item) => item.badge === 'Ativo'
       ? 'teal'
-      : item.badge === 'Cap. 3'
+      : item.badge.startsWith('Cap.')
         ? 'amber'
         : 'violet';
 
@@ -1588,7 +1577,7 @@
             <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">1. Trilha de Aprendizagem</span>
             <h3 style="margin:4px 0 0;font-size:1.35rem">Carnaval de Frequências</h3>
           </div>
-          <span style="font-size:.84rem;color:var(--text-muted)">1.1 a 1.6 · 2.1 a 2.3</span>
+          <span style="font-size:.84rem;color:var(--text-muted)">1.1 a 1.5 · 2.1 a 2.3</span>
         </div>
         <div style="display:grid;gap:14px">
           ${steps.map((item) => `
@@ -1628,7 +1617,7 @@
           <p class="nav-group-label" style="color:#5ec2b7;font-size:.92rem;letter-spacing:.1em">Ouvidos Surdos do Ruba · v3.1-carnaval</p>
           <h1 style="margin:8px 0 12px;font-size:2.55rem;line-height:1.1">Treine o ouvido para enxergar frequências.</h1>
           <p style="margin:0 0 14px;font-size:1.3rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
-          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Comece por <strong>1. Trilha de Aprendizagem — Carnaval de Frequências</strong> (1.1 a 1.6) e avance para <strong>2. Teste de Frequências Sonoras — aprimore seu ouvido</strong> (2.1 a 2.3) com comparação A/B e Caça a Picos e Vales.</p>
+          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Comece por <strong>1. Trilha de Aprendizagem — Carnaval de Frequências</strong> (1.1 a 1.5) e avance para <strong>2. Teste de Frequências Sonoras — aprimore seu ouvido</strong> (2.1 a 2.3) com comparação A/B e Caça a Picos e Vales.</p>
         </div>
         <div class="ruba-hero-stage">
           <div class="ruba-vinyl-frame">
@@ -1861,19 +1850,6 @@
           <p style="margin:0;color:var(--text-muted);font-size:.98rem">Pronto para testar de ouvido com comparação A/B?</p>
           <button type="button" class="btn btn-primary" id="goToTestBtn">2. Abrir Teste →</button>
         </div>
-      </div>
-
-      <div class="card card-hero ruba-section-spaced" id="pratica-16">
-        <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">1.6 Prática</span>
-        <h3 style="margin:4px 0 8px">Laboratório Sonoro · Equalizador paramétrico de dez bandas</h3>
-        <p style="margin:0 0 12px;color:var(--text-muted);font-size:.98rem;line-height:1.6">Aprofunde o que foi visto em 1.1–1.5. Este laboratório é exclusivo da 1.6: dez bandas com Fc, ganho e Q livres, teto combinado de +12 dB, perfis locais, comparação A/B preparada em background e painel de análise do sinal.</p>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px">
-          <span class="ruba-ctx-chip">10 bandas paramétricas</span>
-          <span class="ruba-ctx-chip">Teto combinado +12 dB</span>
-          <span class="ruba-ctx-chip">A/B em background</span>
-          <span class="ruba-ctx-chip">Perfis + APO/JSON</span>
-        </div>
-        <a class="btn btn-primary" href="#/laboratorio" id="openLabBtn">Abrir 1.6 Laboratório Sonoro →</a>
       </div>
     `;
 
@@ -2147,7 +2123,7 @@
       <div class="card ruba-section-spaced" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
         <div>
           <h3 style="margin:0 0 4px">Quer rever 1. Carnaval de Frequências?</h3>
-          <p style="margin:0;color:var(--text-muted);font-size:.98rem">Volte para 1.1, 1.2, 1.3, 1.4, 1.5 e 1.6 quando quiser.</p>
+          <p style="margin:0;color:var(--text-muted);font-size:.98rem">Volte para 1.1, 1.2, 1.3, 1.4 e 1.5 quando quiser.</p>
         </div>
         <button type="button" class="btn btn-ghost" id="backToLearnBtn">← Voltar para 1. Carnaval de Frequências</button>
       </div>
@@ -2159,9 +2135,8 @@
           <div>
             <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">1. Trilha de Aprendizagem</span>
             <h2 style="margin:4px 0 4px;font-size:1.4rem">Carnaval de Frequências</h2>
-            <p style="margin:0;color:var(--text-muted);font-size:.96rem">1.1 Bloco Exclusivo · 1.2 Carnaval de rua · 1.3 Artista solo · 1.4 Festa geral · 1.5 Prática · 1.6 Laboratório — o Teste 2 aparece no final.</p>
+            <p style="margin:0;color:var(--text-muted);font-size:.96rem">1.1 Bloco Exclusivo · 1.2 Carnaval de rua · 1.3 Artista solo · 1.4 Festa geral · 1.5 Prática — o Teste 2 aparece no final.</p>
           </div>
-          <a class="btn btn-primary" href="#/laboratorio" id="openLabTopBtn">1.6 Laboratório Sonoro →</a>
         </div>
       </div>
     `;
@@ -2795,8 +2770,8 @@
     }
     state.labStatic = result;
     state.labSourceReady = Boolean(result);
-    state.compare = 'B';
-    audio.applyCompareMode('B');
+    state.compare = 'A';
+    audio.applyCompareMode('A');
     queueLabAb();
     const root = document.getElementById('app-root');
     if (root && state.mode === 'laboratorio') renderLaboratorio(root);
@@ -2850,6 +2825,7 @@
     ensureHeroResponsiveStyle();
     const audio = window.rubaAudio;
     if (!audio) return;
+    if (!state.labSourceReady) state.compare = 'A';
     audio.setTransitionMode(state.transitionMode);
     const selected = labSelectedBand();
     const active = activeLabProfile();
@@ -2869,7 +2845,7 @@
 
     root.innerHTML = `
       <header style="margin-bottom:8px">
-        <p class="nav-group-label" style="color:var(--cyan)">Ouvidos Surdos do Ruba · 1.6</p>
+        <p class="nav-group-label" style="color:var(--cyan)">Ouvidos Surdos do Ruba · 3</p>
         <h1 style="margin:4px 0 6px;font-size:1.85rem">Laboratório Sonoro</h1>
         <p style="margin:0;color:var(--text-muted)">Equalizador paramétrico de dez bandas · perfis de escuta · análise do processamento</p>
       </header>
@@ -2877,9 +2853,9 @@
       <div class="card card-hero ruba-section-spaced lab-shell">
         <div class="lab-shell-head">
           <div>
-            <span class="nav-group-label" style="color:var(--cyan)">1.6 Prática</span>
+            <span class="nav-group-label" style="color:var(--cyan)">3. Laboratório Sonoro EQ. Paramétrico</span>
             <h3 style="margin:4px 0 6px">Ouça, experimente, compare e guarde seu perfil</h3>
-            <p style="margin:0;color:var(--text-muted);font-size:.96rem">O equalizador abaixo é exclusivo desta prática. Ele não altera as demais práticas do app.</p>
+            <p style="margin:0;color:var(--text-muted);font-size:.96rem">O equalizador paramétrico abaixo é exclusivo deste laboratório e não altera as demais práticas do app.</p>
           </div>
           <div class="lab-carnival-mark" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span>
@@ -2895,9 +2871,9 @@
           </div>
         </div>
         <div class="lab-compare-row">
-          <button type="button" class="ab-card ${state.compare === 'A' ? 'is-active' : ''}" data-lab-ab="A" ${abLocked ? 'disabled' : ''}>
+          <button type="button" class="ab-card ${state.compare === 'A' ? 'is-active' : ''}" data-lab-ab="A">
             <strong>A · Original</strong>
-            <small>Sem o equalizador de 1.6</small>
+            <small>Sem o equalizador paramétrico</small>
           </button>
           <button type="button" class="ab-card ${state.compare === 'B' ? 'is-active' : ''}" data-lab-ab="B" ${abLocked ? 'disabled' : ''}>
             <strong>B · Equalizado</strong>
@@ -3440,7 +3416,7 @@
     });
     root.querySelectorAll('[data-lab-ab]').forEach((button) => {
       button.addEventListener('click', () => {
-        if (state.labAbPending || !state.labAbReady) return;
+        if (button.dataset.labAb === 'B' && (state.labAbPending || !state.labAbReady)) return;
         state.compare = button.dataset.labAb;
         audio.transitionTo(state.compare);
         renderLaboratorio(root);
@@ -3535,7 +3511,7 @@
     root.innerHTML = `
       ${renderHud({ showModeToggle: false })}
       <div class="card">
-        <h3>3. Equalização &amp; Alvos — Curva de Fletcher-Munson</h3>
+        <h3>4. Equalização &amp; Alvos — Curva de Fletcher-Munson</h3>
         <p style="line-height:1.65">As curvas isofônicas mostram que o ouvido exige mais energia em graves e agudos em volumes baixos. <strong>Peaking</strong> atua em um pico pontual; <strong>Shelf</strong> levanta ou corta uma ponta inteira.</p>
       </div>
     `;
@@ -3661,13 +3637,13 @@
     else if (hash === '#/teoria') {
       renderPlaceholder(
         root,
-        '4. Teoria Musical',
+        '5. Teoria Musical',
         'Módulo planejado para campo harmônico, graus, ciclo das quintas e intervalos.'
       );
     } else if (hash === '#/escuta-ativa') {
       renderPlaceholder(
         root,
-        '5. Escuta Ativa & Biblioteca',
+        'Escuta Ativa & Biblioteca',
         'Módulo planejado para análise de mixagem, escuta crítica e referências sonoras.'
       );
     } else if (hash === '#/biblioteca') {
