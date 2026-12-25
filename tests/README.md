@@ -1,4 +1,4 @@
-# Testes P1 — Ruba
+# Testes P1 e Gate 2 — Ruba
 
 ## Como rodar
 
@@ -22,7 +22,8 @@ PLAYWRIGHT_BROWSER=webkit PLAYWRIGHT_BROWSERS_PATH="$PWD/.playwright-browsers" n
 
 Neste ambiente Linux o WebKit do Playwright não abriu por falta de bibliotecas
 de sistema (`libevent`, `libavif`, `libmanette`). O teste em Safari/iPadOS real
-continua sendo validação externa obrigatória.
+continua sendo validação externa obrigatória. O Gate 1 teve 20 testes de
+baseline (153,8 s); com Gate 2 a suíte tem 27 testes (full run desta rodada: 27/27, 158,0 s).
 
 ## O que a suíte mede por software
 
@@ -51,6 +52,19 @@ continua sendo validação externa obrigatória.
   margem conservadora do FIR e verificação de sample peak/clipping.
 - **P1-D (`p1-full.test.mjs`)**: gating, silêncio, sinal curto, mono,
   estéreo e fallback explicitamente rotulado.
+- **Gate 2A (`gate2a.test.mjs`)**: transições A/B direta, crossfade e fade;
+  ganhos complementares; inversão no meio da rampa; cancelamento por nova
+  reprodução; soma linear de A/B no meio da transição; teto de headroom.
+- **Gate 2B1 (`gate2b.test.mjs`)**: dez bandas paramétricas, teto combinado
+  de +12 dB, aviso sem reposicionar o valor válido, curva real dos filtros,
+  bypass geral e por banda, reset, perfis locais versionados, persistência
+  após recarga e headroom estático no pior caso +12 dB com fonte 0 dBFS.
+- **Gate 2B2 (`gate2b.test.mjs`)**: exportação JSON versionada, texto
+  paramétrico, Equalizer APO/Peace com Preamp e importação JSON validada;
+  rejeição de JSON inválido sem corromper perfis.
+- **Gate 2C (`gate2b.test.mjs`)**: correlação estéreo e indicação de mono,
+  sample peak, true peak estimado 4×, RMS, clipping, headroom, espectro,
+  pré-calculado da fonte inteira e ausência de LUFS ao vivo sem gating.
 
 ## O que a suíte NÃO mede
 
@@ -72,3 +86,17 @@ continua sendo validação externa obrigatória.
   `silence` e não recebe valor integrado.
 - O headroom é atenuação estática; não há limiter nem compressor nesta
   etapa. A validação acústica e em iPadOS continua pendente.
+- O headroom da prática 1.6 usa o teto combinado de +12 dB, margem
+  conservadora de 2 dB no true peak e compensação do `abTrim` quando o
+  pareamento A/B eleva B. O limite é de sinal digital, não de SPL.
+- A comparação A/B da 1.6 é preparada em background; a audição livre
+  continua. Os testes verificam que A/B fica bloqueado durante a
+  preparação, mas não medem tempo de cache miss em todos os aparelhos.
+- A importação automática em Poweramp Equalizer e Wavelet não foi
+  comprovada; o app oferece o texto paramétrico e instruções manuais. A
+  sintaxe APO/Peace é validada no app; a importação real no Windows não é
+  testada aqui.
+- Não há biblioteca de referência de fones embutida: faltam dados com
+  procedência e licença adequadas.
+- O painel 2C usa AnalyserNode e o FIR 4× do runtime; não mede SPL,
+  resposta acústica do fone/caixa nem LUFS integrado ao vivo.

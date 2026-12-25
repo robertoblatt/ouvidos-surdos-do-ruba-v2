@@ -136,6 +136,38 @@ function rubaProcessBiquad(coef, state, x) {
   return y;
 }
 
+function rubaBiquadMagnitudeDb(coef, frequency, sampleRate) {
+  const w = 2 * Math.PI * Math.min(Math.max(frequency, 1), sampleRate * 0.49) / sampleRate;
+  const c1 = Math.cos(w);
+  const s1 = Math.sin(w);
+  const c2 = Math.cos(2 * w);
+  const s2 = Math.sin(2 * w);
+  const realNum = coef.b0 + coef.b1 * c1 + coef.b2 * c2;
+  const imagNum = -(coef.b1 * s1 + coef.b2 * s2);
+  const realDen = 1 + coef.a1 * c1 + coef.a2 * c2;
+  const imagDen = -(coef.a1 * s1 + coef.a2 * s2);
+  const num = Math.hypot(realNum, imagNum);
+  const den = Math.hypot(realDen, imagDen);
+  return 20 * Math.log10((num || 1e-12) / (den || 1e-12));
+}
+
+function rubaPeqBandMagnitudeDb(bands, frequencies, sampleRate, bypass = false) {
+  const result = new Float64Array(frequencies.length);
+  if (bypass || !Array.isArray(bands)) return result;
+  for (const band of bands) {
+    if (!band || band.enabled === false) continue;
+    const gain = Number(band.gainDb) || 0;
+    if (Math.abs(gain) < 1e-9) continue;
+    const freq = Math.min(Math.max(Number(band.freq) || 1000, 20), sampleRate * 0.49);
+    const q = Math.max(0.05, Number(band.q) || 1.4);
+    const coef = rubaDesignBiquad('peaking', freq, gain, q, sampleRate);
+    for (let i = 0; i < frequencies.length; i++) {
+      result[i] += rubaBiquadMagnitudeDb(coef, frequencies[i], sampleRate);
+    }
+  }
+  return result;
+}
+
 /*
  * Interpolador 4x para estimativa de true peak. É um FIR de janela
  * (Hann) com 8 taps por fase; o pico em 4x inclui as amostras originais
@@ -165,6 +197,30 @@ const RUBA_TRUE_PEAK_PHASES = (() => {
   }
   return phases;
 })();
+
+function rubaEstimateTruePeakFromChannel(data) {
+  const phases = RUBA_TRUE_PEAK_PHASES;
+  const ring = new Float64Array(2 * RUBA_TP_M);
+  let ringIndex = 0;
+  let peak = 0;
+  for (let i = 0; i < data.length; i++) {
+    const x = data[i];
+    const abs = Math.abs(x);
+    if (abs > peak) peak = abs;
+    ring[ringIndex] = x;
+    ringIndex = (ringIndex + 1) & 7;
+    if (i >= RUBA_TP_M) {
+      for (let phase = 0; phase < phases.length; phase++) {
+        const h = phases[phase];
+        let interpolated = 0;
+        for (let j = 0; j < 8; j++) interpolated += h[j] * ring[(i - 7 + j) & 7];
+        const value = Math.abs(interpolated);
+        if (value > peak) peak = value;
+      }
+    }
+  }
+  return peak;
+}
 
 function rubaComputeLoudness(chunkSums, hopFrames, frames, totalK, channelCount, samplePeak) {
   const meanSquare = frames > 0 ? totalK / frames : 0;
@@ -366,6 +422,8 @@ class RubaAudioEngine {
     // 1.3 / 2.x EQ Paramétrico (Peak / Dip)
     this.testFilter = null;
     this.abTrim = null;
+    this.branchAGain = null;
+    this.branchBGain = null;
 
     // Fontes e cache
     this.sourceNode = null;
@@ -386,6 +444,9 @@ class RubaAudioEngine {
     this.labBand = 'full';                          // 'full' | 'low' | 'mid' | 'high'
     this.regionEq = { region: 'none', gainDb: 0 };  // 'none' | 'low' | 'mid' | 'high'
     this.compareMode = 'A';                         // 'A' | 'B'
+    this.transitionMode = 'direct';                 // 'direct' | 'crossfade' | 'fade'
+    this.transitionDuration = 0.25;
+    this.transitionGap = 0.05;
     this.eqFreq = 1000;
     this.eqGainDb = 6;
     this.eqQ = 1.4;
@@ -393,6 +454,22 @@ class RubaAudioEngine {
     // P1-4: compensação estática de loudness e headroom (sem compressor).
     this.abTrimGainForB = 1;
     this.trimGainLevel = 0.92;
+    this.labEqBands = [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+      .map((freq, index) => ({ id: index + 1, freq, gainDb: 0, q: 1.4, enabled: true }));
+    this.labEqBypass = false;
+    this.labEqActive = false;
+    this.labEqAdvanced = false;
+    this.labEqNodes = [];
+    this.labEqMaxBoostDb = 12;
+    this.labEqAbTrim = 1;
+    this.labEqAbSignature = '';
+    this.labStaticTrim = null;
+    this.labStaticTrimBase = null;
+    this.labMode = false;
+    this.analyser = null;
+    this.analyserL = null;
+    this.analyserR = null;
+    this.splitter = null;
     this.calibration = null;
     this.calibrationSignature = '';
     this.bufferId = 0;
@@ -494,6 +571,11 @@ class RubaAudioEngine {
       // 1.3 / 2.x EQ Paramétrico (A/B)
       this.testFilter = this.makeFilter('peaking', this.eqFreq, this.eqQ, 0);
       this.abTrim = ctx.createGain();
+      this.labEqNodes = this.labEqBands.map((band) => this.makeFilter('peaking', band.freq, band.q, 0));
+      this.branchAGain = ctx.createGain();
+      this.branchBGain = ctx.createGain();
+      this.branchAGain.gain.value = 1;
+      this.branchBGain.gain.value = 0;
 
       // Ganho estático de headroom. Substitui o compressor dinâmico.
       this.trimGain = ctx.createGain();
@@ -514,11 +596,35 @@ class RubaAudioEngine {
       this.midPeak.connect(this.shelfHigh);
       this.shelfHigh.connect(this.regionTrim);
 
+      // A e B são ramos da mesma fonte: A sem o filtro de teste, B com o
+      // filtro de teste e o abTrim. A e B são somados no trimGain.
+      this.regionTrim.connect(this.branchAGain);
+      this.branchAGain.connect(this.trimGain);
       this.regionTrim.connect(this.testFilter);
-      this.testFilter.connect(this.abTrim);
-      this.abTrim.connect(this.trimGain);
+      let labEqPrevious = this.testFilter;
+      for (const node of this.labEqNodes) {
+        labEqPrevious.connect(node);
+        labEqPrevious = node;
+      }
+      labEqPrevious.connect(this.abTrim);
+      this.abTrim.connect(this.branchBGain);
+      this.branchBGain.connect(this.trimGain);
       this.trimGain.connect(this.masterGain);
       this.masterGain.connect(ctx.destination);
+
+      // Medição de saída (Gate 2C): analisadores paralelos; não alteram o som.
+      this.analyser = ctx.createAnalyser();
+      this.analyser.fftSize = 2048;
+      this.analyser.smoothingTimeConstant = 0.72;
+      this.splitter = ctx.createChannelSplitter(2);
+      this.analyserL = ctx.createAnalyser();
+      this.analyserL.fftSize = 2048;
+      this.analyserR = ctx.createAnalyser();
+      this.analyserR.fftSize = 2048;
+      this.masterGain.connect(this.analyser);
+      this.masterGain.connect(this.splitter);
+      this.splitter.connect(this.analyserL, 0);
+      this.splitter.connect(this.analyserR, 1);
 
       ctx.onstatechange = () => {
         if (this.ctx === ctx && ctx.state === 'closed') this.isPlaying = false;
@@ -526,6 +632,7 @@ class RubaAudioEngine {
 
       this.applyLabBand(this.labBand);
       this.applyRegionEQ(this.regionEq.region, this.regionEq.gainDb);
+      this.applyLabEq(this.labEqBands, this.labEqBypass, this.labEqActive);
       this.applyCompareMode(this.compareMode);
       return ctx;
     } catch (err) {
@@ -691,15 +798,219 @@ class RubaAudioEngine {
     this.compareMode = mode === 'B' ? 'B' : 'A';
     if (!this.testFilter || !this.ctx) return;
 
-    const tc = 0.015;
-    const activeGain = this.compareMode === 'B' ? this.eqGainDb : 0;
-
+    // O filtro de teste existe no ramo B e permanece no valor-alvo; quem
+    // seleciona A ou B são os ganhos dos ramos. Assim A e B podem coexistir
+    // durante um crossfade sem trocar o filtro no meio da transição.
     this.testFilter.type = 'peaking';
-    this.smoothParam(this.testFilter.frequency, this.eqFreq, tc);
-    this.smoothParam(this.testFilter.Q, this.eqQ, tc);
-    this.smoothParam(this.testFilter.gain, activeGain, tc);
-    // P1-4: compensação estática medida por K-weighting no trial.
-    this.smoothParam(this.abTrim.gain, this.compareMode === 'B' ? this.abTrimGainForB : 1, tc);
+    this.smoothParam(this.testFilter.frequency, this.eqFreq, 0.015);
+    this.smoothParam(this.testFilter.Q, this.eqQ, 0.015);
+    this.smoothParam(this.testFilter.gain, this.eqGainDb, 0.015);
+    this.smoothParam(this.abTrim.gain, this.abTrimGainForB, 0.015);
+    this.setBranchGainsDirect();
+  }
+
+  holdParam(param) {
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    if (param.cancelAndHoldAtTime) {
+      param.cancelAndHoldAtTime(now);
+    } else {
+      const current = Number(param.value);
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(Number.isFinite(current) ? current : 0, now);
+    }
+    return now;
+  }
+
+  setBranchGainsDirect() {
+    if (!this.branchAGain || !this.branchBGain || !this.ctx) return;
+    const now = this.holdParam(this.branchAGain.gain);
+    this.holdParam(this.branchBGain.gain);
+    const a = this.compareMode === 'A' ? 1 : 0;
+    const b = this.compareMode === 'B' ? 1 : 0;
+    const ramp = 0.008;
+    this.branchAGain.gain.linearRampToValueAtTime(a, now + ramp);
+    this.branchBGain.gain.linearRampToValueAtTime(b, now + ramp);
+  }
+
+  setTransitionMode(mode) {
+    this.transitionMode = ['direct', 'crossfade', 'fade'].includes(mode) ? mode : 'direct';
+    return this.transitionMode;
+  }
+
+  transitionTo(mode) {
+    const target = mode === 'B' ? 'B' : 'A';
+    if (!this.branchAGain || !this.branchBGain || !this.ctx) {
+      this.compareMode = target;
+      return false;
+    }
+    this.compareMode = target;
+    if (!this.isPlaying || this.transitionMode === 'direct') {
+      this.setBranchGainsDirect();
+      return true;
+    }
+
+    const now = this.holdParam(this.branchAGain.gain);
+    this.holdParam(this.branchBGain.gain);
+    const duration = Math.max(0.05, Number(this.transitionDuration) || 0.25);
+    const targetA = target === 'A' ? 1 : 0;
+    const targetB = target === 'B' ? 1 : 0;
+
+    if (this.transitionMode === 'fade') {
+      const half = duration / 2;
+      const gap = Math.max(0.02, Number(this.transitionGap) || 0.05);
+      // Esvazia o que estiver audível, mantém um breve silêncio e entra com o alvo.
+      this.branchAGain.gain.linearRampToValueAtTime(0, now + half);
+      this.branchBGain.gain.linearRampToValueAtTime(0, now + half);
+      const startIn = now + half + gap;
+      const targetParam = target === 'A' ? this.branchAGain.gain : this.branchBGain.gain;
+      targetParam.setValueAtTime(0, startIn);
+      targetParam.linearRampToValueAtTime(1, startIn + half);
+      return true;
+    }
+
+    // Crossfade linear. Os ganhos são complementares; para sinais correlacionados
+    // o pico da soma convexa não excede o maior pico de A/B.
+    this.branchAGain.gain.linearRampToValueAtTime(targetA, now + duration);
+    this.branchBGain.gain.linearRampToValueAtTime(targetB, now + duration);
+    return true;
+  }
+
+  applyLabEq(bands = this.labEqBands, bypass = this.labEqBypass, active = this.labEqActive) {
+    this.labEqBypass = Boolean(bypass);
+    this.labEqActive = Boolean(active);
+    if (Array.isArray(bands)) this.labEqBands = bands.map((band, index) => ({
+      id: band.id || index + 1,
+      freq: this.clamp(Number(band.freq) || [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000][index] || 1000, 20, 20000),
+      gainDb: this.clamp(Number(band.gainDb) || 0, -12, 12),
+      q: this.clamp(Number(band.q) || 1.4, 0.3, 10),
+      enabled: band.enabled !== false
+    }));
+    if (!this.labEqNodes || this.labEqNodes.length !== this.labEqBands.length) return;
+    for (let i = 0; i < this.labEqNodes.length; i++) {
+      const band = this.labEqBands[i];
+      const node = this.labEqNodes[i];
+      const effective = this.labEqActive && !this.labEqBypass && band.enabled;
+      node.type = 'peaking';
+      this.smoothParam(node.frequency, band.freq, 0.015);
+      this.smoothParam(node.Q, band.q, 0.015);
+      this.smoothParam(node.gain, effective ? band.gainDb : 0, 0.015);
+    }
+  }
+
+  setLabEqActive(active) {
+    this.labEqActive = Boolean(active);
+    this.applyLabEq(this.labEqBands, this.labEqBypass, this.labEqActive);
+  }
+
+  getLabEqResponse(freqs) {
+    if (!Array.isArray(freqs) || !freqs.length) return null;
+    const clean = freqs.map((f) => Math.max(0, Math.min(Number(f), 20000)));
+    if (clean.some((f) => !Number.isFinite(f))) return null;
+    const total = new Float64Array(clean.length);
+    if (!this.labEqNodes || this.labEqNodes.length !== this.labEqBands.length) return total;
+    if (!this.labEqActive || this.labEqBypass) return total;
+    const fArr = new Float32Array(clean);
+    const mag = new Float32Array(clean.length);
+    const phase = new Float32Array(clean.length);
+    for (const node of this.labEqNodes) {
+      node.getFrequencyResponse(fArr, mag, phase);
+      for (let i = 0; i < mag.length; i++) {
+        total[i] += 20 * Math.log10(Math.max(mag[i], 1e-6));
+      }
+    }
+    return total;
+  }
+
+  previewLabEqResponse(bands, bypass, freqs) {
+    const sr = this.ctx ? this.ctx.sampleRate : 48000;
+    return Array.from(rubaPeqBandMagnitudeDb(bands, freqs, sr, bypass));
+  }
+
+  getLabEqMaxBoost(bands, bypass = false) {
+    const sr = this.ctx ? this.ctx.sampleRate : 48000;
+    const freqs = [];
+    for (let i = 0; i < 512; i++) {
+      freqs.push(20 * Math.pow(1000, i / 511));
+    }
+    const response = rubaPeqBandMagnitudeDb(bands, freqs, sr, bypass);
+    let max = 0;
+    let at = 1000;
+    for (let i = 0; i < response.length; i++) {
+      if (response[i] > max) {
+        max = response[i];
+        at = freqs[i];
+      }
+    }
+    return { maxDb: max, atHz: at };
+  }
+
+  setLabAbTrim(value) {
+    const safe = this.clamp(Number(value) || 1, 0.1, 10);
+    this.labEqAbTrim = safe;
+    this.abTrimGainForB = safe;
+    if (this.abTrim) this.smoothParam(this.abTrim.gain, safe, 0.015);
+    if (this.labStaticTrimBase) {
+      // O pareamento A/B pode elevar B quando o perfil tem cortes. O trim
+      // estático base cobre o teto de +12 dB; aqui reservamos a elevação do
+      // abTrim para que a soma A/B continue dentro do alvo de headroom.
+      const compensated = this.labStaticTrimBase / Math.max(1, safe);
+      this.labStaticTrim = compensated;
+      this.trimGainLevel = compensated;
+      if (this.trimGain) this.smoothParam(this.trimGain.gain, compensated, 0.015);
+    }
+    return safe;
+  }
+
+  cancelCalibrationPending() {
+    this.calibrationGeneration += 1;
+    this.calibrationPromise = null;
+    this.calibrationJobSignature = '';
+    this.calibrationPending = false;
+    this.calibrationReady = false;
+    this.emitCalibrationState();
+  }
+
+  async enterLabMode() {
+    if (!this.prepareContext()) return null;
+    const source = await this.ensureSourceAnalysis();
+    if (!source) return null;
+    this.labMode = true;
+    this.labEqActive = true;
+    this.labEqBypass = false;
+    this.eqGainDb = 0;
+    this.eqFreq = 1000;
+    this.abTrimGainForB = 1;
+    this.labEqAbTrim = 1;
+    this.labEqAbSignature = '';
+    if (this.abTrim) this.smoothParam(this.abTrim.gain, 1, 0.015);
+
+    const maxBoost = Math.pow(10, this.labEqMaxBoostDb / 20);
+    const trueSafety = Math.pow(10, RUBA_TRUE_PEAK_SAFETY_DB / 20);
+    const targetSample = Math.pow(10, RUBA_HEADROOM_TARGET_DB / 20);
+    const targetTrue = Math.pow(10, RUBA_TRUE_PEAK_TARGET_DB / 20);
+    const weightedSample = source.samplePeak * maxBoost;
+    const weightedTrue = source.truePeak * maxBoost * trueSafety;
+    let trim = 1;
+    if (weightedSample > 0) trim = Math.min(trim, targetSample / (weightedSample * RUBA_MASTER_MAX));
+    if (weightedTrue > 0) trim = Math.min(trim, targetTrue / (weightedTrue * RUBA_MASTER_MAX));
+    this.labStaticTrim = Number.isFinite(trim) ? Math.max(0.0001, trim) : 1;
+    this.labStaticTrimBase = this.labStaticTrim;
+    this.trimGainLevel = this.labStaticTrim;
+    if (this.trimGain) this.smoothParam(this.trimGain.gain, this.trimGainLevel, 0.015);
+    this.applyLabEq(this.labEqBands, this.labEqBypass, true);
+    this.applyCompareMode('B');
+    return {
+      sourceId: this.getSourceId(),
+      trim: this.labStaticTrim,
+      maxBoostDb: this.labEqMaxBoostDb,
+      frames: source.frames
+    };
+  }
+
+  leaveLabMode() {
+    this.labMode = false;
+    this.labEqActive = false;
+    this.applyLabEq(this.labEqBands, true, false);
   }
 
   getCompositeResponse(freqs) {
@@ -722,9 +1033,12 @@ class RubaAudioEngine {
       this.labHighB,
       this.shelfLow,
       this.midPeak,
-      this.shelfHigh,
-      this.testFilter
+      this.shelfHigh
     ].filter(Boolean);
+    if (this.compareMode === 'B' && this.testFilter) nodes.push(this.testFilter);
+    if (this.compareMode === 'B' && this.labEqActive && !this.labEqBypass && this.labEqNodes) {
+      for (const node of this.labEqNodes) nodes.push(node);
+    }
 
     for (const node of nodes) {
       node.getFrequencyResponse(fArr, mag, phase);
@@ -736,7 +1050,9 @@ class RubaAudioEngine {
 
     // Ganhos lineares reais do caminho de EQ/headroom. O masterGain é o
     // controle de volume do usuário e fica fora da curva de EQ (rotulado na UI).
-    const gains = [this.labGain, this.regionTrim, this.abTrim, this.trimGain, this.masterGain]
+    const gainNodes = [this.labGain, this.regionTrim, this.trimGain, this.masterGain];
+    if (this.compareMode === 'B') gainNodes.splice(2, 0, this.abTrim);
+    const gains = gainNodes
       .filter(Boolean)
       .map((node) => Number(node.gain.value))
       .filter((value) => Number.isFinite(value));
@@ -759,6 +1075,58 @@ class RubaAudioEngine {
 
   getContextState() {
     return this.ctx ? this.ctx.state : 'none';
+  }
+
+  getLiveMetrics() {
+    if (!this.analyser || !this.analyserL || !this.analyserR) return null;
+    const n = this.analyser.fftSize;
+    const mono = new Float32Array(n);
+    const left = new Float32Array(n);
+    const right = new Float32Array(n);
+    this.analyser.getFloatTimeDomainData(mono);
+    this.analyserL.getFloatTimeDomainData(left);
+    this.analyserR.getFloatTimeDomainData(right);
+    const spectrum = new Float32Array(this.analyser.frequencyBinCount);
+    this.analyser.getFloatFrequencyData(spectrum);
+
+    let peak = 0;
+    let sum = 0;
+    let sumL = 0;
+    let sumR = 0;
+    let dot = 0;
+    for (let i = 0; i < n; i++) {
+      peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
+      sumL += left[i] * left[i];
+      sumR += right[i] * right[i];
+      dot += left[i] * right[i];
+    }
+    const rms = Math.sqrt((sumL + sumR) / (2 * n));
+    sum = sumL;
+    const truePeak = Math.max(
+      rubaEstimateTruePeakFromChannel(left),
+      rubaEstimateTruePeakFromChannel(right)
+    );
+    const stereo = this.sourceType === 'pink'
+      ? false
+      : (this.sourceAnalysis ? this.sourceAnalysis.channelsAnalyzed > 1 : true);
+    const correlation = stereo && sumL > 1e-12 && sumR > 1e-12
+      ? dot / Math.sqrt(sumL * sumR)
+      : null;
+    return {
+      samplePeak: peak,
+      samplePeakDb: 20 * Math.log10(Math.max(peak, 1e-12)),
+      truePeak,
+      truePeakDb: 20 * Math.log10(Math.max(truePeak, 1e-12)),
+      rms,
+      rmsDb: 20 * Math.log10(Math.max(rms, 1e-12)),
+      headroomDb: peak > 0 ? 20 * Math.log10(1 / peak) : null,
+      clipping: peak > 1,
+      correlation,
+      stereo,
+      spectrum,
+      bins: spectrum.length,
+      sampleRate: this.ctx.sampleRate
+    };
   }
 
   getAnalysisBuffer() {
@@ -849,6 +1217,14 @@ class RubaAudioEngine {
     if (Math.abs(eqGainDb) > 1e-7) {
       bFilters.push(rubaDesignBiquad('peaking', eqFreq, eqGainDb, eqQ, sampleRate));
     }
+    if (Array.isArray(config.labEq)) {
+      for (const band of config.labEq) {
+        if (!band || band.enabled === false || config.labEqBypass) continue;
+        const gain = Number(band.gainDb) || 0;
+        if (Math.abs(gain) < 1e-9) continue;
+        bFilters.push(rubaDesignBiquad('peaking', band.freq, gain, band.q || 1.4, sampleRate));
+      }
+    }
 
     return {
       commonFilters: common,
@@ -865,6 +1241,14 @@ class RubaAudioEngine {
     const eqFreq = config.eqFreq === undefined ? this.eqFreq : config.eqFreq;
     const eqGainDb = config.eqGainDb === undefined ? this.eqGainDb : config.eqGainDb;
     const eqQ = config.eqQ === undefined ? this.eqQ : config.eqQ;
+    const labEqKey = Array.isArray(config.labEq)
+      ? config.labEq.map((band) => [
+        band.enabled === false ? 0 : 1,
+        Number(band.freq) || 0,
+        Number(band.gainDb) || 0,
+        Number(band.q) || 0
+      ].join(',')).join(';') + '|' + (config.labEqBypass ? '1' : '0')
+      : '';
     return [
       this.sourceType,
       this.sourceType === 'buffer' ? this.audioBufferId : this.pinkBufferId,
@@ -874,7 +1258,8 @@ class RubaAudioEngine {
       eqFreq,
       eqGainDb,
       eqQ,
-      this.ctx ? this.ctx.sampleRate : 0
+      this.ctx ? this.ctx.sampleRate : 0,
+      labEqKey
     ].join('|');
   }
 
@@ -885,7 +1270,9 @@ class RubaAudioEngine {
       regionEq: { region: regionEq.region, gainDb: regionEq.gainDb },
       eqFreq: config.eqFreq === undefined ? this.eqFreq : config.eqFreq,
       eqGainDb: config.eqGainDb === undefined ? this.eqGainDb : config.eqGainDb,
-      eqQ: config.eqQ === undefined ? this.eqQ : config.eqQ
+      eqQ: config.eqQ === undefined ? this.eqQ : config.eqQ,
+      labEq: Array.isArray(config.labEq) ? config.labEq.map((band) => ({ ...band })) : null,
+      labEqBypass: config.labEqBypass === true
     };
   }
 
@@ -1106,7 +1493,14 @@ class RubaAudioEngine {
     this.abTrimGainForB = cal.abTrimGainForB;
     this.trimGainLevel = cal.headroomTrim;
     if (this.trimGain) this.smoothParam(this.trimGain.gain, this.trimGainLevel, 0.015);
-    this.applyCompareMode(this.compareMode);
+    // A calibração atualiza os ganhos de pareamento, mas não deve cancelar
+    // uma transição A/B em andamento nem reposicionar os ramos.
+    if (this.testFilter) {
+      this.smoothParam(this.testFilter.frequency, this.eqFreq, 0.015);
+      this.smoothParam(this.testFilter.Q, this.eqQ, 0.015);
+      this.smoothParam(this.testFilter.gain, this.eqGainDb, 0.015);
+    }
+    if (this.abTrim) this.smoothParam(this.abTrim.gain, this.abTrimGainForB, 0.015);
   }
 
   emitCalibrationState() {

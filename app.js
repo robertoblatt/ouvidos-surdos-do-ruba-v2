@@ -910,6 +910,13 @@
     return `${value > 0 ? '+' : '-'}${abs} dB`;
   }
 
+  function formatFreqApprox(freq) {
+    const value = Number(freq) || 0;
+    return value >= 1000
+      ? `${(value / 1000).toFixed(1).replace('.', ',')} kHz`
+      : `${Math.round(value)} Hz`;
+  }
+
   function getBandMastery(source, freq) {
     const entry = stats.bands[`${source}:${freq}`];
     if (!entry || !entry.tries) return { ratio: 0, tries: 0, cls: '' };
@@ -932,6 +939,10 @@
       const parsed = raw === null ? NaN : Number(raw);
       return Number.isFinite(parsed) ? Math.max(0, Math.min(100, parsed)) : 50;
     })(),
+    transitionMode: (() => {
+      const saved = localStorage.getItem('ruba_ab_transition');
+      return ['direct', 'crossfade', 'fade'].includes(saved) ? saved : 'direct';
+    })(),
     labBand: 'full',
     labRegion: 'low',
     labRegionGain: 0,
@@ -952,6 +963,25 @@
     calibrationFallback: false,
     calibrationMethod: null,
     preparedRound: null,
+    labBands: [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+      .map((freq, index) => ({ id: index + 1, freq, gainDb: 0, q: 1.4, enabled: true })),
+    labBypass: false,
+    labAdvanced: false,
+    labSelected: 3,
+    labProfiles: [],
+    labActiveProfileId: null,
+    labProfileName: 'Meu perfil',
+    labDirty: false,
+    labWarning: '',
+    labAbPending: false,
+    labAbReady: false,
+    labAbSignature: '',
+    labAbToken: 0,
+    labAbTimer: null,
+    labMeterFrame: 0,
+    labStatic: null,
+    labSourceReady: false,
+    labEntering: false,
     roundId: 0,
     snapshot: null,
     recordedRoundId: 0,
@@ -959,6 +989,246 @@
     score: 0,
     rounds: 0
   };
+
+  const LAB_PROFILE_KEY = 'ruba_lab_profiles_v1';
+  const LAB_ACTIVE_KEY = 'ruba_lab_active_v1';
+  const LAB_MAX_COMBINED_DB = 12;
+
+  function defaultLabBands() {
+    return [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+      .map((freq, index) => ({ id: index + 1, freq, gainDb: 0, q: 1.4, enabled: true }));
+  }
+
+  function normalizeLabBands(input) {
+    const fallback = defaultLabBands();
+    if (!Array.isArray(input) || input.length !== 10) return fallback;
+    return fallback.map((base, index) => {
+      const band = input[index] || {};
+      return {
+        id: index + 1,
+        freq: Math.min(20000, Math.max(20, Number(band.freq) || base.freq)),
+        gainDb: Math.min(12, Math.max(-12, Number(band.gainDb) || 0)),
+        q: Math.min(10, Math.max(0.3, Number(band.q) || 1.4)),
+        enabled: band.enabled !== false
+      };
+    });
+  }
+
+  function normalizeLabProfile(profile) {
+    if (!profile || typeof profile !== 'object') return null;
+    return {
+      version: 1,
+      id: String(profile.id || `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`),
+      name: String(profile.name || 'Meu perfil').trim().slice(0, 60) || 'Meu perfil',
+      bands: normalizeLabBands(profile.bands),
+      bypass: Boolean(profile.bypass),
+      advanced: Boolean(profile.advanced)
+    };
+  }
+
+  function loadLabProfiles() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(LAB_PROFILE_KEY) || '[]');
+      state.labProfiles = [];
+      if (!Array.isArray(parsed)) throw new Error('profiles');
+      const ids = new Set();
+      const names = new Set();
+      let repaired = false;
+      for (const raw of parsed) {
+        if (!raw || !Array.isArray(raw.bands) || raw.bands.length !== 10) {
+          repaired = true;
+          continue;
+        }
+        const profile = normalizeLabProfile(raw);
+        if (!profile) {
+          repaired = true;
+          continue;
+        }
+        let id = profile.id;
+        let guard = 2;
+        while (ids.has(id)) {
+          id = `${profile.id}_${guard}`;
+          guard += 1;
+          repaired = true;
+        }
+        profile.id = id;
+        const baseName = profile.name;
+        let name = baseName;
+        guard = 2;
+        while (names.has(name.toLowerCase())) {
+          name = `${baseName} (${guard})`;
+          guard += 1;
+          repaired = true;
+        }
+        profile.name = name;
+        ids.add(profile.id);
+        names.add(name.toLowerCase());
+        state.labProfiles.push(profile);
+      }
+      if (repaired) state.labWarning = 'Alguns perfis locais inválidos ou duplicados foram corrigidos.';
+    } catch {
+      state.labProfiles = [];
+      state.labWarning = 'Os perfis locais estavam corrompidos e foram ignorados.';
+    }
+    const savedActive = localStorage.getItem(LAB_ACTIVE_KEY);
+    const active = state.labProfiles.find((profile) => profile.id === savedActive) || null;
+    if (active) {
+      state.labActiveProfileId = active.id;
+      state.labBands = active.bands.map((band) => ({ ...band }));
+      state.labBypass = active.bypass;
+      state.labAdvanced = active.advanced;
+      state.labProfileName = active.name;
+    }
+  }
+
+  function saveLabProfiles() {
+    try {
+      localStorage.setItem(LAB_PROFILE_KEY, JSON.stringify(state.labProfiles));
+      localStorage.setItem(LAB_ACTIVE_KEY, state.labActiveProfileId || '');
+    } catch {
+      state.labWarning = 'Não foi possível gravar os perfis no armazenamento local.';
+    }
+  }
+
+  function activeLabProfile() {
+    return state.labProfiles.find((profile) => profile.id === state.labActiveProfileId) || null;
+  }
+
+  function uniqueLabProfileName(base) {
+    const root = String(base || 'Meu perfil').trim().slice(0, 50) || 'Meu perfil';
+    const names = new Set(state.labProfiles.map((profile) => profile.name.toLowerCase()));
+    if (!names.has(root.toLowerCase())) return root;
+    let index = 2;
+    while (names.has(`${root} (${index})`.toLowerCase())) index += 1;
+    return `${root} (${index})`;
+  }
+
+  function labMaxBandGain() {
+    return state.labAdvanced ? 12 : 6;
+  }
+
+  function validateLabCandidate(candidate) {
+    if (!Array.isArray(candidate) || candidate.length !== 10) {
+      return { ok: false, warning: 'Configuração de equalização inválida.' };
+    }
+    const maxBandGain = labMaxBandGain();
+    for (const band of candidate) {
+      if (!Number.isFinite(band.freq) || band.freq < 20 || band.freq > 20000) {
+        return { ok: false, warning: 'Frequência central fora da faixa permitida (20 Hz–20 kHz).' };
+      }
+      if (!Number.isFinite(band.q) || band.q < 0.3 || band.q > 10) {
+        return { ok: false, warning: 'Fator Q fora da faixa permitida (0,3–10).' };
+      }
+      if (Math.abs(band.gainDb) > maxBandGain + 1e-9) {
+        return { ok: false, warning: `Ganho máximo de ±${maxBandGain} dB. Ative a faixa avançada para usar ±12 dB.` };
+      }
+    }
+    const audio = window.rubaAudio;
+    if (!audio) return { ok: true };
+    const peak = audio.getLabEqMaxBoost(candidate, state.labBypass);
+    if (peak.maxDb > LAB_MAX_COMBINED_DB + 1e-4) {
+      return {
+        ok: false,
+        warning: `Teto combinado de +${LAB_MAX_COMBINED_DB} dB atingido em aproximadamente ${formatFreqApprox(peak.atHz)}. Reduza o reforço de outra banda ou ajuste esta frequência.`
+      };
+    }
+    return { ok: true };
+  }
+
+  function applyLabStateToAudio() {
+    const audio = window.rubaAudio;
+    if (!audio) return;
+    audio.applyLabEq(state.labBands, state.labBypass, true);
+  }
+
+  function getLabTrialConfig() {
+    return {
+      labBand: 'full',
+      regionEq: { region: 'none', gainDb: 0 },
+      eqFreq: 1000,
+      eqGainDb: 0,
+      eqQ: PEAK_Q,
+      labEq: state.labBands.map((band) => ({ ...band })),
+      labEqBypass: state.labBypass
+    };
+  }
+
+  function syncLabAbUi() {
+    const root = document.getElementById('app-root');
+    if (!root) return;
+    const locked = state.labAbPending || !state.labAbReady;
+    root.querySelectorAll('[data-lab-ab]').forEach((button) => {
+      button.disabled = locked;
+      button.classList.toggle('is-active', button.dataset.labAb === state.compare);
+    });
+    const status = root.querySelector('#labAbStatus');
+    if (status) {
+      status.textContent = state.labAbPending
+        ? 'Calibrando comparação A/B (loudness e headroom)...'
+        : state.labAbReady
+          ? 'Comparação A/B pronta.'
+          : 'A comparação A/B será liberada após a calibração.';
+    }
+  }
+
+  function prepareLabAb() {
+    if (state.mode !== 'laboratorio') return;
+    const audio = window.rubaAudio;
+    if (!audio) return;
+    const config = getLabTrialConfig();
+    const signature = audio.getCalibrationSignature(config);
+    const token = state.labAbToken;
+    state.labAbSignature = signature;
+    state.labAbPending = true;
+    state.labAbReady = false;
+    syncLabAbUi();
+    audio.prefetchTrial(config).then((calibration) => {
+      if (token !== state.labAbToken || state.mode !== 'laboratorio' || !calibration) return;
+      audio.setLabAbTrim(calibration.abTrimGainForB);
+      state.labAbReady = true;
+      state.labAbPending = false;
+      syncLabAbUi();
+    }).catch(() => {
+      if (token === state.labAbToken) {
+        state.labAbPending = false;
+        state.labAbReady = false;
+        syncLabAbUi();
+      }
+    });
+  }
+
+  function queueLabAb() {
+    if (state.mode !== 'laboratorio' || !window.rubaAudio) return;
+    clearTimeout(state.labAbTimer);
+    state.labAbToken += 1;
+    state.labAbPending = true;
+    state.labAbReady = false;
+    state.labAbSignature = '';
+    window.rubaAudio.setLabAbTrim(1);
+    if (state.compare !== 'B') {
+      state.compare = 'B';
+      window.rubaAudio.applyCompareMode('B');
+    }
+    state.labAbTimer = setTimeout(() => {
+      state.labAbTimer = null;
+      prepareLabAb();
+    }, 350);
+    syncLabAbUi();
+  }
+
+  function commitLabBands(candidate, options = {}) {
+    const validation = validateLabCandidate(candidate);
+    if (!validation.ok) {
+      state.labWarning = validation.warning;
+      return false;
+    }
+    state.labBands = candidate.map((band) => ({ ...band }));
+    state.labWarning = '';
+    state.labDirty = true;
+    applyLabStateToAudio();
+    if (options.invalidate !== false) queueLabAb();
+    return true;
+  }
 
   function makeRoundSnapshot() {
     return {
@@ -1161,7 +1431,7 @@
     });
   }
 
-  function renderSourceRow() {
+  function renderSourceRow(options = {}) {
     const locked = state.mode === 'teste' && state.answered;
     return `
       <div class="source-row">
@@ -1176,7 +1446,7 @@
         </label>
       </div>
       ${state.loadingSource ? `<p style="font-size:.95rem;color:var(--cyan);margin:8px 0 0">Carregando faixa...</p>` : ''}
-      <p id="calibrationStatus" style="font-size:.9rem;color:${state.calibrationError ? 'var(--accent-amber)' : 'var(--text-muted)'};margin:8px 0 0" role="status">${
+      ${options.lab ? '' : `<p id="calibrationStatus" style="font-size:.9rem;color:${state.calibrationError ? 'var(--accent-amber)' : 'var(--text-muted)'};margin:8px 0 0" role="status">${
         state.calibrationPending
           ? 'Calibrando análise completa (pico, true peak e loudness BS.1770-4)...'
           : state.calibrationError
@@ -1184,9 +1454,25 @@
             : state.calibrationReady && state.calibrationFallback
               ? 'Fallback K-weighted: sinal curto/silencioso; não é BS.1770-4 completo.'
               : ''
-      }</p>
+      }</p>`}
       ${state.audioError ? `<p style="font-size:.95rem;color:var(--accent-amber);margin:8px 0 0">${escapeHtml(state.audioError)}</p>` : ''}
       ${state.fileName && state.source === 'file' ? `<p style="font-size:.95rem;color:var(--cyan);margin:8px 0 0">Arquivo local: ${escapeHtml(state.fileName)}</p>` : ''}
+    `;
+  }
+
+  function renderTransitionControl() {
+    const options = [
+      ['direct', 'Direta'],
+      ['crossfade', 'Crossfade'],
+      ['fade', 'Fade-out/in']
+    ];
+    return `
+      <div class="lab-bands" style="margin-top:10px;align-items:center;gap:8px">
+        <span style="font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">Transição A/B</span>
+        ${options.map(([value, label]) => `
+          <button type="button" class="pill-btn ${state.transitionMode === value ? 'is-active' : ''}" data-transition-mode="${value}">${label}</button>
+        `).join('')}
+      </div>
     `;
   }
 
@@ -1406,6 +1692,7 @@
   function renderPercepcao(root) {
     ensureHeroResponsiveStyle();
     const audio = window.rubaAudio;
+    audio.setTransitionMode(state.transitionMode);
     audio.setVolume(state.volume);
     // Prepara a cadeia mesmo antes do primeiro play para que o gráfico venha
     // de getFrequencyResponse() dos nós reais, não de uma curva ilustrativa.
@@ -1556,6 +1843,7 @@
                 <button type="button" class="pill-btn ${state.previewGain === 0 ? 'is-active' : ''}" data-preview-gain="0">0 dB</button>
                 <button type="button" class="pill-btn ${state.previewGain === -6 ? 'is-active' : ''}" data-preview-gain="-6">Vale -6</button>
               </div>
+              ${renderTransitionControl()}
               <canvas class="eq-canvas" id="labPreviewCanvas"></canvas>
               <p style="margin:6px 0 0;font-size:.74rem;color:var(--text-muted)">Curva real da cadeia (volume incluído).</p>
             </div>
@@ -1832,6 +2120,7 @@
             <small>Com EQ Peaking (Boost ou Cut)</small>
           </button>
         </div>
+        ${renderTransitionControl()}
       </div>
       ${testAnswerBlock}
       ${nextTestCard}
@@ -2081,7 +2370,7 @@
         if (state.previewGain === 0) state.previewGain = 6;
         audio.setTestEQ(state.previewFreq, state.previewGain, PEAK_Q);
         state.compare = 'B';
-        audio.applyCompareMode('B');
+        audio.transitionTo('B');
         renderPercepcao(root);
       });
     });
@@ -2091,11 +2380,11 @@
         state.previewGain = Number(btn.dataset.previewGain);
         if (state.previewGain === 0) {
           state.compare = 'A';
-          audio.applyCompareMode('A');
+          audio.transitionTo('A');
         } else {
           audio.setTestEQ(state.previewFreq, state.previewGain, PEAK_Q);
           state.compare = 'B';
-          audio.applyCompareMode('B');
+          audio.transitionTo('B');
         }
         renderPercepcao(root);
       });
@@ -2115,7 +2404,18 @@
       btn.addEventListener('click', () => {
         if (state.calibrationPending || !state.calibrationReady) return;
         state.compare = btn.dataset.ab;
-        audio.applyCompareMode(state.compare);
+        audio.transitionTo(state.compare);
+        renderPercepcao(root);
+      });
+    });
+
+    root.querySelectorAll('[data-transition-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.transitionMode;
+        if (!['direct', 'crossfade', 'fade'].includes(mode)) return;
+        state.transitionMode = mode;
+        localStorage.setItem('ruba_ab_transition', mode);
+        audio.setTransitionMode(mode);
         renderPercepcao(root);
       });
     });
@@ -2163,7 +2463,7 @@
         state.answered = true;
         recordBandResult(snapshot.source, snapshot.target.freq, ok);
         state.compare = 'B';
-        audio.applyCompareMode('B');
+        audio.transitionTo('B');
         renderPercepcao(root);
         return;
       }
@@ -2178,7 +2478,7 @@
         state.answered = true;
         recordBandResult(snapshot.source, snapshot.target.freq, ok);
         state.compare = 'B';
-        audio.applyCompareMode('B');
+        audio.transitionTo('B');
         renderPercepcao(root);
         return;
       }
@@ -2195,7 +2495,7 @@
       state.answered = true;
       recordBandResult(snapshot.source, snapshot.target.freq, ok);
       state.compare = 'B';
-      audio.applyCompareMode('B');
+      audio.transitionTo('B');
       renderPercepcao(root);
     });
 
@@ -2209,6 +2509,1005 @@
       scheduleGraphRefresh(root);
     }
     maybePrepareNextRound();
+  }
+
+  const LAB_GRAPH = { left: 44, right: 12, top: 16, bottom: 28, minF: 20, maxF: 20000, minDb: -12, maxDb: 12 };
+
+  function labFreqToX(freq, width) {
+    const t = Math.log(Math.max(20, Math.min(20000, freq)) / 20) / Math.log(1000);
+    return LAB_GRAPH.left + t * (width - LAB_GRAPH.left - LAB_GRAPH.right);
+  }
+
+  function labXToFreq(x, width) {
+    const t = Math.max(0, Math.min(1, (x - LAB_GRAPH.left) / (width - LAB_GRAPH.left - LAB_GRAPH.right)));
+    return 20 * Math.pow(1000, t);
+  }
+
+  function labDbToY(db, height) {
+    const t = (Math.max(LAB_GRAPH.minDb, Math.min(LAB_GRAPH.maxDb, db)) - LAB_GRAPH.minDb)
+      / (LAB_GRAPH.maxDb - LAB_GRAPH.minDb);
+    return height - LAB_GRAPH.bottom - t * (height - LAB_GRAPH.top - LAB_GRAPH.bottom);
+  }
+
+  function labYToDb(y, height) {
+    const t = 1 - (y - LAB_GRAPH.top) / (height - LAB_GRAPH.top - LAB_GRAPH.bottom);
+    return LAB_GRAPH.minDb + Math.max(0, Math.min(1, t)) * (LAB_GRAPH.maxDb - LAB_GRAPH.minDb);
+  }
+
+  function drawLabEqGraph(canvas, bands, selected, bypass) {
+    if (!canvas) return;
+    const audio = window.rubaAudio;
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(300, rect.width || 640);
+    const height = Math.max(220, rect.height || 260);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const grad = ctx.createLinearGradient(0, LAB_GRAPH.top, 0, height - LAB_GRAPH.bottom);
+    grad.addColorStop(0, 'rgba(176,148,255,0.10)');
+    grad.addColorStop(0.5, 'rgba(94,194,183,0.05)');
+    grad.addColorStop(1, 'rgba(18,16,38,0.10)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(LAB_GRAPH.left, LAB_GRAPH.top, width - LAB_GRAPH.left - LAB_GRAPH.right, height - LAB_GRAPH.top - LAB_GRAPH.bottom);
+
+    ctx.strokeStyle = 'rgba(176,148,255,0.16)';
+    ctx.lineWidth = 1;
+    for (const f of [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]) {
+      const x = labFreqToX(f, width);
+      ctx.beginPath();
+      ctx.moveTo(x, LAB_GRAPH.top);
+      ctx.lineTo(x, height - LAB_GRAPH.bottom);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(226,218,247,0.61)';
+      ctx.font = '10px ui-monospace,monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(formatFreq(f).replace(' Hz', '').replace(' kHz', 'k'), x, height - 8);
+    }
+    for (const db of [-12, -6, 0, 6, 12]) {
+      const y = labDbToY(db, height);
+      ctx.strokeStyle = db === 0 ? 'rgba(94,194,183,0.45)' : 'rgba(176,148,255,0.12)';
+      ctx.beginPath();
+      ctx.moveTo(LAB_GRAPH.left, y);
+      ctx.lineTo(width - LAB_GRAPH.right, y);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(226,218,247,0.6)';
+      ctx.font = '10px ui-monospace,monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(db === 0 ? '0' : `${db > 0 ? '+' : ''}${db}`, LAB_GRAPH.left - 6, y + 3);
+    }
+
+    const freqs = [];
+    for (let i = 0; i < 320; i++) freqs.push(20 * Math.pow(1000, i / 319));
+    const response = audio
+      ? (audio.labEqActive ? audio.getLabEqResponse(freqs) : audio.previewLabEqResponse(bands, bypass, freqs))
+      : freqs.map(() => 0);
+    ctx.beginPath();
+    for (let i = 0; i < freqs.length; i++) {
+      const x = labFreqToX(freqs[i], width);
+      const y = labDbToY(response ? response[i] : 0, height);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = bypass ? 'rgba(226,218,247,0.35)' : '#5ec2b7';
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = 'rgba(94,194,183,0.5)';
+    ctx.shadowBlur = bypass ? 0 : 8;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    bands.forEach((band, index) => {
+      const x = labFreqToX(band.freq, width);
+      const y = labDbToY(bypass || !band.enabled ? 0 : band.gainDb, height);
+      const active = index === selected;
+      ctx.beginPath();
+      ctx.arc(x, y, active ? 6.5 : 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = band.enabled && !bypass ? '#b094ff' : 'rgba(226,218,247,0.35)';
+      ctx.fill();
+      ctx.lineWidth = active ? 2 : 1;
+      ctx.strokeStyle = active ? '#f6e7ad' : 'rgba(18,16,38,0.9)';
+      ctx.stroke();
+      ctx.fillStyle = active ? '#f6e7ad' : 'rgba(226,218,247,0.7)';
+      ctx.font = active ? 'bold 10px ui-monospace,monospace' : '9px ui-monospace,monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`B${index + 1}`, x, y - 10);
+    });
+  }
+
+  function drawLabSpectrum(canvas, metrics) {
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(260, rect.width || 480);
+    const height = Math.max(120, rect.height || 150);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = 'rgba(18,16,38,0.25)';
+    ctx.fillRect(0, 0, width, height);
+    if (!metrics || !metrics.spectrum) {
+      ctx.fillStyle = 'rgba(226,218,247,0.55)';
+      ctx.font = '12px ui-sans-serif,system-ui';
+      ctx.fillText('Aguardando sinal...', 12, 22);
+      return;
+    }
+    const nyquist = metrics.sampleRate / 2;
+    const spectrum = metrics.spectrum;
+    ctx.beginPath();
+    for (let i = 0; i < spectrum.length; i++) {
+      const freq = (i / (spectrum.length - 1)) * nyquist;
+      if (freq < 20 || freq > 20000) continue;
+      const x = labFreqToX(freq, width);
+      const db = Math.max(-90, Math.min(0, Number(spectrum[i]) || -90));
+      const y = (height - 14) - ((db + 90) / 90) * (height - 24);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = '#5ec2b7';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.lineTo(labFreqToX(20000, width), height - 14);
+    ctx.lineTo(labFreqToX(20, width), height - 14);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(94,194,183,0.12)';
+    ctx.fill();
+    ctx.fillStyle = 'rgba(226,218,247,0.55)';
+    ctx.font = '10px ui-monospace,monospace';
+    ctx.fillText('20 Hz', 8, height - 3);
+    ctx.fillText('20 kHz', width - 50, height - 3);
+  }
+
+  function updateLabMeters(metrics, sourceAnalysis) {
+    const set = (id, text, cls) => {
+      const node = document.getElementById(id);
+      if (!node) return;
+      node.textContent = text;
+      node.classList.remove('is-warn', 'is-ok');
+      if (cls) node.classList.add(cls);
+    };
+    if (!metrics) return;
+    set('labMeterSample', `${metrics.samplePeakDb.toFixed(2)} dBFS`, metrics.clipping ? 'is-warn' : 'is-ok');
+    set('labMeterTrue', `${metrics.truePeakDb.toFixed(2)} dBTP (est.)`, metrics.truePeak > 10 ** (-1 / 20) ? 'is-warn' : 'is-ok');
+    set('labMeterRms', `${metrics.rmsDb.toFixed(2)} dBFS`);
+    set('labMeterHeadroom', metrics.headroomDb === null ? '—' : `${metrics.headroomDb.toFixed(2)} dB`);
+    set('labMeterClip', metrics.clipping ? 'SIM' : 'não', metrics.clipping ? 'is-warn' : 'is-ok');
+    set('labMeterCorr', metrics.stereo
+      ? (metrics.correlation === null ? '—' : metrics.correlation.toFixed(2))
+      : 'não aplicável');
+    if (sourceAnalysis) {
+      set('labMeterPre', `${sourceAnalysis.frames} frames · sample ${(20 * Math.log10(Math.max(sourceAnalysis.samplePeak, 1e-12))).toFixed(2)} dBFS · true ${(20 * Math.log10(Math.max(sourceAnalysis.truePeak, 1e-12))).toFixed(2)} dBTP · ${sourceAnalysis.loudness.method}`);
+    }
+  }
+
+  function startLabMeters() {
+    if (state.labMeterFrame) cancelAnimationFrame(state.labMeterFrame);
+    let last = 0;
+    const loop = (now) => {
+      if (state.mode !== 'laboratorio') {
+        state.labMeterFrame = 0;
+        return;
+      }
+      if (now - last >= 80) {
+        last = now;
+        const audio = window.rubaAudio;
+        if (audio) {
+          const metrics = audio.getLiveMetrics();
+          updateLabMeters(metrics, audio.sourceAnalysis);
+          drawLabSpectrum(document.getElementById('labSpectrumCanvas'), metrics);
+        }
+      }
+      state.labMeterFrame = requestAnimationFrame(loop);
+    };
+    state.labMeterFrame = requestAnimationFrame(loop);
+  }
+
+  function labProfileExportData() {
+    return {
+      format: 'ruba-lab-eq',
+      version: 1,
+      name: state.labProfileName || 'Meu perfil',
+      bypass: state.labBypass,
+      advanced: state.labAdvanced,
+      bands: state.labBands.map((band) => ({
+        id: band.id,
+        freq: band.freq,
+        gainDb: band.gainDb,
+        q: band.q,
+        enabled: band.enabled,
+        type: 'peaking'
+      }))
+    };
+  }
+
+  function downloadTextFile(name, text, type = 'text/plain') {
+    const blob = new Blob([text], { type });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = name;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+  }
+
+  function labTextExport(data) {
+    return [
+      `Perfil: ${data.name}`,
+      'Banda | Fc (Hz) | Gain (dB) | Q | Bypass',
+      ...data.bands.map((band, index) => `${index + 1} | ${band.freq} | ${band.gainDb} | ${band.q} | ${band.enabled ? 'OFF' : 'ON'}`)
+    ].join('\n');
+  }
+
+  function labApoExport(data) {
+    const audio = window.rubaAudio;
+    const max = audio ? audio.getLabEqMaxBoost(data.bands, data.bypass) : { maxDb: 0 };
+    const preamp = Math.max(0, max.maxDb);
+    const lines = [`Preamp: -${preamp.toFixed(1)} dB`];
+    data.bands.forEach((band, index) => {
+      const on = !data.bypass && band.enabled;
+      lines.push(`Filter ${index + 1}: ${on ? 'ON' : 'OFF'} PK Fc ${band.freq} Hz Gain ${Number(band.gainDb).toFixed(1)} dB Q ${Number(band.q).toFixed(3)}`);
+    });
+    return lines.join('\n');
+  }
+
+  async function ensureLabAudio() {
+    const audio = window.rubaAudio;
+    if (!audio || state.labEntering) return;
+    state.labEntering = true;
+    audio.cancelCalibrationPending();
+    audio.applyLabBand('full');
+    audio.applyRegionEQ('none', 0);
+    audio.setTestEQ(1000, 0, PEAK_Q);
+    audio.applyLabEq(state.labBands, state.labBypass, true);
+    const result = await audio.enterLabMode();
+    state.labEntering = false;
+    if (state.mode !== 'laboratorio') return;
+    if (!result) {
+      state.labSourceReady = false;
+      return;
+    }
+    state.labStatic = result;
+    state.labSourceReady = Boolean(result);
+    state.compare = 'B';
+    audio.applyCompareMode('B');
+    queueLabAb();
+    const root = document.getElementById('app-root');
+    if (root && state.mode === 'laboratorio') renderLaboratorio(root);
+  }
+
+  function labSelectedBand() {
+    return state.labBands[state.labSelected] || state.labBands[0];
+  }
+
+  function labBandFrequencySliderValue(freq) {
+    return Math.round((Math.log(Math.max(20, Math.min(20000, freq)) / 20) / Math.log(1000)) * 1000);
+  }
+
+  function labBandFrequencyFromSlider(value) {
+    return 20 * Math.pow(1000, Math.max(0, Math.min(1000, Number(value) || 0)) / 1000);
+  }
+
+  function updateLabEditorDom(root, band) {
+    if (!root || !band) return;
+    const maxGain = labMaxBandGain();
+    const set = (id, value) => {
+      const node = root.querySelector(`#${id}`);
+      if (node && node !== document.activeElement) node.value = value;
+    };
+    set('labFreqRange', labBandFrequencySliderValue(band.freq));
+    set('labFreqNumber', Math.round(band.freq * 10) / 10);
+    set('labGainRange', band.gainDb);
+    set('labGainNumber', band.gainDb);
+    set('labQRange', band.q);
+    set('labQNumber', band.q);
+    const enabled = root.querySelector('#labBandEnabled');
+    if (enabled) enabled.checked = band.enabled;
+    const freqOut = root.querySelector('#labFreqOut');
+    if (freqOut) freqOut.textContent = formatFreq(band.freq);
+    const gainOut = root.querySelector('#labGainOut');
+    if (gainOut) gainOut.textContent = formatGainDb(band.gainDb);
+    const qOut = root.querySelector('#labQOut');
+    if (qOut) qOut.textContent = `Q ${Number(band.q).toFixed(2)}`;
+    const warning = root.querySelector('#labWarning');
+    if (warning) {
+      warning.textContent = state.labWarning || '';
+      warning.style.display = state.labWarning ? '' : 'none';
+    }
+    const status = root.querySelector('#labProfileStatus');
+    if (status) status.textContent = state.labDirty ? 'Alterações não salvas' : (activeLabProfile() ? 'Perfil salvo' : 'Sem perfil salvo');
+    const silence = root.querySelector('#labBandBypassLabel');
+    if (silence) silence.textContent = band.enabled ? 'Banda ativa' : 'Banda em bypass';
+  }
+
+  function renderLaboratorio(root) {
+    ensureHeroResponsiveStyle();
+    const audio = window.rubaAudio;
+    if (!audio) return;
+    audio.setTransitionMode(state.transitionMode);
+    const selected = labSelectedBand();
+    const active = activeLabProfile();
+    const maxGain = labMaxBandGain();
+    const abLocked = state.labAbPending || !state.labAbReady;
+    const profileOptions = [...state.labProfiles]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((profile) => `<option value="${escapeHtml(profile.id)}" ${profile.id === state.labActiveProfileId ? 'selected' : ''}>${escapeHtml(profile.name)}</option>`)
+      .join('');
+    const bandChips = state.labBands.map((band, index) => `
+      <button type="button" class="lab-band-chip ${index === state.labSelected ? 'is-selected' : ''} ${band.enabled ? '' : 'is-bypassed'}" data-lab-band="${index}" aria-label="Banda ${index + 1}: ${formatFreq(band.freq)}">
+        <span>B${index + 1}</span>
+        <small>${formatFreq(band.freq)}</small>
+        <em>${band.enabled ? formatGainDb(band.gainDb) : 'off'}</em>
+      </button>
+    `).join('');
+
+    root.innerHTML = `
+      <header style="margin-bottom:8px">
+        <p class="nav-group-label" style="color:var(--cyan)">Ouvidos Surdos do Ruba · 1.6</p>
+        <h1 style="margin:4px 0 6px;font-size:1.85rem">Laboratório Sonoro</h1>
+        <p style="margin:0;color:var(--text-muted)">Equalizador paramétrico de dez bandas · perfis de escuta · análise do processamento</p>
+      </header>
+
+      <div class="card card-hero ruba-section-spaced lab-shell">
+        <div class="lab-shell-head">
+          <div>
+            <span class="nav-group-label" style="color:var(--cyan)">1.6 Prática</span>
+            <h3 style="margin:4px 0 6px">Ouça, experimente, compare e guarde seu perfil</h3>
+            <p style="margin:0;color:var(--text-muted);font-size:.96rem">O equalizador abaixo é exclusivo desta prática. Ele não altera as demais práticas do app.</p>
+          </div>
+          <div class="lab-carnival-mark" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        ${renderSourceRow({ lab: true })}
+        <div class="compare-controls" style="margin-top:12px;margin-bottom:4px">
+          <button type="button" class="btn btn-primary" id="labPlayToggleBtn" ${state.labSourceReady ? '' : 'disabled'}>${audio.isPlaying ? '⏸ Pausar' : '▶ Tocar'}</button>
+          <div class="vol-wrap">
+            <span>🔊 Volume</span>
+            <input type="range" id="labVolSlider" min="0" max="100" value="${state.volume}" aria-label="Volume" />
+            <span id="labVolLabel">${state.volume}%</span>
+          </div>
+        </div>
+        <div class="lab-compare-row">
+          <button type="button" class="ab-card ${state.compare === 'A' ? 'is-active' : ''}" data-lab-ab="A" ${abLocked ? 'disabled' : ''}>
+            <strong>A · Original</strong>
+            <small>Sem o equalizador de 1.6</small>
+          </button>
+          <button type="button" class="ab-card ${state.compare === 'B' ? 'is-active' : ''}" data-lab-ab="B" ${abLocked ? 'disabled' : ''}>
+            <strong>B · Equalizado</strong>
+            <small>Com o perfil atual</small>
+          </button>
+          ${renderTransitionControl()}
+        </div>
+        <p id="labAbStatus" class="lab-ab-status" role="status">${state.labAbPending ? 'Calibrando comparação A/B (loudness e headroom)...' : state.labAbReady ? 'Comparação A/B pronta.' : 'A comparação A/B será liberada após a calibração.'}</p>
+      </div>
+
+      <div class="card ruba-section-spaced lab-eq-card">
+        <div class="lab-eq-head">
+          <div>
+            <span class="nav-group-label" style="color:var(--cyan)">Equalizador paramétrico</span>
+            <h3 style="margin:4px 0 4px">Dez bandas · Fc, ganho e Q livres</h3>
+            <p style="margin:0;color:var(--text-muted);font-size:.94rem">A curva é a resposta real dos filtros que estão processando o áudio. A faixa combinada de reforço não pode passar de +12 dB.</p>
+          </div>
+          <div class="lab-eq-toolbar">
+            <label class="lab-check"><input type="checkbox" id="labAdvanced" ${state.labAdvanced ? 'checked' : ''}> Faixa avançada (+12 dB)</label>
+            <label class="lab-check"><input type="checkbox" id="labBypass" ${state.labBypass ? 'checked' : ''}> Bypass geral</label>
+            <button type="button" class="btn btn-ghost" id="labResetAll">Resetar tudo</button>
+          </div>
+        </div>
+        <p id="labWarning" class="lab-warning" role="alert" style="${state.labWarning ? '' : 'display:none'}">${escapeHtml(state.labWarning)}</p>
+        <div class="lab-graph-wrap">
+          <canvas id="labEqCanvas" class="eq-canvas lab-eq-canvas" aria-label="Curva de resposta do equalizador de dez bandas"></canvas>
+        </div>
+        <div class="lab-band-list" role="group" aria-label="Bandas do equalizador">${bandChips}</div>
+
+        <div class="lab-eq-editor">
+          <div class="lab-eq-selected">
+            <span class="lab-eq-selected-index">B${state.labSelected + 1}</span>
+            <div>
+              <strong>Banda selecionada</strong>
+              <p style="margin:2px 0 0;color:var(--text-muted);font-size:.9rem">Arraste no gráfico para mover Fc e ganho. O Q fica no controle separado.</p>
+            </div>
+            <label class="lab-check"><input type="checkbox" id="labBandEnabled" ${selected.enabled ? 'checked' : ''}> <span id="labBandBypassLabel">${selected.enabled ? 'Banda ativa' : 'Banda em bypass'}</span></label>
+          </div>
+          <div class="lab-eq-fields">
+            <label class="lab-field">
+              <span>Frequência central <output id="labFreqOut">${formatFreq(selected.freq)}</output></span>
+              <div class="lab-field-controls">
+                <input type="range" id="labFreqRange" min="0" max="1000" step="1" value="${labBandFrequencySliderValue(selected.freq)}" aria-label="Frequência central" />
+                <input type="number" id="labFreqNumber" min="20" max="20000" step="0.1" value="${Math.round(selected.freq * 10) / 10}" aria-label="Frequência central em Hz" /> <small>Hz</small>
+              </div>
+            </label>
+            <label class="lab-field">
+              <span>Ganho <output id="labGainOut">${formatGainDb(selected.gainDb)}</output></span>
+              <div class="lab-field-controls">
+                <input type="range" id="labGainRange" min="${-maxGain}" max="${maxGain}" step="0.1" value="${selected.gainDb}" aria-label="Ganho da banda" />
+                <input type="number" id="labGainNumber" min="${-maxGain}" max="${maxGain}" step="0.1" value="${selected.gainDb}" aria-label="Ganho em dB" /> <small>dB</small>
+              </div>
+            </label>
+            <label class="lab-field">
+              <span>Fator Q <output id="labQOut">Q ${Number(selected.q).toFixed(2)}</output></span>
+              <div class="lab-field-controls">
+                <input type="range" id="labQRange" min="0.3" max="10" step="0.01" value="${selected.q}" aria-label="Fator Q" />
+                <input type="number" id="labQNumber" min="0.3" max="10" step="0.01" value="${selected.q}" aria-label="Fator Q numérico" />
+              </div>
+            </label>
+          </div>
+          <div class="lab-eq-actions">
+            <button type="button" class="btn btn-ghost" id="labResetBand">Resetar banda</button>
+            <span class="lab-hint">Faixa: 20 Hz–20 kHz · Q 0,3–10 · ganho ${state.labAdvanced ? '±12' : '±6'} dB · teto combinado +12 dB</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card ruba-section-spaced lab-q-card">
+        <span class="nav-group-label" style="color:var(--cyan)">Didática do Q</span>
+        <h3 style="margin:4px 0 6px">Holofote x funil: largura da intervenção</h3>
+        <p style="margin:0 0 12px;color:var(--text-muted);line-height:1.6">Ganho diz <strong>quanto</strong> uma região sobe ou desce. Q diz <strong>quão larga</strong> é essa região. Q baixo abre o holofote; Q alto fecha o feixe.</p>
+        <div class="lab-q-grid">
+          <div class="lab-q-analogy">
+            <svg viewBox="0 0 180 72" aria-hidden="true"><path d="M8 36h28M36 36L150 10v52L36 36" fill="rgba(94,194,183,.12)" stroke="#5ec2b7" stroke-width="2"/><path d="M36 36L150 26v20L36 36" fill="rgba(246,231,173,.16)" stroke="#f6e7ad" stroke-width="1.5"/></svg>
+            <strong>Holofote</strong>
+            <p>Q alto: feixe estreito, concentrado. Q baixo: feixe aberto, região maior.</p>
+          </div>
+          <div class="lab-q-analogy">
+            <svg viewBox="0 0 180 72" aria-hidden="true"><path d="M12 8h52L34 64H12z" fill="rgba(176,148,255,.15)" stroke="#b094ff" stroke-width="2"/><path d="M74 8h52L96 64H74z" fill="rgba(246,231,173,.11)" stroke="#f6e7ad" stroke-width="1.5"/></svg>
+            <strong>Funil</strong>
+            <p>Q alto: abertura estreita, efeito concentrado. Q baixo: abertura larga, efeito abrangente.</p>
+          </div>
+        </div>
+        <div class="lab-q-demo">
+          <p style="margin:0 0 8px;font-size:.94rem;color:var(--text-muted)">Demonstração: deixe <strong>Fc em 1 kHz</strong> e <strong>ganho em +6 dB</strong>, varie só o Q e compare a largura da curva e o som.</p>
+          <button type="button" class="btn btn-secondary" id="labQDemoBtn">Preparar B6 em 1 kHz / +6 dB</button>
+        </div>
+      </div>
+
+      <div class="card ruba-section-spaced lab-profiles-card">
+        <span class="nav-group-label" style="color:var(--cyan)">Perfis locais</span>
+        <h3 style="margin:4px 0 8px">Salve, recupere e edite seus perfis</h3>
+        <div class="lab-profile-row">
+          <label class="lab-profile-select"><span>Perfil ativo</span>
+            <select id="labProfileSelect">
+              <option value="">Nenhum perfil salvo</option>
+              ${profileOptions}
+            </select>
+          </label>
+          <label class="lab-profile-name"><span>Nome do perfil</span>
+            <input type="text" id="labProfileName" maxlength="60" value="${escapeHtml(state.labProfileName)}" placeholder="Ex.: Meu fone" />
+          </label>
+          <span id="labProfileStatus" class="lab-hint">${state.labDirty ? 'Alterações não salvas' : (active ? 'Perfil salvo' : 'Sem perfil salvo')}</span>
+        </div>
+        <div class="lab-profile-actions">
+          <button type="button" class="btn btn-primary" data-lab-profile-action="save">Salvar</button>
+          <button type="button" class="btn btn-secondary" data-lab-profile-action="create">Criar perfil</button>
+          <button type="button" class="btn btn-secondary" data-lab-profile-action="duplicate">Duplicar</button>
+          <button type="button" class="btn btn-ghost" data-lab-profile-action="delete">Excluir</button>
+        </div>
+        <p class="lab-hint" style="margin:10px 0 0">Os perfis ficam somente neste navegador. Não há conta, servidor ou sincronização externa.</p>
+      </div>
+
+      <div class="card ruba-section-spaced lab-export-card">
+        <span class="nav-group-label" style="color:var(--cyan)">Exportação</span>
+        <h3 style="margin:4px 0 8px">Levar seus parâmetros para outras ferramentas</h3>
+        <div class="lab-profile-actions">
+          <button type="button" class="btn btn-secondary" data-lab-export="json">Exportar JSON</button>
+          <button type="button" class="btn btn-secondary" data-lab-export="text">Exportar texto</button>
+          <button type="button" class="btn btn-secondary" data-lab-export="apo">Exportar Equalizer APO/Peace</button>
+          <label class="btn btn-ghost" style="cursor:pointer">Importar JSON<input type="file" id="labImportInput" accept=".json,application/json" hidden /></label>
+        </div>
+        <pre id="labExportPreview" class="lab-export-preview" aria-live="polite"></pre>
+        <p class="lab-hint" style="margin:10px 0 0">Poweramp Equalizer e Wavelet: a importação automática de 10 bandas paramétricas com Fc/Q livres não foi comprovada nesta rodada. Use o texto exportado como guia manual. Equalizer APO/Peace: sintaxe validada; a importação real no aplicativo Windows depende do ambiente de destino.</p>
+        <p class="lab-hint" style="margin:6px 0 0">Bibliotecas de referência de fones não foram incluídas porque o projeto ainda não possui dados com procedência e licença adequadas. O app não mede o seu fone.</p>
+        <div class="lab-disclaimer">A equalização representa os parâmetros dos filtros aplicados ao áudio. Ela não representa uma calibração acústica individual, uma medição física do transdutor ou um nível de pressão sonora (SPL) em dB.</div>
+      </div>
+
+      <div class="card ruba-section-spaced lab-analysis-card">
+        <details open>
+          <summary><span class="nav-group-label" style="color:var(--cyan)">Painel ANÁLISE</span> <strong>Veja o que está saindo pelo alto-falante</strong></summary>
+          <div class="lab-analysis-grid">
+            <div class="lab-analysis-graph">
+              <canvas id="labSpectrumCanvas" class="eq-canvas lab-spectrum-canvas" aria-label="Espectro em tempo real"></canvas>
+              <p class="lab-hint">Espectro em tempo real (medido). A curva principal do equalizador representa os filtros efetivos.</p>
+            </div>
+            <div class="lab-meters">
+              <div class="lab-meter"><span>Sample peak (medido)</span><strong id="labMeterSample">—</strong></div>
+              <div class="lab-meter"><span>True peak (estimado 4×)</span><strong id="labMeterTrue">—</strong></div>
+              <div class="lab-meter"><span>RMS (medido)</span><strong id="labMeterRms">—</strong></div>
+              <div class="lab-meter"><span>Headroom</span><strong id="labMeterHeadroom">—</strong></div>
+              <div class="lab-meter"><span>Clipping</span><strong id="labMeterClip">—</strong></div>
+              <div class="lab-meter"><span>Correlação estéreo</span><strong id="labMeterCorr">—</strong></div>
+              <div class="lab-meter lab-meter-wide"><span>Arquivo inteiro (pré-calculado)</span><strong id="labMeterPre">—</strong></div>
+            </div>
+          </div>
+          <p class="lab-hint">Medido: sample peak, RMS, correlação, espectro e clipping. Estimado: true peak 4×. Pré-calculado: métricas da fonte inteira. RMS não é LUFS; LUFS integrado/momentâneo ao vivo não é exibido sem gating.</p>
+        </details>
+      </div>
+    `;
+
+    bindLabHandlers(root);
+    syncLabAbUi();
+    drawLabEqGraph(root.querySelector('#labEqCanvas'), state.labBands, state.labSelected, state.labBypass);
+    startLabMeters();
+    if (!state.loadingSource && (!state.labSourceReady || !audio.labMode)) {
+      ensureLabAudio();
+    }
+  }
+
+  function bindLabHandlers(root) {
+    const audio = window.rubaAudio;
+    if (!audio) return;
+    const selectedBand = () => state.labBands[state.labSelected];
+    const maxGain = labMaxBandGain();
+
+    const applyBandPatch = (patch, control, restoreValue) => {
+      const index = state.labSelected;
+      const current = state.labBands[index];
+      const candidate = {
+        ...current,
+        ...patch
+      };
+      candidate.freq = Number(candidate.freq);
+      candidate.gainDb = Number(candidate.gainDb) || 0;
+      candidate.q = Number(candidate.q);
+      const next = state.labBands.map((band, i) => (i === index ? candidate : band));
+      if (!commitLabBands(next)) {
+        if (control && restoreValue !== undefined) control.value = restoreValue;
+        const warning = root.querySelector('#labWarning');
+        if (warning) {
+          warning.textContent = state.labWarning;
+          warning.style.display = '';
+        }
+        drawLabEqGraph(root.querySelector('#labEqCanvas'), state.labBands, state.labSelected, state.labBypass);
+        updateLabEditorDom(root, current);
+        return;
+      }
+      const updated = selectedBand();
+      updateLabEditorDom(root, updated);
+      drawLabEqGraph(root.querySelector('#labEqCanvas'), state.labBands, state.labSelected, state.labBypass);
+      const chip = root.querySelector(`[data-lab-band="${index}"]`);
+      if (chip) {
+        chip.classList.toggle('is-bypassed', !updated.enabled);
+        chip.querySelector('small').textContent = formatFreq(updated.freq);
+        chip.querySelector('em').textContent = updated.enabled ? formatGainDb(updated.gainDb) : 'off';
+      }
+    };
+
+    root.querySelectorAll('[data-lab-band]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.labSelected = Number(button.dataset.labBand) || 0;
+        renderLaboratorio(root);
+      });
+    });
+
+    root.querySelector('#labFreqRange')?.addEventListener('input', (event) => {
+      const freq = labBandFrequencyFromSlider(event.target.value);
+      applyBandPatch({ freq }, event.target, labBandFrequencySliderValue(selectedBand().freq));
+    });
+    root.querySelector('#labFreqNumber')?.addEventListener('change', (event) => {
+      applyBandPatch({ freq: Number(event.target.value) }, event.target, selectedBand().freq);
+    });
+    root.querySelector('#labGainRange')?.addEventListener('input', (event) => {
+      applyBandPatch({ gainDb: Number(event.target.value) }, event.target, selectedBand().gainDb);
+    });
+    root.querySelector('#labGainNumber')?.addEventListener('change', (event) => {
+      applyBandPatch({ gainDb: Number(event.target.value) }, event.target, selectedBand().gainDb);
+    });
+    root.querySelector('#labQRange')?.addEventListener('input', (event) => {
+      applyBandPatch({ q: Number(event.target.value) }, event.target, selectedBand().q);
+    });
+    root.querySelector('#labQNumber')?.addEventListener('change', (event) => {
+      applyBandPatch({ q: Number(event.target.value) }, event.target, selectedBand().q);
+    });
+    root.querySelector('#labBandEnabled')?.addEventListener('change', (event) => {
+      applyBandPatch({ enabled: event.target.checked });
+    });
+
+    root.querySelector('#labAdvanced')?.addEventListener('change', (event) => {
+      if (!event.target.checked && state.labBands.some((band) => Math.abs(band.gainDb) > 6)) {
+        state.labWarning = 'Para sair da faixa avançada, reduza os ganhos para ±6 dB primeiro.';
+        renderLaboratorio(root);
+        return;
+      }
+      state.labAdvanced = event.target.checked;
+      state.labDirty = true;
+      const max = labMaxBandGain();
+      const bands = state.labBands.map((band) => ({ ...band, gainDb: Math.max(-max, Math.min(max, band.gainDb)) }));
+      commitLabBands(bands);
+      renderLaboratorio(root);
+    });
+    root.querySelector('#labBypass')?.addEventListener('change', (event) => {
+      state.labBypass = event.target.checked;
+      state.labDirty = true;
+      const validation = validateLabCandidate(state.labBands);
+      if (!validation.ok) {
+        state.labWarning = validation.warning;
+        renderLaboratorio(root);
+        return;
+      }
+      state.labWarning = '';
+      applyLabStateToAudio();
+      queueLabAb();
+      renderLaboratorio(root);
+    });
+    root.querySelector('#labResetBand')?.addEventListener('click', () => {
+      const defaults = defaultLabBands();
+      const next = state.labBands.map((band, index) => (index === state.labSelected ? defaults[index] : band));
+      commitLabBands(next);
+      renderLaboratorio(root);
+    });
+    root.querySelector('#labResetAll')?.addEventListener('click', () => {
+      state.labBypass = false;
+      state.labAdvanced = false;
+      state.labSelected = 3;
+      state.labWarning = '';
+      state.labBands = defaultLabBands();
+      state.labDirty = true;
+      applyLabStateToAudio();
+      queueLabAb();
+      renderLaboratorio(root);
+    });
+    root.querySelector('#labQDemoBtn')?.addEventListener('click', () => {
+      const next = state.labBands.map((band) => ({ ...band, gainDb: 0, enabled: true }));
+      const index = 5;
+      next[index] = { ...next[index], freq: 1000, gainDb: 6, q: 1.4, enabled: true };
+      state.labSelected = index;
+      if (commitLabBands(next)) renderLaboratorio(root);
+      else renderLaboratorio(root);
+    });
+
+    // Arrasto direto no gráfico: horizontal altera Fc, vertical altera ganho.
+    const canvas = root.querySelector('#labEqCanvas');
+    let dragging = false;
+    const graphPoint = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      return {
+        freq: labXToFreq(x, rect.width),
+        gainDb: labYToDb(y, rect.height)
+      };
+    };
+    const moveGraphBand = (event) => {
+      const point = graphPoint(event);
+      const index = state.labSelected;
+      const current = state.labBands[index];
+      const candidate = {
+        ...current,
+        freq: Math.min(20000, Math.max(20, point.freq)),
+        gainDb: Math.max(-maxGain, Math.min(maxGain, point.gainDb))
+      };
+      const next = state.labBands.map((band, i) => (i === index ? candidate : band));
+      if (commitLabBands(next)) {
+        const updated = selectedBand();
+        updateLabEditorDom(root, updated);
+        drawLabEqGraph(canvas, state.labBands, state.labSelected, state.labBypass);
+        const chip = root.querySelector(`[data-lab-band="${index}"]`);
+        if (chip) {
+          chip.querySelector('small').textContent = formatFreq(updated.freq);
+          chip.querySelector('em').textContent = updated.enabled ? formatGainDb(updated.gainDb) : 'off';
+        }
+      } else {
+        const warning = root.querySelector('#labWarning');
+        if (warning) {
+          warning.textContent = state.labWarning;
+          warning.style.display = '';
+        }
+        drawLabEqGraph(canvas, state.labBands, state.labSelected, state.labBypass);
+      }
+    };
+    canvas?.addEventListener('pointerdown', (event) => {
+      dragging = true;
+      canvas.setPointerCapture(event.pointerId);
+      moveGraphBand(event);
+    });
+    canvas?.addEventListener('pointermove', (event) => {
+      if (dragging) moveGraphBand(event);
+    });
+    canvas?.addEventListener('pointerup', (event) => {
+      dragging = false;
+      try { canvas.releasePointerCapture(event.pointerId); } catch { /* ignore */ }
+      renderLaboratorio(root);
+    });
+    canvas?.addEventListener('pointercancel', () => { dragging = false; renderLaboratorio(root); });
+
+    // Perfis.
+    root.querySelector('#labProfileSelect')?.addEventListener('change', (event) => {
+      const profile = state.labProfiles.find((item) => item.id === event.target.value);
+      if (!profile) return;
+      if (state.labDirty && !window.confirm('Há alterações não salvas. Abrir outro perfil descarta essas alterações?')) {
+        renderLaboratorio(root);
+        return;
+      }
+      state.labActiveProfileId = profile.id;
+      state.labProfileName = profile.name;
+      state.labBands = profile.bands.map((band) => ({ ...band }));
+      state.labBypass = profile.bypass;
+      state.labAdvanced = profile.advanced;
+      state.labDirty = false;
+      state.labWarning = '';
+      applyLabStateToAudio();
+      queueLabAb();
+      saveLabProfiles();
+      renderLaboratorio(root);
+    });
+    root.querySelector('#labProfileName')?.addEventListener('input', (event) => {
+      state.labProfileName = event.target.value;
+      state.labDirty = true;
+      const status = root.querySelector('#labProfileStatus');
+      if (status) status.textContent = 'Alterações não salvas';
+    });
+    root.querySelectorAll('[data-lab-profile-action]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const action = button.dataset.labProfileAction;
+        const name = (root.querySelector('#labProfileName')?.value || state.labProfileName || 'Meu perfil').trim().slice(0, 60) || 'Meu perfil';
+        if (action === 'save') {
+          const duplicate = state.labProfiles.find((profile) => profile.name.toLowerCase() === name.toLowerCase() && profile.id !== state.labActiveProfileId);
+          if (duplicate) {
+            state.labWarning = 'Já existe um perfil com esse nome. Escolha outro nome.';
+            renderLaboratorio(root);
+            return;
+          }
+          if (state.labActiveProfileId) {
+            const profile = activeLabProfile();
+            if (profile) {
+              profile.name = name;
+              profile.bands = state.labBands.map((band) => ({ ...band }));
+              profile.bypass = state.labBypass;
+              profile.advanced = state.labAdvanced;
+              profile.version = 1;
+            }
+          } else {
+            const created = normalizeLabProfile({
+              id: `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+              name,
+              bands: state.labBands,
+              bypass: state.labBypass,
+              advanced: state.labAdvanced
+            });
+            state.labProfiles.push(created);
+            state.labActiveProfileId = created.id;
+          }
+          state.labProfileName = name;
+          state.labDirty = false;
+          state.labWarning = '';
+          saveLabProfiles();
+          renderLaboratorio(root);
+          return;
+        }
+        if (action === 'create') {
+          const finalName = uniqueLabProfileName(name);
+          const created = normalizeLabProfile({
+            id: `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+            name: finalName,
+            bands: state.labBands,
+            bypass: state.labBypass,
+            advanced: state.labAdvanced
+          });
+          state.labProfiles.push(created);
+          state.labActiveProfileId = created.id;
+          state.labProfileName = finalName;
+          state.labDirty = false;
+          state.labWarning = '';
+          saveLabProfiles();
+          renderLaboratorio(root);
+          return;
+        }
+        if (action === 'duplicate') {
+          const source = activeLabProfile();
+          const base = source ? source.name : name;
+          const finalName = uniqueLabProfileName(`${base} (cópia)`);
+          const created = normalizeLabProfile({
+            id: `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+            name: finalName,
+            bands: state.labBands,
+            bypass: state.labBypass,
+            advanced: state.labAdvanced
+          });
+          state.labProfiles.push(created);
+          state.labActiveProfileId = created.id;
+          state.labProfileName = finalName;
+          state.labDirty = false;
+          state.labWarning = '';
+          saveLabProfiles();
+          renderLaboratorio(root);
+          return;
+        }
+        if (action === 'delete') {
+          const profile = activeLabProfile();
+          if (!profile) return;
+          if (!window.confirm(`Excluir o perfil "${profile.name}"?`)) return;
+          state.labProfiles = state.labProfiles.filter((item) => item.id !== profile.id);
+          state.labActiveProfileId = null;
+          state.labProfileName = 'Meu perfil';
+          state.labDirty = false;
+          state.labWarning = '';
+          saveLabProfiles();
+          renderLaboratorio(root);
+        }
+      });
+    });
+
+    // Exportação / importação.
+    root.querySelectorAll('[data-lab-export]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const data = labProfileExportData();
+        const type = button.dataset.labExport;
+        let text = '';
+        let filename = `ruba-${(data.name || 'perfil').replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'perfil'}`;
+        if (type === 'json') {
+          text = JSON.stringify(data, null, 2);
+          filename += '.json';
+          downloadTextFile(filename, text, 'application/json');
+        } else if (type === 'text') {
+          text = labTextExport(data);
+          filename += '.txt';
+          downloadTextFile(filename, text);
+        } else if (type === 'apo') {
+          text = labApoExport(data);
+          filename += '.txt';
+          downloadTextFile(filename, text);
+        }
+        const preview = root.querySelector('#labExportPreview');
+        if (preview) preview.textContent = text;
+      });
+    });
+    root.querySelector('#labImportInput')?.addEventListener('change', async (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (parsed && parsed.format && parsed.format !== 'ruba-lab-eq') throw new Error('format');
+        if (parsed && parsed.version !== undefined && parsed.version !== 1) throw new Error('version');
+        const raw = parsed && parsed.profile ? parsed.profile : parsed;
+        if (raw && raw.version !== undefined && raw.version !== 1) throw new Error('version');
+        if (!raw || !Array.isArray(raw.bands) || raw.bands.length !== 10) {
+          throw new Error('bands');
+        }
+        const normalized = normalizeLabProfile({
+          ...raw,
+          id: `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+          name: uniqueLabProfileName(raw?.name || 'Perfil importado')
+        });
+        if (!normalized) throw new Error('invalid');
+        const validation = validateLabCandidate(normalized.bands);
+        if (!validation.ok) {
+          state.labWarning = `Importação rejeitada: ${validation.warning}`;
+          renderLaboratorio(root);
+          return;
+        }
+        state.labProfiles.push(normalized);
+        state.labActiveProfileId = normalized.id;
+        state.labProfileName = normalized.name;
+        state.labBands = normalized.bands.map((band) => ({ ...band }));
+        state.labBypass = normalized.bypass;
+        state.labAdvanced = normalized.advanced;
+        state.labDirty = false;
+        state.labWarning = '';
+        applyLabStateToAudio();
+        queueLabAb();
+        saveLabProfiles();
+        renderLaboratorio(root);
+      } catch {
+        state.labWarning = 'Importação rejeitada: JSON inválido ou incompatível.';
+        renderLaboratorio(root);
+      } finally {
+        event.target.value = '';
+      }
+    });
+
+    // Fonte / player / A&B.
+    root.querySelector('#labPlayToggleBtn')?.addEventListener('click', async () => {
+      state.audioError = '';
+      if (audio.isPlaying) audio.stop();
+      else {
+        const ok = await audio.start();
+        if (!ok && audio.lastError) state.audioError = audio.lastError;
+      }
+      renderLaboratorio(root);
+    });
+    root.querySelector('#labVolSlider')?.addEventListener('input', (event) => {
+      state.volume = Number(event.target.value);
+      localStorage.setItem('ruba_vol', String(state.volume));
+      audio.setVolume(state.volume);
+      const lbl = root.querySelector('#labVolLabel');
+      if (lbl) lbl.textContent = `${state.volume}%`;
+    });
+    root.querySelectorAll('[data-lab-ab]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (state.labAbPending || !state.labAbReady) return;
+        state.compare = button.dataset.labAb;
+        audio.transitionTo(state.compare);
+        renderLaboratorio(root);
+      });
+    });
+    root.querySelectorAll('[data-transition-mode]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const mode = button.dataset.transitionMode;
+        if (!['direct', 'crossfade', 'fade'].includes(mode)) return;
+        state.transitionMode = mode;
+        localStorage.setItem('ruba_ab_transition', mode);
+        audio.setTransitionMode(mode);
+        renderLaboratorio(root);
+      });
+    });
+
+    root.querySelectorAll('[data-src]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const srcId = button.dataset.src;
+        const found = AUDIO_SOURCES.find((source) => source.id === srcId);
+        if (!found) return;
+        const wasPlaying = audio.isPlaying;
+        state.audioError = '';
+        state.loadingSource = true;
+        state.labSourceReady = false;
+        if (wasPlaying) audio.stop();
+        renderLaboratorio(root);
+        try {
+          if (!found.url) {
+            audio.cancelPendingLoad();
+            audio.sourceType = 'pink';
+            state.source = 'pink';
+            state.fileName = '';
+          } else {
+            const result = await audio.loadUrl(found.url);
+            if (!result || !result.ok) {
+              if (!result || result.reason !== 'cancelled') state.audioError = `Não foi possível carregar ${found.label}.`;
+              state.loadingSource = false;
+              state.labSourceReady = false;
+              renderLaboratorio(root);
+              return;
+            }
+            state.source = srcId;
+            state.fileName = '';
+          }
+          state.loadingSource = false;
+          await ensureLabAudio();
+          if (wasPlaying) await audio.start();
+          renderLaboratorio(root);
+        } catch {
+          state.loadingSource = false;
+          state.audioError = 'Não foi possível carregar a fonte.';
+          state.labSourceReady = false;
+          renderLaboratorio(root);
+        }
+      });
+    });
+    root.querySelector('.audio-file-input')?.addEventListener('change', async (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const wasPlaying = audio.isPlaying;
+      state.audioError = '';
+      state.loadingSource = true;
+      state.labSourceReady = false;
+      if (wasPlaying) audio.stop();
+      renderLaboratorio(root);
+      try {
+        const result = await audio.loadFile(file);
+        if (!result || !result.ok) {
+          if (!result || result.reason !== 'cancelled') state.audioError = 'Não foi possível decodificar o arquivo local.';
+          state.loadingSource = false;
+          state.labSourceReady = false;
+          renderLaboratorio(root);
+          return;
+        }
+        state.source = 'file';
+        state.fileName = file.name;
+        state.loadingSource = false;
+        await ensureLabAudio();
+        if (wasPlaying) await audio.start();
+        renderLaboratorio(root);
+      } catch {
+        state.loadingSource = false;
+        state.audioError = 'Não foi possível decodificar o arquivo local.';
+        state.labSourceReady = false;
+        renderLaboratorio(root);
+      }
+    });
   }
 
   function renderEqualizacao(root) {
@@ -2307,9 +3606,16 @@
     // player também não podem deixar uma fonte tocando em segundo plano.
     state.sourceRequestId += 1;
     state.loadingSource = false;
+    if (state.labMeterFrame) {
+      cancelAnimationFrame(state.labMeterFrame);
+      state.labMeterFrame = 0;
+    }
     if (window.rubaAudio) {
       window.rubaAudio.cancelPendingLoad();
-      if (hash !== '#/percepcao' && hash !== '#/teste') {
+      if (hash !== '#/laboratorio' && window.rubaAudio.labMode) {
+        window.rubaAudio.leaveLabMode();
+      }
+      if (hash !== '#/percepcao' && hash !== '#/teste' && hash !== '#/laboratorio') {
         window.rubaAudio.stop();
       }
     }
@@ -2326,6 +3632,10 @@
       state.compare = 'A';
       pickNewRound();
       renderPercepcao(root);
+    } else if (hash === '#/laboratorio') {
+      state.mode = 'laboratorio';
+      state.validationError = '';
+      renderLaboratorio(root);
     } else if (hash === '#/equalizacao') renderEqualizacao(root);
     else if (hash === '#/teoria') {
       renderPlaceholder(
@@ -2351,6 +3661,7 @@
     scrollTopNow();
   }
 
+  loadLabProfiles();
   pickNewRound();
   window.addEventListener('hashchange', router);
   window.addEventListener('DOMContentLoaded', router);
