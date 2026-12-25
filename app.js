@@ -2161,6 +2161,7 @@
             <h2 style="margin:4px 0 4px;font-size:1.4rem">Carnaval de Frequências</h2>
             <p style="margin:0;color:var(--text-muted);font-size:.96rem">1.1 Bloco Exclusivo · 1.2 Carnaval de rua · 1.3 Artista solo · 1.4 Festa geral · 1.5 Prática · 1.6 Laboratório — o Teste 2 aparece no final.</p>
           </div>
+          <a class="btn btn-primary" href="#/laboratorio" id="openLabTopBtn">1.6 Laboratório Sonoro →</a>
         </div>
       </div>
     `;

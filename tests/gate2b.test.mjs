@@ -42,10 +42,12 @@ test('Gate 2B1: 1.6 aparece na trilha e na Prática 1.5', { timeout: 90000 }, as
     await page.waitForFunction(() => Boolean(document.querySelector('#pratica-16')), { timeout: 15000 });
     const entry = await page.evaluate(() => ({
       cardTitle: document.querySelector('#pratica-16 h3')?.textContent || '',
-      hasLink: Boolean(document.querySelector('#openLabBtn'))
+      hasLink: Boolean(document.querySelector('#openLabBtn')),
+      hasTopLink: Boolean(document.querySelector('#openLabTopBtn'))
     }));
     assert.match(entry.cardTitle, /Laboratório Sonoro/);
     assert.equal(entry.hasLink, true);
+    assert.equal(entry.hasTopLink, true);
 
     await page.locator('#openLabBtn').click();
     await page.waitForFunction(() => location.hash === '#/laboratorio'
