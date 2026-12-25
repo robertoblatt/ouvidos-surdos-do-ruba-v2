@@ -27,6 +27,36 @@ async function openLab(browserInstance, base) {
   return opened;
 }
 
+test('Gate 2B1: 1.6 aparece na trilha e na Prática 1.5', { timeout: 90000 }, async () => {
+  const { context, page, pageErrors } = await openApp(browser, baseUrl, '#/');
+  try {
+    await page.waitForFunction(() => document.body.textContent.includes('1.1 a 1.6'), { timeout: 15000 });
+    const trail = await page.evaluate(() => ({
+      step: document.body.textContent.includes('1.6 Laboratório Sonoro — equalizador paramétrico de dez bandas'),
+      count: document.body.textContent.includes('1.1 a 1.6')
+    }));
+    assert.equal(trail.step, true);
+    assert.equal(trail.count, true);
+
+    await page.locator('a[data-route="#/percepcao"]').click();
+    await page.waitForFunction(() => Boolean(document.querySelector('#pratica-16')), { timeout: 15000 });
+    const entry = await page.evaluate(() => ({
+      cardTitle: document.querySelector('#pratica-16 h3')?.textContent || '',
+      hasLink: Boolean(document.querySelector('#openLabBtn'))
+    }));
+    assert.match(entry.cardTitle, /Laboratório Sonoro/);
+    assert.equal(entry.hasLink, true);
+
+    await page.locator('#openLabBtn').click();
+    await page.waitForFunction(() => location.hash === '#/laboratorio'
+      && window.rubaAudio?.labMode === true, { timeout: 30000 });
+    assert.equal(await page.locator('h1').textContent(), 'Laboratório Sonoro');
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await context.close();
+  }
+});
+
 test('Gate 2B1: dez bandas livres, teto combinado, curva real, bypass e reset', { timeout: 120000 }, async () => {
   const { context, page, pageErrors } = await openLab(browser, baseUrl);
   try {

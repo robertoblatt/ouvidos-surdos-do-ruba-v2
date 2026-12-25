@@ -71,6 +71,11 @@ Nova rota `#/laboratorio`, com identidade visual do Carnaval das Frequências e 
 - Cache/preparo usam o mecanismo de prefetch do Gate 1; sem Web Worker, cache miss continua CPU-bound.
 - O modo A/B da 1.6 usa a transição do Gate 2A.
 
+### Acesso e descoberta
+
+- A 1.6 aparece na trilha **1.1 a 1.6**, na navegação lateral e em um cartão próprio dentro da Prática 1.5, com botão “Abrir 1.6 Laboratório Sonoro”.
+- O cartão explicita que o laboratório é exclusivo da 1.6 e resume teto +12 dB, A/B em background, perfis e exportação.
+
 ### Perfis, didática e visual
 
 - Perfis locais versionados (`version: 1`), com criar, salvar, abrir, duplicar, excluir, nomes únicos, tratamento de JSON inválido e reparo/ignorância de dados locais corrompidos.
@@ -112,11 +117,11 @@ Comando: `npm test` (equivalente a `node --test tests/*.test.mjs`).
 
 - Gate 1: **20/20** (baseline documentada).
 - Gate 2A: **2 testes**.
-- Gate 2B1: **4 testes**.
+- Gate 2B1: **5 testes**.
 - Gate 2B2: **1 teste**.
 - Gate 2C: **1 teste**.
-- Total da suíte: **28 testes**.
-- Full run desta rodada: **28/28 testes**, **155,8 s**, sem falhas.
+- Total da suíte: **29 testes**.
+- Full run desta rodada: **29/29 testes**, **159,1 s**, sem falhas.
 
 Limitações e validações externas permanecem:
 

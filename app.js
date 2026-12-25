@@ -1534,6 +1534,13 @@
         badgeBg: 'rgba(94,194,183,0.18)',
         badgeColor: '#6ee7b7',
         desc: 'Bancada prática interativa para operar filtros, ganho regional e bandas ISO com áudio.'
+      },
+      {
+        title: '1.6 Laboratório Sonoro — equalizador paramétrico de dez bandas',
+        badge: 'Ativo',
+        badgeBg: 'rgba(94,194,183,0.18)',
+        badgeColor: '#6ee7b7',
+        desc: 'Laboratório exclusivo com dez bandas, Fc/Q livres, perfis locais, comparação A/B em background e painel de análise.'
       }
     ];
 
@@ -1581,7 +1588,7 @@
             <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">1. Trilha de Aprendizagem</span>
             <h3 style="margin:4px 0 0;font-size:1.35rem">Carnaval de Frequências</h3>
           </div>
-          <span style="font-size:.84rem;color:var(--text-muted)">1.1 a 1.5 · 2.1 a 2.3</span>
+          <span style="font-size:.84rem;color:var(--text-muted)">1.1 a 1.6 · 2.1 a 2.3</span>
         </div>
         <div style="display:grid;gap:14px">
           ${steps.map((item) => `
@@ -1621,7 +1628,7 @@
           <p class="nav-group-label" style="color:#5ec2b7;font-size:.92rem;letter-spacing:.1em">Ouvidos Surdos do Ruba · v3.1-carnaval</p>
           <h1 style="margin:8px 0 12px;font-size:2.55rem;line-height:1.1">Treine o ouvido para enxergar frequências.</h1>
           <p style="margin:0 0 14px;font-size:1.3rem;font-weight:700;color:#5ec2b7">Enxergue as frequências para ouvi-las melhor.</p>
-          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Comece por <strong>1. Trilha de Aprendizagem — Carnaval de Frequências</strong> (1.1 a 1.5) e avance para <strong>2. Teste de Frequências Sonoras — aprimore seu ouvido</strong> (2.1 a 2.3) com comparação A/B e Caça a Picos e Vales.</p>
+          <p style="margin:0;color:#e2daf7;line-height:1.68;font-size:1.14rem">Comece por <strong>1. Trilha de Aprendizagem — Carnaval de Frequências</strong> (1.1 a 1.6) e avance para <strong>2. Teste de Frequências Sonoras — aprimore seu ouvido</strong> (2.1 a 2.3) com comparação A/B e Caça a Picos e Vales.</p>
         </div>
         <div class="ruba-hero-stage">
           <div class="ruba-vinyl-frame">
@@ -1854,6 +1861,19 @@
           <p style="margin:0;color:var(--text-muted);font-size:.98rem">Pronto para testar de ouvido com comparação A/B?</p>
           <button type="button" class="btn btn-primary" id="goToTestBtn">2. Abrir Teste →</button>
         </div>
+      </div>
+
+      <div class="card card-hero ruba-section-spaced" id="pratica-16">
+        <span style="font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">1.6 Prática</span>
+        <h3 style="margin:4px 0 8px">Laboratório Sonoro · Equalizador paramétrico de dez bandas</h3>
+        <p style="margin:0 0 12px;color:var(--text-muted);font-size:.98rem;line-height:1.6">Aprofunde o que foi visto em 1.1–1.5. Este laboratório é exclusivo da 1.6: dez bandas com Fc, ganho e Q livres, teto combinado de +12 dB, perfis locais, comparação A/B preparada em background e painel de análise do sinal.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+          <span class="ruba-ctx-chip">10 bandas paramétricas</span>
+          <span class="ruba-ctx-chip">Teto combinado +12 dB</span>
+          <span class="ruba-ctx-chip">A/B em background</span>
+          <span class="ruba-ctx-chip">Perfis + APO/JSON</span>
+        </div>
+        <a class="btn btn-primary" href="#/laboratorio" id="openLabBtn">Abrir 1.6 Laboratório Sonoro →</a>
       </div>
     `;
 
@@ -2127,7 +2147,7 @@
       <div class="card ruba-section-spaced" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
         <div>
           <h3 style="margin:0 0 4px">Quer rever 1. Carnaval de Frequências?</h3>
-          <p style="margin:0;color:var(--text-muted);font-size:.98rem">Volte para 1.1, 1.2, 1.3, 1.4 e 1.5 quando quiser.</p>
+          <p style="margin:0;color:var(--text-muted);font-size:.98rem">Volte para 1.1, 1.2, 1.3, 1.4, 1.5 e 1.6 quando quiser.</p>
         </div>
         <button type="button" class="btn btn-ghost" id="backToLearnBtn">← Voltar para 1. Carnaval de Frequências</button>
       </div>
@@ -2139,7 +2159,7 @@
           <div>
             <span style="font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)">1. Trilha de Aprendizagem</span>
             <h2 style="margin:4px 0 4px;font-size:1.4rem">Carnaval de Frequências</h2>
-            <p style="margin:0;color:var(--text-muted);font-size:.96rem">1.1 Bloco Exclusivo · 1.2 Carnaval de rua · 1.3 Artista solo · 1.4 Festa geral · 1.5 Prática — o Teste 2 aparece no final.</p>
+            <p style="margin:0;color:var(--text-muted);font-size:.96rem">1.1 Bloco Exclusivo · 1.2 Carnaval de rua · 1.3 Artista solo · 1.4 Festa geral · 1.5 Prática · 1.6 Laboratório — o Teste 2 aparece no final.</p>
           </div>
         </div>
       </div>
